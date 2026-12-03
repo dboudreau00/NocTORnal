@@ -221,7 +221,7 @@ def test_a_store_failure_still_records_and_alerts(conn, held, officer):
 
     class Broken(MemoryStore):
         def put(self, key, data):
-            raise OSError("simulated outage")
+            raise ConnectionRefusedError("simulated outage")
 
     who = _analyst(conn)
     blob = payload("broken")
@@ -233,7 +233,7 @@ def test_a_store_failure_still_records_and_alerts(conn, held, officer):
     assert outcome == "MATCH" and key_len == 0
     result = _results(conn, sample_id)[0]
     assert result[2] == "STORE_FAILED" and result[3] == "SENT"
-    assert result[4]["store_failure"] == "OSError"
+    assert result[4]["store_failure"] == "ConnectionRefusedError"
     assert len(notices(conn, officer, "SAMPLE_SCREENING_MATCH")) == 1
 
 

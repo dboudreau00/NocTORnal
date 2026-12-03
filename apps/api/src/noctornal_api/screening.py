@@ -397,6 +397,9 @@ def sample_may_leave(conn: psycopg.Connection, sample_id: UUID
         return False, "not_screened"
     if seq is None or seq < newest:
         return False, "screening_behind"
+    if not _tree_may_move(conn, sample_id, newest):
+        # A member of its archive tree matched and the pass has not isolated the tree yet.
+        return False, "match"
     return True, "screened"
 
 
@@ -409,7 +412,9 @@ def bytes_may_move(conn: psycopg.Connection, sample_id: UUID) -> bool:
     pass reached the sample, and its bytes would be served meanwhile. A sample already screened NO_MATCH at
     or above the newest active list costs one read; one that is behind costs `screen_digests`' three index
     lookups. A match is not isolated here (the pass does that, with its custody and notices); the caller
-    refuses as it refuses a sample it cannot see. No active list leaves the answer True."""
+    refuses as it refuses a sample it cannot see. The same question is asked of every other sample in the
+    archive tree: a member a list names binds its archive and its siblings now, not when the pass reaches the
+    member. No active list leaves the answer True."""
     row = conn.execute(
         """SELECT s.screening_outcome, s.screening_list_seq,
                   (SELECT max(seq) FROM lab.screening_list
@@ -423,9 +428,30 @@ def bytes_may_move(conn: psycopg.Connection, sample_id: UUID) -> bool:
         return False
     if newest is None:
         return True
-    if outcome == NO_MATCH and seq is not None and seq >= newest:
-        return True
-    return screen_digests(conn, sha256=sha256, sha1=sha1, md5=md5).outcome != MATCH
+    if not (outcome == NO_MATCH and seq is not None and seq >= newest):
+        if screen_digests(conn, sha256=sha256, sha1=sha1, md5=md5).outcome == MATCH:
+            return False
+    return _tree_may_move(conn, sample_id, newest)
+
+
+def _tree_may_move(conn: psycopg.Connection, sample_id: UUID, newest: int) -> bool:
+    """False when another sample of this sample's archive tree is isolated, or a list imported since it
+    was screened names it. The archive holds its members' bytes and a member is cut from the archive, so a
+    member that matches binds the whole tree now, as the isolation cascade will bind it when a pass reaches
+    the member (docs/11, Screening). A sample in no archive costs two small reads."""
+    from noctornal_api.lab_archive import root_of, tree_ids
+    ids = [i for i in tree_ids(conn, root_of(conn, sample_id)) if i != sample_id]
+    for outcome, seq, sha256, sha1, md5 in conn.execute(
+            """SELECT screening_outcome, screening_list_seq, sha256, sha1, md5
+                 FROM lab.sample WHERE id = ANY(%s::uuid[])""",
+            ([str(i) for i in ids],)).fetchall():
+        if outcome == MATCH:
+            return False
+        if outcome == NO_MATCH and seq is not None and seq >= newest:
+            continue
+        if screen_digests(conn, sha256=sha256, sha1=sha1, md5=md5).outcome == MATCH:
+            return False
+    return True
 
 
 def submission_disposition(conn: psycopg.Connection, *, case_id: UUID | None

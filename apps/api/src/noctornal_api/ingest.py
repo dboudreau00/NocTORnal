@@ -1593,7 +1593,11 @@ class IngestService:
                       c.compartments
                  FROM ingest.record r
                  JOIN core."case" c ON c.id = r.case_id
-                WHERE r.id = ANY(%s) AND r.duplicate_of IS NULL""",
+                WHERE r.id = ANY(%s)
+                  AND (r.duplicate_of IS NULL OR NOT EXISTS (
+                        SELECT 1 FROM ingest.record fp
+                         WHERE fp.id = r.duplicate_of AND fp.purged_at IS NULL
+                           AND fp.case_id = r.case_id))""",
             (record_ids,)).fetchall()
         groups: dict[tuple, list] = {}
         for row in rows:
