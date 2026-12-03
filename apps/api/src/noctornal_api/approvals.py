@@ -656,6 +656,14 @@ def payload_hash(operation: str, case_id: UUID | None, payload: dict) -> bytes:
     return hashlib.sha256(material.encode("utf-8")).digest()
 
 
+#: A well-formed id as text: what `_PAYLOAD_UUID` asks before a cast, and an early purge's ids too.
+_UUID_TEXT = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+
+#: An early purge's `evidence_ids`, or an empty array when the payload holds anything else, so a malformed
+#: payload names nothing (and so is counted for nobody) rather than failing the read.
+_PURGE_IDS = ("(CASE WHEN jsonb_typeof(r.payload -> 'evidence_ids') = 'array' "
+              "THEN r.payload -> 'evidence_ids' ELSE '[]'::jsonb END)")
+
 #: A payload key read as a uuid, or NULL when it is not one, so a malformed legacy payload counts as
 #: naming nothing rather than failing the read. `{key}` is a literal chosen in this module.
 _PAYLOAD_UUID = (
@@ -1099,7 +1107,9 @@ class ApprovalService:
         A merge request is the signer's to count only when they may see both of its entities, as the
         listing shows it. A hold lift only when they hold `retention.manage` through a global role as
         well, which the decide route asks of them, and are cleared for what it releases: the exhibit
-        it names, or for a case's lift everything the case's hold governs (`_case_lifts_covered`)."""
+        it names, or for a case's lift everything the case's hold governs (`_case_lifts_covered`). An early
+        purge only when they are cleared for every exhibit it names, and for nobody when its payload names
+        none or carries an id that is not one, as the listing hides it."""
         pairs = [(k, op.signer_permission) for k, op in OPERATIONS.items()
                  if op.scope == "case" and k != LIFT_CASE]
         within = """.classification <= %(clearance)s::core.tlp
@@ -1138,10 +1148,21 @@ class ApprovalService:
                                    ON grp.role_key = gur.role_key
                                 WHERE gur.user_id = %(user)s
                                   AND grp.permission_key = 'retention.manage')))
+                  AND (r.operation <> %(purge)s OR (
+                       jsonb_array_length(""" + _PURGE_IDS + """) > 0
+                   AND NOT EXISTS (
+                       SELECT 1 FROM jsonb_array_elements_text(""" + _PURGE_IDS + """) x(id)
+                        WHERE NOT EXISTS (
+                              SELECT 1 FROM iam.element_facts('evidence',
+                                       CASE WHEN x.id ~* '""" + _UUID_TEXT + """'
+                                            THEN x.id::uuid END) f
+                               WHERE f.case_id = r.case_id
+                                 AND f""" + within.format(a="f") + """))))
                 GROUP BY r.case_id""",
             {"clearance": clearance, "held": sorted(compartments),
              "ops": [p[0] for p in pairs], "perms": [p[1] for p in pairs],
-             "user": user_id, "lift_exhibit": LIFT_EXHIBIT},
+             "user": user_id, "lift_exhibit": LIFT_EXHIBIT,
+             "purge": "evidence.purge"},
         ).fetchall()
         counts = {str(r[0]): r[1] for r in rows}
         for case_id, n in self._case_lifts_covered(user_id, clearance, compartments):

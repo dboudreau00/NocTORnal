@@ -236,6 +236,7 @@ def test_the_audit_chain_is_not_held_while_the_store_deletes(conn):
     two, _ = g.lodge(conn, store, case_id, boss)
     request_id = _approved_early_purge(conn, case_id, boss,
                                        [one.evidence_id, two.evidence_id])
+    signer = g.purge_signer(conn, request_id)
     started, release = threading.Event(), threading.Event()
     waited: dict = {}
     outcome: dict = {}
@@ -252,7 +253,8 @@ def test_the_audit_chain_is_not_held_while_the_store_deletes(conn):
         try:
             outcome["result"] = _service(c, store).purge_out_of_schedule(
                 actor_id=boss, authority=AUTHORITY, approval_request_id=request_id,
-                case_id=case_id, evidence_ids=[one.evidence_id, two.evidence_id])
+                case_id=case_id, evidence_ids=[one.evidence_id, two.evidence_id],
+                approver=signer)
         except Exception as exc:  # noqa: BLE001
             outcome["error"] = exc
         finally:
@@ -320,7 +322,8 @@ def test_a_hold_that_arrives_before_the_locks_refuses_the_whole_early_purge(conn
     with pytest.raises(RetentionError, match="legal hold"):
         spy_svc.purge_out_of_schedule(
             actor_id=boss, authority=AUTHORITY, approval_request_id=request_id,
-            case_id=case_id, evidence_ids=[one.evidence_id])
+            case_id=case_id, evidence_ids=[one.evidence_id],
+            approver=g.purge_signer(conn, request_id))
     assert not _purged(conn, one.evidence_id) and store.deleted == []
     assert ApprovalService(conn).get(request_id).state == "APPROVED"
 

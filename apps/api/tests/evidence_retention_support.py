@@ -465,3 +465,20 @@ def document_lift_approval(conn, document_id, *, requester, approver):
 
 release_exhibit_hold = s.release_exhibit_hold
 release_case_hold = s.release_case_hold
+
+
+def purge_signer(conn, approval_request_id):
+    """The colleague who approved an early purge, as `purge_out_of_schedule` judges them at the spend, taken
+    as still signing and cleared for every exhibit the request names. Where this is passed the approver is not
+    what is under test; `test_an_early_purge_is_spent_only_while_its_approver_still_signs_for_every_exhibit_pg`
+    judges them through the route."""
+    from noctornal_api.retention import LiftApprover
+    decided_by, payload = conn.execute(
+        "SELECT decided_by, payload FROM core.approval_request WHERE id = %s",
+        (approval_request_id,)).fetchone()
+    held = conn.execute(
+        """SELECT coalesce(array_agg(DISTINCT c ORDER BY c), '{}')
+             FROM core.evidence e CROSS JOIN LATERAL unnest(e.compartments) c
+            WHERE e.id = ANY(%s::uuid[])""",
+        ((payload or {}).get("evidence_ids") or [],)).fetchone()[0]
+    return LiftApprover(user_id=decided_by, permitted=True, ceiling=("RED", list(held)))

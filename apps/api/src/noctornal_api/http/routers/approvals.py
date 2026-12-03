@@ -53,12 +53,16 @@ from noctornal_api.http.element_gate import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.projections import DISCLOSURE_NONE
+from noctornal_api.retention import MAX_OUT_OF_SCHEDULE
 from noctornal_api.security.access import tlp_from_name
 
 router = APIRouter(prefix="/cases/{case_id}/approvals", tags=["approvals"])
 
 #: The operation whose payload names two entities.
 MERGE_OPERATION = "node.merge"
+
+#: The operation whose payload names the exhibits an early purge destroys.
+PURGE_OPERATION = "evidence.purge"
 
 
 def _merge_pair(payload) -> tuple[UUID, UUID] | None:
@@ -130,14 +134,54 @@ def _hidden_lift_requests(conn: psycopg.Connection, user: CurrentUser,
     return hidden | {rid for rid, e in lifts.items() if e is None or e not in seen}
 
 
+def _purge_ids(payload) -> list[UUID] | None:
+    """The exhibit ids an evidence.purge payload names, or None when it names none or any of them is not a
+    well-formed id."""
+    raw = payload.get("evidence_ids") if isinstance(payload, dict) else None
+    if not isinstance(raw, list) or not raw:
+        return None
+    ids = []
+    for item in raw:
+        try:
+            ids.append(UUID(str(item)))
+        except ValueError:
+            return None
+    return ids
+
+
+def _hidden_purge_requests(conn: psycopg.Connection, user: CurrentUser,
+                           case_id: UUID, items) -> set[UUID]:
+    """The early purges among `items` naming an exhibit above the viewer: the request names the exhibits it
+    would destroy, and its justification describes them. Shown to a viewer whose ceiling on this case
+    dominates every exhibit it names, read through `iam.element_facts` whatever row security shows, as an
+    exhibit's lift is. A request that names no exhibit of this case, or any id that is not one, counts as
+    hidden, failing closed."""
+    purges = {rid: _purge_ids(payload) for rid, operation, payload in items
+              if operation == PURGE_OPERATION}
+    if not purges:
+        return set()
+    clearance, held = user_ceiling(conn, user.user_id, case_id=case_id)
+    wanted = sorted({e for ids in purges.values() if ids for e in ids})
+    seen = {r[0] for r in conn.execute(
+        """SELECT x.id, f.case_id, f.classification, f.compartments
+             FROM unnest(%s::uuid[]) AS x(id)
+            CROSS JOIN LATERAL iam.element_facts('evidence', x.id) f""",
+        (wanted,)).fetchall()
+            if r[1] == case_id and tlp_from_name(r[2]) <= clearance
+            and frozenset(r[3] or []) <= held} if wanted else set()
+    return {rid for rid, ids in purges.items() if ids is None or not set(ids) <= seen}
+
+
 def _hidden_requests(conn: psycopg.Connection, user: CurrentUser,
                      case_id: UUID, items) -> set[UUID]:
     """The requests among `items` ((id, operation, payload) triples) the viewer is not shown: a merge whose
-    two entities they may not both see, and a hold lift over material above them. Each is absent from the
-    list, counted under `withheld` only as the case allows, and the missing request's 404 to decide and
-    withdraw."""
+    two entities they may not both see, a hold lift over material above them, and an early purge of an
+    exhibit above them. Each is absent from the list, counted under `withheld` only as the case allows, and
+    the missing request's 404 to decide and withdraw, so a signer below an exhibit cannot give the second
+    signature on its destruction."""
     return (_hidden_merge_requests(conn, user, case_id, items)
-            | _hidden_lift_requests(conn, user, case_id, items))
+            | _hidden_lift_requests(conn, user, case_id, items)
+            | _hidden_purge_requests(conn, user, case_id, items))
 
 
 def _request_visible(conn: psycopg.Connection, user: CurrentUser,
@@ -147,7 +191,7 @@ def _request_visible(conn: psycopg.Connection, user: CurrentUser,
 
 
 #: The operations whose requests can be hidden from a reader of the case.
-_LABELLED_OPERATIONS = (MERGE_OPERATION, *sorted(LIFT_OPERATIONS))
+_LABELLED_OPERATIONS = (MERGE_OPERATION, PURGE_OPERATION, *sorted(LIFT_OPERATIONS))
 
 
 def _hidden_request_count(conn: psycopg.Connection, user: CurrentUser,
@@ -468,9 +512,38 @@ def _merge_request_labels(conn: psycopg.Connection, user: CurrentUser,
             "element_compartments": compartments}
 
 
+def _purge_request_labels(conn: psycopg.Connection, user: CurrentUser,
+                          case_id: UUID, payload: dict) -> dict:
+    """An evidence.purge request names exhibits of this case the requester may destroy, no more than one
+    purge takes, or it is not raised: the purge route refuses to spend one naming an exhibit above its
+    caller, so it never reaches a signer. One 404 for an exhibit that is missing, in another case or above
+    the requester. The notice to the signers is labelled at the strictest of the exhibits, as a merge's is
+    at its two entities, so a signer below one is not sent the justification."""
+    ids = _purge_ids(payload)
+    if ids is None or len(set(ids)) > MAX_OUT_OF_SCHEDULE:
+        raise Problem(400, "Invalid request",
+                      f"an evidence.purge request names evidence_ids, the list of "
+                      f"the exhibits to destroy, at most {MAX_OUT_OF_SCHEDULE} of them")
+    classifications, compartments = [], frozenset()
+    for evidence_id in sorted(set(ids)):
+        cls, comp = gate_element(
+            conn, user, case_id=case_id, kind="evidence", element_id=evidence_id,
+            permission_key=OPERATIONS[PURGE_OPERATION].permission,
+            missing_detail="no such exhibit in this case")
+        classifications.append(cls)
+        compartments |= comp
+    return {"element_classification": max(classifications, key=tlp_from_name),
+            "element_compartments": compartments}
+
+
 #: Per-operation checks a request's payload must pass before it is raised, after the requester's
 #: own authorisation.
 _CASE_PAYLOAD_CHECKS = {RELAX: _relax_payload_problem}
+
+#: Per-operation checks of the elements a request's payload names, which also give the labels its
+#: notice to the signers is raised at.
+_CASE_PAYLOAD_LABELS = {MERGE_OPERATION: _merge_request_labels,
+                        PURGE_OPERATION: _purge_request_labels}
 
 _DEPLOYMENT_REQUIRES = (
     "Every merge on this deployment needs a second signature (Administration, "
@@ -535,8 +608,8 @@ def raise_request(
         problem = check(conn, case_id, body.payload)
         if problem is not None:
             raise problem
-    labels = (_merge_request_labels(conn, user, case_id, body.payload)
-              if body.operation == MERGE_OPERATION else {})
+    labelled = _CASE_PAYLOAD_LABELS.get(body.operation)
+    labels = labelled(conn, user, case_id, body.payload) if labelled is not None else {}
     try:
         record = ApprovalService(conn).request(
             operation=body.operation, case_id=case_id, payload=body.payload,
@@ -567,8 +640,8 @@ def decide(
     # 404 whether or not the request is real (deps.py rule 2).
     if (record is None or record.case_id != case_id
             # Before the signer permission check, so a merge request naming entities above the
-            # caller, or a hold lift over material above them, gets the listing's 404, not a 403
-            # that says the request exists.
+            # caller, a hold lift over material above them or an early purge of an exhibit above
+            # them, gets the listing's 404, not a 403 that says the request exists.
             or not _request_visible(conn, user, case_id, record)):
         raise Problem(404, "Not found", "no such approval request in this case")
     operation = OPERATIONS.get(record.operation)
