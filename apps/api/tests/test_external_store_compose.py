@@ -86,7 +86,9 @@ def test_object_store_init_holds_no_database_credential_and_mounts_only_the_publ
     for name in ("POSTGRES_PASSWORD", "NOCTORNAL_MIGRATION_DATABASE_URL", "DATABASE_URL",
                  "NOCTORNAL_WORKER_DATABASE_URL"):
         assert env[name] == "", name
-    assert service["volumes"] == ["./tls:/certs:ro"]
+    # tls/public holds the CA bundle and no key; ./tls whole would hand this one-shot the CA's key and every
+    # server's.
+    assert service["volumes"] == ["./tls/public:/certs:ro"]
     assert service["cap_drop"] == ["ALL"]
     assert service["security_opt"] == ["no-new-privileges:true"]
     assert service["networks"] == ["noctornal"]
@@ -126,3 +128,16 @@ def test_the_admin_env_file_is_ignored_by_git_and_docker():
 def test_the_new_service_name_is_reserved_from_integration_rules():
     from noctornal_api.egress_policy import RESERVED_SERVICE_NAMES
     assert "object-store-init" in RESERVED_SERVICE_NAMES
+
+
+def test_object_store_init_trusts_the_bundle_its_mount_holds():
+    """The bundle is /certs/ca.crt, the file in tls/public that `internal_tls.py add-ca` writes; the old
+    /certs/public.crt was MinIO's certificate and is in no directory this one-shot mounts. The README's
+    provisioning command runs the same service, so it must name the same file."""
+    script = _override()["object-store-init"]["command"][-1]
+    assert "cat /etc/ssl/certs/ca-certificates.crt /certs/ca.crt > /tmp/ca-bundle.crt" in script
+    assert "/certs/public.crt" not in script
+    readme = _text(PRODUCTION / "README.md")
+    start = readme.index("run --rm object-store-init")
+    command = readme[start:readme.index("```", start)]
+    assert "/certs/ca.crt" in command and "/certs/public.crt" not in command, command

@@ -14,7 +14,8 @@ infra/production/compose.yml mounts from it:
     public/ca.crt                          what every client trusts; mounted read-only at /certs
                                            into every service that connects to one of the three,
                                            and into redis for its healthcheck
-    minio/public.crt, minio/private.key    MinIO's names for its pair; mounted into minio alone
+    minio/public.crt, minio/private.key    MinIO's names for its pair; mounted into minio-filter
+                                           alone, which terminates TLS in front of MinIO
     postgres/server.crt, server.key        mounted into postgres alone
     redis/server.crt, server.key           mounted into redis alone
     ca/ca.key, ca/ca.crt                   the CA; mounted nowhere, and needed only to renew
@@ -24,7 +25,8 @@ infra/production/compose.yml mounts from it:
 So a private key is mounted exactly where a server terminates TLS, and no client can read one
 whatever the modes say. The modes are stated anyway: public/ and ca.crt readable by all, every
 other directory 0700 and every key 0600, each root's when this runs as root (it says so when it
-does not). MinIO holds no capability, so it reads only a key root owns.
+does not). minio-filter holds no capability that reads past a file's mode, so it reads only a key
+root owns.
 
 The CA lasts ten years and each leaf 1095 days. A leaf names exactly its own compose service in its
 subjectAltName (DNS:minio, DNS:postgres, DNS:redis), the name every client verifies, and the CA
@@ -64,8 +66,9 @@ from pathlib import Path
 
 TLS_DIR = Path(__file__).resolve().parent.parent / "infra" / "production" / "tls"
 
-#: Each server's certificate and key names. MinIO's are the names it looks for in its certificate
-#: directory; Postgres and Redis are given theirs by compose.yml.
+#: Each server's certificate and key names. MinIO's are the names it used for its own certificate
+#: directory, which minio-filter.Caddyfile now reads; Postgres and Redis are given theirs by
+#: compose.yml.
 SERVERS = {
     "minio": ("public.crt", "private.key"),
     "postgres": ("server.crt", "server.key"),
@@ -376,8 +379,9 @@ def _ownership_note(base: Path) -> list:
     if _root() or not _posix():
         return []
     return [f"note: this ran as uid {os.geteuid()} rather than root, so every file under {base} "
-            f"is that user's. MinIO holds no capability and reads only a key root owns: run it "
-            f"with sudo, or `sudo chown -R root:root {base}`, before the stack starts."]
+            f"is that user's. minio-filter holds no capability that reads past a file's mode, so "
+            f"it reads only a key root owns: run it with sudo, or `sudo chown -R root:root {base}`, "
+            f"before the stack starts."]
 
 
 def init(base: Path) -> list:
@@ -436,8 +440,8 @@ def migrate(base: Path) -> list:
         except OSError as exc:
             left.append(f"still to do: remove tls/{source.name} by hand ({exc.strerror}); "
                         f"compose.yml no longer mounts it")
-    said.append(f"removed tls/{OLD_KEY} and tls/{OLD_CERT}: MinIO now serves the certificate "
-                f"this CA issued, and no client mounts a key")
+    said.append(f"removed tls/{OLD_KEY} and tls/{OLD_CERT}: minio-filter now serves the "
+                f"certificate this CA issued, and no client mounts a key")
     return said + _ownership_note(base) + left + [
         f"move tls/{CA}/{CA_KEY} off this host once the stack runs: it is needed only to renew "
         f"(infra/production/README.md, step 3)"]

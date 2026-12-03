@@ -225,6 +225,23 @@ def test_no_documented_command_passes_the_minio_root_password_as_an_argument():
     assert "mc_setup" in _backup_section()
 
 
+def test_the_documented_backup_mirrors_every_bucket_a_restore_reads_and_never_the_samples():
+    """Evidence, raw captures and collected markup: a collected document keeps only its extracted text and the
+    key of its markup in the database, so a backup without that bucket restores documents whose markup is gone.
+    Each name falls back as minio-init's does, since an empty name mirrors local/, every bucket."""
+    code = "\n".join(re.findall(r"```sh\n(.*?)```", _backup_section(), flags=re.S))
+    mirrors = {target: source for source, target in
+               re.findall(r'mc mirror --overwrite "local/([^"]+)" /backup/([\w-]+)', code)}
+    compose = _text(COMPOSE)
+    for target, variable, default in (("evidence", "EVIDENCE_BUCKET", "noctornal-evidence"),
+                                      ("raw", "INGEST_BUCKET", "noctornal-raw"),
+                                      ("collect-raw", "COLLECT_RAW_BUCKET", "noctornal-collect-raw")):
+        assert mirrors.get(target) == "${%s:-%s}" % (variable, default), (target, mirrors)
+        # Compose's escape for a literal $: minio-init makes the bucket under the same name.
+        assert "$${%s:-%s}" % (variable, default) in compose, f"minio-init no longer makes {variable} so"
+    assert not any("SAMPLE" in source or "samples" in source for source in mirrors.values()), mirrors
+
+
 # ---------------------------------------------------------------------------
 # Capabilities, and what Caddy holds
 # ---------------------------------------------------------------------------
@@ -233,6 +250,9 @@ def test_no_documented_command_passes_the_minio_root_password_as_an_argument():
 #: (infra/production/README.md, Hardening). Everything else keeps none.
 _KEPT = {
     "caddy": {"NET_BIND_SERVICE"},
+    # Not for a port (9000 and 9001): the caddy binary carries it as a file capability and will not exec
+    # without it in the bounding set (test_minio_filter_compose.py).
+    "minio-filter": {"NET_BIND_SERVICE"},
     # Gives Caddy's two volumes to uid 10002 and exits (test_tls_hops_compose.py).
     "caddy-init": {"CHOWN", "DAC_READ_SEARCH"},
     "postgres": {"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"},

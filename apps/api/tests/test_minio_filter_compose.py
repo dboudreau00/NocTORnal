@@ -96,6 +96,27 @@ def test_development_caddyfile_refuses_the_unsigned_trailer_over_http():
     assert "@unsigned_trailer" not in console
 
 
+def test_the_filter_keeps_the_capability_its_binary_needs_to_start():
+    """caddy:2-alpine's binary carries NET_BIND_SERVICE as a file capability. Under `cap_drop: [ALL]`
+    alone the kernel refuses to exec it (EPERM: "exec /usr/bin/caddy: operation not permitted"), the
+    filter never starts, and nothing answers on 9000 in either stack."""
+    for path in (PROD_COMPOSE, DEV_COMPOSE):
+        filt = _services(path)["minio-filter"]
+        assert filt.get("cap_drop") == ["ALL"], path
+        assert filt.get("cap_add") == ["NET_BIND_SERVICE"], path
+
+
+def test_minio_mounts_no_certificate_so_the_filters_plain_upstream_reaches_it():
+    """The filter terminates TLS and proxies to 127.0.0.1:19000 in plain HTTP. A pair in MinIO's
+    /root/.minio/certs makes MinIO serve TLS on that loopback listener too, and every request through
+    the filter is answered "Client sent an HTTP request to an HTTPS server"."""
+    minio = _services(PROD_COMPOSE)["minio"]
+    assert not any(".minio/certs" in str(v) or str(v).startswith("./tls")
+                   for v in minio.get("volumes", [])), minio.get("volumes")
+    text = _text(PROD_CADDY)
+    assert "reverse_proxy 127.0.0.1:19000" in text and "https://127.0.0.1" not in text
+
+
 def test_production_filter_mounts_minios_certificate_as_certs():
     filt = _services(PROD_COMPOSE)["minio-filter"]
     assert "./tls/minio:/certs:ro" in filt["volumes"]

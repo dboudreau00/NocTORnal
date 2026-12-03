@@ -352,7 +352,7 @@ library only:
     if ($env:OS -eq 'Windows_NT' -and (Test-Path -LiteralPath $target)) {
         $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
         Get-ChildItem -LiteralPath $target -File | Where-Object {
-            $_.Name -in @('secrets.env', 'postgres-init.env', 'migrate.env', 'redis.env', 'minio.env') -or $_.Name -like '*.env.backup-*'
+            $_.Name -in @('secrets.env', 'postgres-init.env', 'migrate.env', 'redis.env', 'minio.env', 'egress-proxy.env') -or $_.Name -like '*.env.backup-*'
         } | ForEach-Object {
             $acl = Invoke-Capture 'icacls' @($_.FullName, '/inheritance:r', '/grant:r', "${me}:(F)")
             if ($acl.Code -ne 0) { Write-Note "could not restrict $($_.Name) to $me; do it by hand" }
