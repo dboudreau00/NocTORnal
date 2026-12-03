@@ -359,9 +359,12 @@ def route_state(conn, provider: Provider, *, route_for: Callable | None = None) 
                 "route": None}
     proxied = bool(route.proxied)
     if not route.permits(provider.origin_host, provider.origin_port):
+        uncovered = getattr(route, "uncovered_network", None)
+        why = uncovered(provider.origin_host, provider.origin_port) if uncovered else None
         return {"state": "NOT_ADMITTED", "proxied": proxied, "network": None,
                 "detail": f"Route {provider.egress_route} does not admit "
-                          f"{provider.origin_host}:{provider.origin_port}.",
+                          f"{provider.origin_host}:{provider.origin_port}"
+                          + (f": {why}." if why else "."),
                 "route": None}
     network = None
     if provider.exposure_level == "NONE":

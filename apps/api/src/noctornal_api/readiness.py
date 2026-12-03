@@ -3902,8 +3902,10 @@ def _sandbox_integration(conn: psycopg.Connection) -> Check:
                      f"Administration, Egress, with an allowlist entry for "
                      f"{rule_words}")
     if not reachable:
+        uncovered = getattr(route, "uncovered_network", None)
+        why = uncovered(settings.host, settings.port) if uncovered else None
         return Check(name, False, f"{evidence}. The sandbox route does not name "
-                     f"{settings.target_host}",
+                     f"{settings.target_host}" + (f": {why}" if why else ""),
                      f"add an allowlist entry for {rule_words} to the sandbox "
                      f"route under Administration, Egress")
     probe = client.probe(context=f"check:{uuid4()}")
