@@ -398,6 +398,17 @@ class HeldKeyUnavailable(SampleError):
     class and never its text, which can carry key material."""
 
 
+def _put_may_have_landed(exc: BaseException) -> bool:
+    """Whether a failed working-store put can have stored its bytes: the request can have reached the
+    store and the store did not answer with a refusal. A refusal is the store saying nothing was written,
+    and a connect failure sent nothing; anything else (a read timeout, a reset, a reply that is not S3's)
+    is taken as possibly stored, which costs one review and never loses a key."""
+    from noctornal_api.objectstore import errors
+    if isinstance(exc, errors.StoreRefusal):
+        return False
+    return not errors.never_reached(exc)
+
+
 class _StoreFailed(Exception):
     """The working-store put of a matched submission failed; carries
     the cause so the second transaction can record it."""
@@ -2416,11 +2427,20 @@ class SampleService:
                 log.warning("a matched submission could not be stored",
                             exc_info=failed.cause)
                 store_detail["store_failure"] = type(failed.cause).__name__
-                preserving = False
+                if _put_may_have_landed(failed.cause):
+                    # The request can have reached the store, so the ciphertext may be there: the row
+                    # keeps its sealed key and no second put is made. The screening pass finds the
+                    # object and preserves it, or records "bytes not found" for an officer's review,
+                    # as it does for any matched sample. A key discarded here would leave an object
+                    # nobody can open and no pass would take (it reads only rows that hold a key).
+                    store_detail["put_unconfirmed"] = True
+                    sample_id, alert, notified = write(key_blob, key_id, "preserve", None)
+                else:
+                    preserving = False
         if sample_id is None:
             # Not stored: the deployment destroys rejected material, the
-            # sample store is not configured, or the put failed. Nothing is
-            # held anywhere, so no data key is sealed (the destroy path's
+            # sample store is not configured, or the put was refused or never sent.
+            # Nothing is held anywhere, so no data key is sealed (the destroy path's
             # zeroed key, which readers already take as "no key").
             _blob, key_id = envelope.encrypt(os.urandom(32).hex())
             kind = ("not_stored" if disposition == "not_stored"

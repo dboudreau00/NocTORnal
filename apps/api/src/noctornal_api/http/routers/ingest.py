@@ -998,6 +998,20 @@ def _queue_params(allowed, quarantine_ok: bool, clearance, compartments,
             **extra}
 
 
+#: A record is folded out of a queue only into a primary that the same queue lists: in its scope, readable
+#: at the caller's labels, not purged. Deduplication picks a primary across the whole deployment, so a copy
+#: attached to one case can point at a record in a case the caller is not on; folding it away would leave
+#: that case with no sign of its only copy (invariant 12). Named parameters `scope`, `clearance`, `comps`;
+#: `alias` is the record's alias in the statement.
+def _not_folded(alias: str = "r") -> str:
+    return (f""" AND ({alias}.duplicate_of IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM ingest.record fp
+                   WHERE fp.id = {alias}.duplicate_of AND fp.purged_at IS NULL
+                     AND fp.case_id = ANY(%(scope)s)
+                     AND fp.classification <= %(clearance)s::core.tlp
+                     AND fp.compartments <@ %(comps)s))""")
+
+
 def _facets(conn: psycopg.Connection, scope: list, clearance,
             compartments) -> dict:
     """Counts over the whole of a case queue, whatever filter is on.
@@ -1007,22 +1021,23 @@ def _facets(conn: psycopg.Connection, scope: list, clearance,
     duplicates not counted. Two statements, because the badge is read on every case open: the
     category counts touch no audit row, and triage state is looked up only for the watched matches.
     """
-    bound = (scope, clearance.name, list(compartments))
+    bound = {"scope": scope, "clearance": clearance.name,
+             "comps": list(compartments)}
     rows = conn.execute(
-        """SELECT r.category, count(*)
+        f"""SELECT r.category, count(*)
              FROM ingest.record r
-            WHERE r.purged_at IS NULL AND r.duplicate_of IS NULL
-              AND r.case_id = ANY(%s)
-              AND r.classification <= %s::core.tlp
-              AND r.compartments <@ %s
+            WHERE r.purged_at IS NULL{_not_folded()}
+              AND r.case_id = ANY(%(scope)s)
+              AND r.classification <= %(clearance)s::core.tlp
+              AND r.compartments <@ %(comps)s
             GROUP BY r.category ORDER BY r.category""", bound).fetchall()
     watched = conn.execute(
-        """WITH hit AS MATERIALIZED (
+        f"""WITH hit AS MATERIALIZED (
                SELECT r.id FROM ingest.record r
-                WHERE r.purged_at IS NULL AND r.duplicate_of IS NULL
-                  AND r.case_id = ANY(%s)
-                  AND r.classification <= %s::core.tlp
-                  AND r.compartments <@ %s
+                WHERE r.purged_at IS NULL{_not_folded()}
+                  AND r.case_id = ANY(%(scope)s)
+                  AND r.classification <= %(clearance)s::core.tlp
+                  AND r.compartments <@ %(comps)s
                   AND coalesce((r.priority_detail
                                 ->> 'watched_selector_hits')::int, 0) > 0)
            SELECT count(*) FROM hit
@@ -1099,7 +1114,7 @@ def records(
               AND r.classification <= %(clearance)s::core.tlp
               AND r.compartments <@ %(comps)s"""
             + ("" if category is None else " AND r.category = %(category)s")
-            + ("" if include_duplicates else " AND r.duplicate_of IS NULL")
+            + ("" if include_duplicates else _not_folded())
             + ("" if triage_state is None
                else f" AND {_TRIAGE_STATE} = %(triage)s"),
             _PAGE_TAIL),
