@@ -69,9 +69,10 @@ def test_a_mybb_source_needs_its_zone_and_both_formats():
 
 
 @pytest.mark.parametrize("config, words", [
-    ({"page_budget": 0}, "Pages per poll is a whole number from 1 to 20."),
-    ({"page_budget": 21}, "Pages per poll is a whole number from 1 to 20."),
-    ({"page_budget": True}, "Pages per poll is a whole number from 1 to 20."),
+    ({"page_budget": 0}, "Pages per poll is a whole number from 2 to 20."),
+    ({"page_budget": 1}, "Pages per poll is a whole number from 2 to 20."),
+    ({"page_budget": 21}, "Pages per poll is a whole number from 2 to 20."),
+    ({"page_budget": True}, "Pages per poll is a whole number from 2 to 20."),
     ({"recheck_pages": 6}, "Pages rechecked is a whole number from 0 to 5."),
     ({"member_pages": -1}, "Member pages per poll is a whole number from 0 to 10."),
     ({"shiny": 1}, "The parser settings carry 1 setting this parser does not read."),
@@ -232,6 +233,85 @@ def test_a_later_visit_starts_recheck_pages_back_and_walks_forward():
     site = fh.xf_thread_site()
     _fetch(site, cursor=first.cursor, config={"recheck_pages": 1})
     assert site.urls() == [f"{fh.XF_THREAD}page-2", f"{fh.XF_THREAD}page-3"]
+
+
+def test_a_budget_the_recheck_window_would_use_up_still_reaches_the_new_page():
+    """Three pages a poll and two rechecked: a poll that re-reads pages 1 to 3 never asks for page 4,
+    and saves page 3 again, so the thread's new pages are never collected. The window gives way to the
+    budget and the walk reaches one page past the last it read."""
+    config = {"page_budget": 3, "recheck_pages": 2}
+    first = _fetch(fh.xf_thread_site(), config=config, budget=3)
+    assert first.cursor["t"]["1234"]["p"] == 3
+    site = fh.xf_four_page_site()
+    got = _fetch(site, cursor=first.cursor, config=config, budget=3)
+    assert f"{fh.XF_THREAD}page-4" in site.urls()
+    assert "post:1061" in {i.external_id for i in got.items}
+    assert got.cursor["t"]["1234"]["p"] == 4
+    assert len(site.urls()) <= 3, "the poll still stays inside its budget"
+
+
+def test_a_run_context_budget_below_the_setting_is_the_budget_the_window_gives_way_to():
+    """A poll's pace can hold its page budget below the setting (RunContext reads the smaller)."""
+    config = {"page_budget": 5, "recheck_pages": 2}
+    first = _fetch(fh.xf_thread_site(), config=config, budget=20)
+    site = fh.xf_four_page_site()
+    context = FakeContext(site, config=config, budget=3)
+    context.page_budget = 3
+    got = fa.XenForoAdapter(parse=fa.parse_in_process).fetch(
+        base_url=fh.XF_THREAD, cursor=first.cursor, context=context)
+    assert "post:1061" in {i.external_id for i in got.items}
+
+
+def test_a_page_budget_of_one_stored_before_the_floor_runs_as_two_and_advances():
+    """A budget of one re-reads the last page and never asks for the next, whatever the thread does. A
+    value stored before the floor was raised runs as two, and says so."""
+    config = {"page_budget": 1, "recheck_pages": 2}
+    first = _fetch(fh.xf_thread_site(), config=config)
+    assert first.cursor["t"]["1234"]["p"] == 3, "page one and the newest page, as with a budget of two"
+    assert any("ran with 2" in w.text and w.kind == "BUDGET_SPENT" for w in first.warnings)
+    site = fh.xf_four_page_site()
+    got = _fetch(site, cursor=first.cursor, config=config)
+    assert "post:1061" in {i.external_id for i in got.items}
+    assert got.cursor["t"]["1234"]["p"] == 4
+
+
+def test_the_run_context_raises_a_stored_budget_of_one_to_two_and_not_to_the_whole_allowance():
+    from noctornal_api.collection_context import RunContext
+
+    source = SimpleNamespace(parser_config={"page_budget": 1}, max_rps=0.5)
+    for adapter in (fa.XenForoAdapter(), fa.MyBBAdapter()):
+        assert RunContext._page_budget(adapter, source) == 2
+    source.parser_config = {"page_budget": 7}
+    assert RunContext._page_budget(fa.XenForoAdapter(), source) == 7
+
+
+def test_a_poll_that_cannot_read_past_its_last_page_does_not_say_the_next_one_will():
+    """The budget RunContext gives (its pace can hold it at one page) leaves no room to move past the last
+    page read. The note says it will stay stopped, and never that the next poll goes on from there."""
+    config = {"page_budget": 5, "recheck_pages": 2}
+    first = _fetch(fh.xf_thread_site(), config=config)
+    context = FakeContext(fh.xf_four_page_site(), config=config, budget=1)
+    context.page_budget = 1
+    got = fa.XenForoAdapter(parse=fa.parse_in_process).fetch(
+        base_url=fh.XF_THREAD, cursor=first.cursor, context=context)
+    notes = [w.text for w in got.warnings if w.kind == "BUDGET_SPENT"]
+    assert any("next one will stop in the same place" in t for t in notes), notes
+    assert not any("goes on from there" in t for t in notes)
+
+
+def test_a_poll_that_stops_with_room_to_advance_still_says_the_next_one_goes_on():
+    got = _fetch(fh.xf_thread_site(), config={"page_budget": 2})
+    notes = [w.text for w in got.warnings if w.kind == "BUDGET_SPENT"]
+    assert any("goes on from there" in t for t in notes), notes
+
+
+def test_a_budget_that_covers_the_window_keeps_the_whole_window():
+    config = {"page_budget": 5, "recheck_pages": 2}
+    first = _fetch(fh.xf_thread_site(), config=config)
+    site = fh.xf_four_page_site()
+    _fetch(site, cursor=first.cursor, config=config)
+    assert site.urls() == [fh.XF_THREAD, f"{fh.XF_THREAD}page-2",
+                           f"{fh.XF_THREAD}page-3", f"{fh.XF_THREAD}page-4"]
 
 
 def test_the_walk_returns_what_it_read_when_the_budget_ends():

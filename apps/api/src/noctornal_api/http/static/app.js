@@ -21183,8 +21183,8 @@ function forumConfig(a) {
     const n = Number($(id).value);
     return Number.isInteger(n) && n >= low && n <= high ? n : null;
   };
-  const pages = whole('src-add-pages', 1, 20);
-  if (pages === null) return { error: 'Pages per poll is a whole number from 1 to 20.' };
+  const pages = whole('src-add-pages', 2, 20);
+  if (pages === null) return { error: 'Pages per poll is a whole number from 2 to 20.' };
   const recheck = whole('src-add-recheck', 0, 5);
   if (recheck === null) return { error: 'Pages rechecked is a whole number from 0 to 5.' };
   const members = whole('src-add-members', 0, 10);

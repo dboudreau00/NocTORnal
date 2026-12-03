@@ -3313,30 +3313,30 @@ class CollectionService:
         An edited forum post is a new version, not a correction: what the actor said and what they
         later said instead are both facts, and overwriting loses the more interesting one.
 
+        The dedupe asks whether the content is the LATEST unpurged version's. A post edited from A to B
+        and back to A is a third capture, because the forum now says A and the latest version must say
+        so; matching any earlier version would return B's document for A's content, and a watch hit
+        matched on A would be filed against B. The digest carries the external id, so the latest version
+        of this item is the only one that can match.
+
         The dedupe reads unpurged rows only, so a re-fetch of a purged post is a new capture with a
         new clock (the purge replaces the digest with one not derived from the content, docs/00
         decision 74). A hit returns the latest version of that item and clears its deleted-upstream
         flag: the item is back. `retain_until` is set only from a retention rule's days.
         """
         digest = item.content_sha256
-        hit = self._c.execute(
-            """SELECT id FROM collect.document
-                WHERE source_id = %s AND content_sha256 = %s
-                  AND purged_at IS NULL LIMIT 1""",
-            (source_id, digest)).fetchone()
-        if hit:
-            latest = self._c.execute(
-                """SELECT id, is_deleted_upstream FROM collect.document
-                    WHERE source_id = %s AND external_id = %s
-                      AND purged_at IS NULL
-                    ORDER BY version DESC LIMIT 1""",
-                (source_id, item.external_id)).fetchone()
-            document_id = latest[0] if latest else hit[0]
-            if latest and latest[1]:
+        latest = self._c.execute(
+            """SELECT id, is_deleted_upstream, content_sha256 FROM collect.document
+                WHERE source_id = %s AND external_id = %s
+                  AND purged_at IS NULL
+                ORDER BY version DESC LIMIT 1""",
+            (source_id, item.external_id)).fetchone()
+        if latest and bytes(latest[2]) == digest:
+            if latest[1]:
                 self._c.execute(
                     "UPDATE collect.document SET is_deleted_upstream = false "
-                    "WHERE id = %s", (document_id,))
-            return document_id, False
+                    "WHERE id = %s", (latest[0],))
+            return latest[0], False
         previous = self._c.execute(
             """SELECT id, version FROM collect.document
                 WHERE source_id = %s AND external_id = %s

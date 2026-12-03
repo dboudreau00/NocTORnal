@@ -79,6 +79,10 @@ from noctornal_api.wording import agree, count_of
 #: One poll's wall clock, shared by every request in it.
 FORUM_RUN_SECONDS = 90.0
 DEFAULT_PAGE_BUDGET = 5
+#: A revisit re-reads the last page it read and then asks for the next, so a poll that can read fewer than
+#: two pages can never move past the page it is on. A setting below this is refused when it is saved, and
+#: a smaller one already stored runs as this (`_floored`, and the note the run carries).
+MIN_PAGE_BUDGET = 2
 MAX_PAGE_BUDGET = 20
 DEFAULT_RECHECK_PAGES = 2
 MAX_RECHECK_PAGES = 5
@@ -425,6 +429,8 @@ class ForumAdapter(Adapter):
     #: The settings every forum source may carry, and the ones MyBB adds.
     config_keys: frozenset[str] = frozenset({"page_budget", "recheck_pages",
                                              "member_pages"})
+    #: RunContext raises a smaller stored page_budget to this (collection_context._page_budget).
+    min_page_budget = MIN_PAGE_BUDGET
     shape_sentence = "This address is not a forum thread or board."
 
     def __init__(self, *, parse=None, sleep=time.sleep):
@@ -452,7 +458,7 @@ class ForumAdapter(Adapter):
                 f"The parser settings carry {count_of(n, 'setting', 'settings')} "
                 f"this parser does not read.")
         for key, low, high, words in (
-                ("page_budget", 1, MAX_PAGE_BUDGET, "Pages per poll"),
+                ("page_budget", MIN_PAGE_BUDGET, MAX_PAGE_BUDGET, "Pages per poll"),
                 ("recheck_pages", 0, MAX_RECHECK_PAGES, "Pages rechecked"),
                 ("member_pages", 0, MAX_MEMBER_PAGES, "Member pages per poll")):
             if key in config and _int(config[key], low, high) is None:
@@ -468,7 +474,7 @@ class ForumAdapter(Adapter):
         if not forum_parse.parser_available():
             return PARSER_MISSING
         problems = (self.validate_source(source.base_url, source.parser_config)
-                    + self.validate_config(source.parser_config))
+                    + self.validate_config(_floored(source.parser_config)))
         if problems:
             return " ".join(problems)
         refusal = analysis_runner.unavailable()
@@ -668,6 +674,17 @@ def forum_registry() -> dict[str, Adapter]:
 # One poll's walk
 # ---------------------------------------------------------------------------
 
+def _floored(config: dict | None) -> dict:
+    """The settings as a poll runs them: a page budget stored below MIN_PAGE_BUDGET (it was allowed
+    before the floor) is MIN_PAGE_BUDGET, so a source saved earlier keeps running rather than being
+    refused."""
+    config = dict(config or {})
+    wanted = config.get("page_budget")
+    if isinstance(wanted, int) and not isinstance(wanted, bool) and 0 < wanted < MIN_PAGE_BUDGET:
+        config["page_budget"] = MIN_PAGE_BUDGET
+    return config
+
+
 class _Stop(Exception):
     """The walk of one thread ends here; the rest of the poll goes on."""
 
@@ -679,7 +696,9 @@ class _Walk:
         self.ctx = context
         self.loc = loc
         self.config = config
-        self.budget = _int(config.get("page_budget"), 1, MAX_PAGE_BUDGET) or DEFAULT_PAGE_BUDGET
+        wanted = _int(config.get("page_budget"), 1, MAX_PAGE_BUDGET)
+        self.budget = max(MIN_PAGE_BUDGET, wanted) if wanted else DEFAULT_PAGE_BUDGET
+        self.budget_raised_from = wanted if wanted and wanted < MIN_PAGE_BUDGET else None
         recheck = config.get("recheck_pages", DEFAULT_RECHECK_PAGES)
         self.recheck = _int(recheck, 0, MAX_RECHECK_PAGES)
         if self.recheck is None:
@@ -700,6 +719,8 @@ class _Walk:
         self.over_cap = 0
         self.no_deletions = False
         self.budget_stopped = False
+        #: A revisit the budget stopped before it could pass the last page it had read.
+        self.cannot_advance = False
 
     # -- the poll ------------------------------------------------------------
 
@@ -739,7 +760,17 @@ class _Walk:
                 f"{count_of(n, 'post', 'posts')} carried a time the declared zone "
                 f"and formats do not read, so {agree(n, 'its', 'their')} posting "
                 f"time was not stored.")))
-        if self.budget_stopped:
+        if self.budget_raised_from is not None:
+            warnings.append(RunWarning(BUDGET_SPENT, (
+                f"Pages per poll is set to {self.budget_raised_from}, and a poll needs at least "
+                f"{MIN_PAGE_BUDGET} to move past the page it is on, so this poll ran with "
+                f"{MIN_PAGE_BUDGET}. Save the setting again to keep it.")))
+        if self.cannot_advance:
+            warnings.append(RunWarning(BUDGET_SPENT, (
+                f"This poll stopped at its budget before it could read past the last page it had "
+                f"read, and the next one will stop in the same place: it needs at least "
+                f"{MIN_PAGE_BUDGET} pages. Raise Pages per poll, or the source's request rate.")))
+        elif self.budget_stopped:
             warnings.append(RunWarning(BUDGET_SPENT, (
                 f"This poll stopped at its budget: it read the "
                 f"{count_of(self.budget, 'page', 'pages')} its settings allow, "
@@ -942,10 +973,22 @@ class _Walk:
     def _revisit(self, tid: int, state: ThreadState, read: dict, primary: bool,
                  previous: ThreadState) -> bool:
         """From `recheck` pages before the last page read, forward, one page
-        past the last page actually read each time."""
-        n = max(1, previous.page - self.recheck)
+        past the last page actually read each time.
+
+        The window gives way to the budget: reading it and then one page past it takes `recheck + 2`
+        pages, and a poll that can afford fewer would spend itself on pages it has read, save the same
+        last page and never reach a new one, poll after poll. So the window is shortened to what leaves
+        room for the page past it (a budget of two or more; one page a poll cannot move forward and
+        reads what it always read)."""
+        room = self._room()
+        n = max(1, previous.page - self._window(room))
         while True:
-            got = self._read(tid, state, n, read, primary)
+            try:
+                got = self._read(tid, state, n, read, primary)
+            except BudgetSpent:
+                if room < MIN_PAGE_BUDGET and read:
+                    self.cannot_advance = True
+                raise
             if got is None:
                 return False
             current, last = got
@@ -956,6 +999,19 @@ class _Walk:
             if current >= last:
                 return True
             n = current + 1
+
+    def _room(self) -> int:
+        """Pages this poll can still read: the smaller of the setting and what RunContext allows (its
+        pace can hold that below the setting), less what is used."""
+        limits = [self.budget]
+        context_budget = getattr(self.ctx, "page_budget", None)
+        if isinstance(context_budget, int) and not isinstance(context_budget, bool):
+            limits.append(context_budget)
+        return min(limits) - self.ctx.pages_used
+
+    def _window(self, room: int) -> int:
+        """Pages to recheck: `recheck_pages`, or fewer when `room` would be spent on them alone."""
+        return self.recheck if room < 2 else min(self.recheck, room - 2)
 
     def _keep(self, tid: int, state: ThreadState, read: dict) -> None:
         top = max(read)

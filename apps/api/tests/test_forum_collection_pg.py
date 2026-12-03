@@ -374,12 +374,27 @@ def test_two_drifting_polls_leave_the_source_degraded_and_hold_the_cursor(conn):
 
 
 def test_the_walk_stops_at_its_page_budget_and_resumes_from_there(conn):
-    w = _world(conn, config={"page_budget": 1})
+    w = _world(conn, config={"page_budget": 2})
     site = fh.xf_thread_site()
     result = _svc(conn, site).run_once(w["source"], actor_id=None)
-    assert result.status == "OK" and site.urls() == [fh.XF_THREAD]
+    assert result.status == "OK" and site.urls() == [fh.XF_THREAD, f"{fh.XF_THREAD}page-3"]
     assert any("stopped at its budget" in n for n in result.notes)
-    assert _run(conn, result.run_id)[5]["t"]["1234"]["p"] == 1
+    assert _run(conn, result.run_id)[5]["t"]["1234"]["p"] == 3
+
+
+def test_a_source_stored_with_one_page_a_poll_runs_as_two_and_reaches_new_pages(conn):
+    """A budget of one was allowed before the floor of two. Such a source is not refused: it runs with two
+    pages, says so in the run's notes, and a thread that grows a page is read to the new page."""
+    w = _world(conn, config={"page_budget": 1, "recheck_pages": 2})
+    first = _svc(conn, fh.xf_thread_site()).run_once(w["source"], actor_id=None)
+    assert first.status == "OK", first.warnings
+    assert any("ran with 2" in n for n in first.notes), first.notes
+    assert _run(conn, first.run_id)[5]["t"]["1234"]["p"] == 3
+    site = fh.xf_four_page_site()
+    second = _svc(conn, site).run_once(w["source"], actor_id=None)
+    assert second.status == "OK" and f"{fh.XF_THREAD}page-4" in site.urls()
+    assert len(site.urls()) <= 2
+    assert _run(conn, second.run_id)[5]["t"]["1234"]["p"] == 4
 
 
 # --- MyBB -----------------------------------------------------------------
@@ -561,11 +576,11 @@ def test_the_real_poll_parses_each_page_in_the_bounded_child(conn):
     from noctornal_api.collection import RssAdapter
     from noctornal_api.forum_adapters import XenForoAdapter
 
-    w = _world(conn, config={"page_budget": 1})
+    w = _world(conn, config={"page_budget": 2})
     registry = {"rss": RssAdapter(), "xenforo": XenForoAdapter(sleep=lambda _s: None)}
     result = _svc(conn, fh.xf_thread_site(), registry=registry).run_once(
         w["source"], actor_id=None)
-    assert result.status == "OK" and result.items_new == 3
+    assert result.status == "OK" and result.items_new == 6
 
 
 # --- the migration --------------------------------------------------------------

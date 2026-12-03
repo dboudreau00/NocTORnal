@@ -20,6 +20,13 @@ transactions around the work:
   while anything is sent.
 - For MEANING, EMBED_BATCH_SENT is committed in its own short transaction with a lock timeout BEFORE the
   request; if it cannot be written nothing is sent and the batch is FAILED audit_unavailable.
+- Just before the request leaves, after that audit write (which may have waited on the chain), the batch
+  reads its items again, holding no lock, and sends only those whose every fact is what T1 judged. A raised
+  label, a new compartment or a changed text is not sent; one EMBED_BATCH_FAILED row (reason
+  changed_before_send, request_sent false) names those items, and the next pass judges them as they are.
+  A free-text query does the same with its case's labels (`_query_still_allowed`). A lock held until the
+  request returns is what this pass is built not to take, so what remains is the interval from that read
+  to the request leaving, which is the request being built, and not a window a writer can widen.
 - The embedder runs, and the request is sent, outside any transaction.
 - T2 locks the same rows FOR SHARE (no skip, under a lock timeout), re-reads them, and writes a vector only for
   an item whose text, labels, category and case state are what T1 judged. A changed item is left in the queue;
@@ -130,7 +137,12 @@ REASON_TEXT = {
     "configuration": "the model endpoint's settings have problems (Administration, Readiness)",
     "model_changed": "the model behind the endpoint changed since the index was built",
     "off": "no model endpoint is configured",
+    "changed_before_send": "its labels changed after it was approved, so nothing was sent",
 }
+
+
+CHANGED_BEFORE_SEND = ("The case's labels changed after this query was approved, so nothing was sent. "
+                       "Ask again.")
 
 
 def reason_text(code: str | None) -> str:
@@ -1385,6 +1397,13 @@ SELECT d.id, coalesce(d.title, '') || E'\\n' || left(d.body_text, 60000),
                 failure = E.EndpointError("audit_unavailable", "the audit trail could "
                                           "not be written", request_sent=False)
             if failure is None:
+                # The request has not left. T1 judged these items some time ago, and the audit write
+                # above may have waited on the chain, so they are read again, with no lock, and only
+                # those still exactly as T1 judged them are sent. A raised label or a changed text is
+                # left in the queue (its trigger queued it again) to be judged at what it is now.
+                to_embed = self._still_as_judged(space, kind, to_embed, batch_id, result,
+                                                 actor_id=actor_id)
+            if failure is None and to_embed:
                 try:
                     outcomes = embedder.embed_via(
                         endpoint, [i.text for i in to_embed], purpose="document",
@@ -1401,6 +1420,8 @@ SELECT d.id, coalesce(d.title, '') || E'\\n' || left(d.body_text, 60000),
                                 exc_info=True)
                     failure = E.EndpointError("embed_error", "the embedding failed "
                                               "on this host")
+            if failure is None and not to_embed:
+                outcomes = []
             if failure is not None:
                 outcomes = [E.EmbedOutcome("FAILED", None, failure.reason,
                                            min(len(i.text), ctx.settings.max_chars), 0)
@@ -1462,6 +1483,30 @@ SELECT d.id, coalesce(d.title, '') || E'\\n' || left(d.body_text, 60000),
         if failure is not None and failure.reason == "audit_unavailable":
             raise _PassStop()
         return failure is None
+
+    def _still_as_judged(self, space: Space, kind: str, items: list[Item], batch_id: UUID,
+                         result: PassResult, *, actor_id: UUID | None) -> list[Item]:
+        """The items whose every fact (text, labels, category, case state) is what T1 judged, read now
+        and holding no lock. The rest are counted busy and never sent; one EMBED_BATCH_FAILED row
+        names them, with request_sent false, beside the EMBED_BATCH_SENT row written for the batch.
+        A lock held until the request returns is what this pass is built not to take, so the interval
+        between this read and the request leaving is the one that remains."""
+        again, _, _ = self.read_items(kind, [i.id for i in items])
+        keep = [i for i in items
+                if again.get(i.id) is not None and again[i.id].digest == i.digest]
+        dropped = [i for i in items if i not in keep]
+        if dropped:
+            result.busy += len(dropped)
+            try:
+                self._audit("EMBED_BATCH_FAILED", actor_id=actor_id, object_id=space.id,
+                            outcome="FAILURE",
+                            detail={"batch_id": str(batch_id), "kind": kind,
+                                    "reason": "changed_before_send", "http_status": None,
+                                    "request_sent": False,
+                                    "items": [str(i.id) for i in dropped]})
+            except psycopg.Error:
+                log.warning("EMBED_BATCH_FAILED could not be written", exc_info=True)
+        return keep
 
     def _audit_sent(self, space: Space, kind: str, items: list[Item],
                     endpoint: E.Endpoint, ctx: _MeaningContext, batch_id: UUID, *,
@@ -1592,6 +1637,8 @@ SELECT d.id, coalesce(d.title, '') || E'\\n' || left(d.body_text, 60000),
                         "destination": endpoint.destination.value,
                         "endpoint": ctx.settings.endpoint, "model": ctx.settings.model,
                         "tag": endpoint.tag})
+        self._query_still_allowed(space, query_id, case_id, label, compartments, endpoint, ctx,
+                                  actor_id=actor_id)
         try:
             outcome = ctx.embedder.embed_via(endpoint, [text], purpose="query",
                                              expect_dims=space.dims_native)[0]
@@ -1601,6 +1648,39 @@ SELECT d.id, coalesce(d.title, '') || E'\\n' || left(d.body_text, 60000),
         if outcome.vector is None:
             raise EmbedRefused("empty_text", "There is nothing in that query to compare.")
         return outcome.vector
+
+    def _query_still_allowed(self, space: Space, query_id: UUID, case_id: UUID | None, label: str,
+                             compartments: frozenset[str], endpoint: E.Endpoint,
+                             ctx: _MeaningContext, *, actor_id: UUID | None) -> None:
+        """The query judged again, at the case's labels now, holding no lock, just before the request
+        leaves (the router read them earlier, and the audit write and the meter between may have waited).
+        A raised label, a new compartment or a closed case refuses it with the batch path's audit row,
+        EMBED_BATCH_FAILED, reason changed_before_send, request_sent false, and nothing is sent.
+        `iam.case_facts` answers whether or not row-level security shows the caller the case row, so
+        the answer is the case's labels and never an absence."""
+        if case_id is None:
+            return
+        facts = self._c.execute("SELECT classification, compartments FROM iam.case_facts(%s)",
+                                (case_id,)).fetchone()
+        if facts is None:
+            withheld = "unknown_classification"
+        else:
+            probe = Item("query", query_id, case_id, "", 0, _strictest(label, facts[0]),
+                         compartments | frozenset(facts[1] or ()), None, None,
+                         self._case_status(case_id))
+            withheld = meaning_gate(probe, destination=endpoint.destination,
+                                    settings=ctx.settings)
+        if withheld is None:
+            return
+        try:
+            self._audit("EMBED_BATCH_FAILED", actor_id=actor_id, object_id=space.id,
+                        case_id=case_id, outcome="FAILURE",
+                        detail={"batch_id": str(query_id), "query_id": str(query_id),
+                                "kind": "query", "reason": "changed_before_send",
+                                "http_status": None, "request_sent": False})
+        except psycopg.Error:
+            log.warning("EMBED_BATCH_FAILED could not be written", exc_info=True)
+        raise EmbedRefused("changed_before_send", CHANGED_BEFORE_SEND)
 
     def _case_status(self, case_id: UUID | None) -> str | None:
         if case_id is None:
