@@ -129,10 +129,11 @@ def _state(conn):
         conn.execute(
             "SELECT tgname FROM pg_trigger WHERE tgrelid = "
             "'core.selector'::regclass AND NOT tgisinternal "
-            # 0170 binds the column to the compartment catalogue and 0184 guards both label columns. Neither is
-            # 0134's and both sit above it in the chain, so a downgrade of 0134 meets them already gone (below).
+            # 0170 binds the column to the compartment catalogue, 0184 guards both label columns and 0202 holds
+            # the case. None is 0134's and all sit above it in the chain, so a downgrade of 0134 meets them
+            # already gone (below).
             "AND tgname NOT IN ('compartments_registered', 'compartments_kept', "
-            "'classification_kept')").fetchall(),
+            "'classification_kept', 'case_kept')").fetchall(),
     )
 
 
@@ -153,7 +154,8 @@ def test_0134_round_trips_and_names_a_value_held_at_two_labels(owner):
     with pytest.raises(_RollBack), owner.transaction():
         # Alembic downgrades 0184 and 0170 before it reaches 0134, and the columns 0134 drops are the ones their
         # triggers name, so the triggers go first.
-        for trigger in ("compartments_registered", "compartments_kept", "classification_kept"):
+        for trigger in ("compartments_registered", "compartments_kept", "classification_kept",
+                        "case_kept"):
             owner.execute(f"DROP TRIGGER {trigger} ON core.selector")
         # One value at two labels cannot go back under the 0005 key, and the
         # downgrade says so with a count, before it changes anything and
