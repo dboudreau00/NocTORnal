@@ -119,10 +119,17 @@ def _still_signs(sconn: psycopg.Connection, user_id: UUID, case_id: UUID) -> boo
     one that may read another account's roles and grants."""
     if not holds_global(sconn, user_id, "retention.manage"):
         return False
+    return _signs_on_case(sconn, user_id, case_id, "retention.manage")
+
+
+def _signs_on_case(sconn: psycopg.Connection, user_id: UUID, case_id: UUID,
+                   permission_key: str) -> bool:
+    """The five-part gate on the case asked as a question for somebody who is not the caller: not counted
+    as a break-glass use, and the second factor taken as the one their approval asked for."""
     try:
         cls, comps = effective_labels(sconn, case_id)
         ctx = PgAccessResolver(sconn).resolve(
-            user_id=user_id, case_id=case_id, permission_key="retention.manage",
+            user_id=user_id, case_id=case_id, permission_key=permission_key,
             object_classification=cls, object_compartments=comps,
             mfa_satisfied_at=None, count_use=False)
     except (AccessResolutionError, Problem):
@@ -160,6 +167,24 @@ def _lift_approver(sconn: psycopg.Connection, approval_request_id: UUID | None,
         user_id=who, permitted=_still_signs(sconn, who, case_id),
         ceiling=(clearance.name, sorted(held)),
         document_ceiling=(doc_clearance.name, sorted(doc_held)))
+
+
+def _purge_approver(sconn: psycopg.Connection, approval_request_id: UUID,
+                    case_id: UUID) -> LiftApprover | None:
+    """The colleague who approved an early purge, judged at the spend as a lift's approver is
+    (`_lift_approver`): whether they still hold evidence.purge on the case, the permission the decide
+    route asked of them, and their ceiling on it, which the service compares with every exhibit under
+    the purge's own locks. None when nobody has approved it; the service then refuses."""
+    from noctornal_api.approvals import ApprovalService
+
+    approval = ApprovalService(sconn).get(approval_request_id)
+    if approval is None or approval.decided_by is None:
+        return None
+    who = approval.decided_by
+    clearance, held = user_ceiling(sconn, who, case_id=case_id)
+    return LiftApprover(user_id=who,
+                        permitted=_signs_on_case(sconn, who, case_id, "evidence.purge"),
+                        ceiling=(clearance.name, sorted(held)))
 
 
 def _own_evidence(conn: psycopg.Connection, user: CurrentUser,
@@ -527,7 +552,7 @@ def _visible_ids(conn: psycopg.Connection, user: CurrentUser, case_id: UUID,
     wanted: dict[str, set[UUID]] = {}
     for name, kind in _COUNTED_KINDS.items():
         wanted.setdefault(kind, set()).update(result.members.get(name, ()))
-    for kind, who in result.members.get("held_back", ()):
+    for kind, who in (*result.members.get("held_back", ()), *result.members.get("skipped", ())):
         wanted.setdefault(kind, set()).add(who)
     clearance, held = user_ceiling(conn, user.user_id, case_id=case_id)
     visible: set[UUID] = set()
@@ -922,7 +947,8 @@ def purge_out_of_schedule(
             approval_request_id=body.approval_request_id,
             # `ids`, not `body.evidence_ids`: the service counts with `len()`, so a repeated id
             # would overstate `object_count` in the append-only tombstone.
-            case_id=body.case_id, evidence_ids=ids)
+            case_id=body.case_id, evidence_ids=ids,
+            approver=_purge_approver(sconn, body.approval_request_id, body.case_id))
     except RetentionError as exc:
         raise Problem(409, "Conflict", safe_detail(exc)) from exc
     # The answer covers only what the caller may know of, as the scheduled run's does, so a clearance

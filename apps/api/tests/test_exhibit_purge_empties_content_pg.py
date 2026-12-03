@@ -151,7 +151,7 @@ def test_an_out_of_schedule_purge_empties_what_the_exhibit_said_and_keeps_its_na
 
     result = RetentionService(conn, store).purge_out_of_schedule(
         actor_id=boss, authority=AUTHORITY, approval_request_id=req.id,
-        case_id=case_id, evidence_ids=[said])
+        case_id=case_id, evidence_ids=[said], approver=g.purge_signer(conn, req.id))
     assert result.evidence_purged == 1
 
     after = _row(conn, said)

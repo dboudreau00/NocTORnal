@@ -106,7 +106,7 @@ import struct
 import threading
 import time
 import zlib
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import NamedTuple
@@ -1825,8 +1825,16 @@ class SampleService:
         # removed the object, and the refusal must not say otherwise.
         deleting = False
         adopted = False
+        # The case row held FOR SHARE, as the destroy disposition holds it (`_case_row_shared`), from
+        # before the sample's row lock (case, then sample) to the working copy's delete, so what the
+        # rejection reads of the case under the row lock (its state, and for a retention purge its date)
+        # cannot change before the copy has moved. Released before the audit append, which holds the
+        # audit chain's lock to COMMIT: a case write waiting on this lock while holding that one would be
+        # a cycle Postgres cannot see, the lock being held on a connection of its own.
+        case_held = ExitStack()
         try:
-            with self._c.transaction():
+            with case_held, self._c.transaction():
+                case_held.enter_context(self._case_row_shared(current.id))
                 # The row is locked before anything is copied. Otherwise two rejections of one sample both
                 # copy into the preservation bucket, and the loser leaves a held version no row names.
                 # Now the second waits here, reads REJECTED and copies nothing.
@@ -1893,6 +1901,7 @@ class SampleService:
                     deleting = True
                     self._storage.delete(storage_key)
                     working_gone = True
+                case_held.close()
                 # LAST: nothing slow may run between this and COMMIT.
                 self._audit("SAMPLE_REJECTED_PRESERVED", actor_id=actor_id,
                             sample_id=current.id,

@@ -575,8 +575,12 @@ class EvidenceService:
         existing, keys_taken = self._existing_for(
             case_id, digest, reader_ceiling, classification, compartments)
         if existing is not None:
-            return self._reacquired(existing, case_id, shahex, acquired_by,
-                                    provenance)
+            again = self._reacquired(existing, case_id, shahex, acquired_by,
+                                     provenance)
+            if again is not None:
+                return again
+            # Destroyed since it was found: these bytes are lodged again, under a key of their own
+            # (`keys_taken` holds the destroyed exhibit's).
 
         evidence_id = uuid4()
         storage_key = f"{case_id}/{shahex}"
@@ -680,8 +684,10 @@ class EvidenceService:
                 existing, _keys = self._existing_for(
                     case_id, digest, reader_ceiling, classification, compartments)
                 if existing is not None:
-                    return self._reacquired(existing, case_id, shahex, acquired_by,
-                                            provenance)
+                    again = self._reacquired(existing, case_id, shahex, acquired_by,
+                                             provenance)
+                    if again is not None:
+                        return again
                 if attempt == 1:
                     storage_key = own_key(f"{case_id}/{shahex}", evidence_id)
                     continue
@@ -734,9 +740,23 @@ class EvidenceService:
         return (visible[0][0] if visible else None), keys
 
     def _reacquired(self, evidence_id: UUID, case_id: UUID, shahex: str,
-                    acquired_by: UUID, provenance: dict) -> IngestResult:
-        """The custody and audit trail of bytes this case already holds."""
+                    acquired_by: UUID, provenance: dict) -> IngestResult | None:
+        """The custody and audit trail of bytes this case already holds, or None when the exhibit was destroyed
+        after `_existing_for` found it, so the caller lodges the bytes as a new exhibit rather than answering
+        `deduplicated` with them thrown away.
+
+        The exhibit's row is taken FOR KEY SHARE and read again first, before the custody row: a purge holds
+        the row FOR UPDATE from its claim to its commit, so one in flight is waited for and then read as
+        destroyed, and one that has not claimed it yet waits for this re-acquisition. Before the custody row
+        and not after it, because the custody row takes its chain's lock, which the purge's own DESTROYED row
+        then waits for: the custody foreign key's lock on the exhibit, taken after the chain's, would wait on
+        the purge in turn."""
         with self._c.transaction():
+            live = self._c.execute(
+                "SELECT purged_at IS NULL FROM core.evidence WHERE id = %s FOR KEY SHARE",
+                (evidence_id,)).fetchone()
+            if live is None or not live[0]:
+                return None
             self._custody(evidence_id, "ACQUIRED", acquired_by,
                           detail={"sha256": shahex, "deduplicated": True,
                                   **provenance})

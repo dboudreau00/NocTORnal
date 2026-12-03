@@ -43,6 +43,7 @@ from uuid import uuid4
 
 import pytest
 
+from evidence_retention_support import purge_signer
 from noctornal_api.objectstore.errors import refusal
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
@@ -496,7 +497,8 @@ def test_the_out_of_schedule_path_reports_the_same_counts(conn):
     store = _VersionedStore(seen=2, removed=0, locked=2)
     result = RetentionService(conn, store).purge_out_of_schedule(
         actor_id=owner, authority="test: out of schedule",
-        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev])
+        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev],
+        approver=purge_signer(conn, req.id))
 
     assert store.keyless_calls == []
     assert result.storage_locked == 1 and result.storage_deleted == 0
@@ -653,7 +655,7 @@ def test_an_out_of_schedule_purge_records_each_outcome_apart(conn):
     })).purge_out_of_schedule(
         actor_id=owner, authority="test: out of schedule, mixed",
         approval_request_id=req.id, case_id=case_id,
-        evidence_ids=[gone, refused])
+        evidence_ids=[gone, refused], approver=purge_signer(conn, req.id))
     assert _outcomes(conn, case_id) == [(STORAGE_DELETED, 1), (STORAGE_LOCKED, 1)]
     assert conn.execute(
         "SELECT count(*) FROM core.purge_tombstone WHERE case_id = %s "
@@ -695,7 +697,8 @@ def test_a_refused_out_of_schedule_purge_says_nothing_will_retry_it(conn):
     store = _VersionedStore(seen=2, removed=0, locked=2)
     result = RetentionService(conn, store).purge_out_of_schedule(
         actor_id=owner, authority="test: court-ordered early destruction",
-        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev])
+        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev],
+        approver=purge_signer(conn, req.id))
 
     assert result.storage_locked == 1 and result.storage_deleted == 0
     assert _purged_at(conn, ev) is None
@@ -738,7 +741,8 @@ def test_an_out_of_schedule_purge_that_succeeds_warns_about_nothing(conn):
     result = RetentionService(conn, _VersionedStore(
         seen=1, removed=1, locked=0)).purge_out_of_schedule(
         actor_id=owner, authority="test: out of schedule, clean",
-        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev])
+        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev],
+        approver=purge_signer(conn, req.id))
 
     assert result.storage_deleted == 1 and result.warnings == []
     assert _purged_at(conn, ev) is not None

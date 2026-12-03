@@ -106,6 +106,9 @@ class _StorageOutcome:
     held: tuple = ()
     #: Exhibits another purge destroyed first, found under the same locks.
     gone: tuple = ()
+    #: Exhibits a scheduled sweep found due whose case's retention date was extended before their locks were
+    #: taken, so they are no longer due and were not touched. Not in the three counts.
+    not_due: tuple = ()
     #: Which exhibits landed in each of the three counts, so each outcome
     #: gets a tombstone of its own (`RetentionService._evidence_tombstones`).
     deleted_ids: tuple = ()
@@ -125,6 +128,16 @@ _WAITED_NOUNS = {
     "lookup_batch": ("lookup batch", "lookup batches"),
     "sample": ("sample", "samples"),
 }
+
+
+def _no_longer_due_warning(n: int, _total: int, one: str = "exhibit",
+                           many: str = "exhibits") -> str:
+    """What a scheduled purge says of what the sweep found due and the recheck under its locks did not: the
+    case's retention date was extended in between, so it was kept."""
+    return (f"{count_of(n, one, many)} {agree(n, 'was', 'were')} no longer due "
+            f"when the purge reached {agree(n, 'it', 'them')}: the case's "
+            f"retention date was extended between the sweep and the purge, so "
+            f"{agree(n, 'it was', 'they were')} kept.")
 
 
 def _waited_sentence(waited: dict[str, int]) -> str:
@@ -165,6 +178,12 @@ _SECOND_PERSON_GONE = (
     "everything the lift releases. The hold stays and nothing was changed; ask "
     "for a new approval.")
 
+_PURGE_SECOND_PERSON_GONE = (
+    "this approval cannot be used now: the colleague who approved it is no longer "
+    "active, no longer holds evidence.purge here, or is no longer cleared for every "
+    "exhibit it destroys. Nothing was destroyed and the approval was not spent; ask "
+    "for a new approval.")
+
 _NOT_HELD_EXHIBIT = ("this exhibit is not under a legal hold of its own, so there "
                      "is nothing to lift")
 
@@ -176,7 +195,9 @@ _NOT_HELD_DOCUMENT = ("no version of this document is under a legal hold of its 
 
 @dataclass(frozen=True)
 class LiftApprover:
-    """The colleague who approved a hold lift, as the lift judges them when it is spent (decision 229).
+    """The colleague who approved a hold lift, as the lift judges them when it is spent (decision 229). An
+    early purge judges its approver with the same shape, `permitted` then being evidence.purge on the case
+    (`purge_out_of_schedule`).
 
     The route builds it on the system connection at the spend, from the approval's `decided_by`: whether
     ANOTHER account is still active, assigned and cleared is not the request role's to read (0109, 0177).
@@ -321,7 +342,9 @@ class PurgeResult:
     warnings: list[str] = field(default_factory=list)
     #: The objects each count above stands for, by the count's name, so an answer to a caller who may know of
     #: only some of them is drawn from these and not from the totals (`governance._answer_over`). Counted with
-    #: `count`; never serialised.
+    #: `count`; never serialised. `skipped` is counted nowhere: it holds (kind, id) pairs of what the run passed
+    #: over and says so in a warning (destroyed by another purge, or no longer due), so the answer can tell
+    #: whether the caller may know of them.
     members: dict[str, list[UUID]] = field(default_factory=dict)
     #: The warnings that are about particular objects, by their index in
     #: `warnings`: how to say it for n of them (and n of the batch it counts
@@ -908,6 +931,9 @@ class RetentionService:
                 f"`documents_purged` counts only documents that have a "
                 f"clock.")
 
+        # One instant for the sweep and for every recheck of it under the locks, so an item is not due at
+        # one and not at the other only because the clock moved.
+        as_of = as_of or datetime.now(timezone.utc)
         items = self.due(case_id=case_id, as_of=as_of,
                          unattached_only=unattached_only)
         if kinds is not None:
@@ -919,8 +945,7 @@ class RetentionService:
                                    if i.held and i.object_type != "document"])
         if case_id is None:
             # From its own count, not from the LIMITed list.
-            result.held_back += self._held_document_count(
-                as_of or datetime.now(timezone.utc))
+            result.held_back += self._held_document_count(as_of)
 
         evidence_ids = [i.object_id for i in actionable
                         if i.object_type == "evidence"]
@@ -974,7 +999,8 @@ class RetentionService:
         # The exhibits first, each in a transaction of its own.
         if evidence_ids:
             self._purge_evidence_leg(evidence_ids, result, case_id=case_id,
-                                     authority=authority, actor_id=actor_id)
+                                     authority=authority, actor_id=actor_id,
+                                     as_of=as_of)
 
         with self._c.transaction():
             # The case hold, read under a share lock on the case's row, for every case whose records, lookups or
@@ -1014,6 +1040,22 @@ class RetentionService:
                 lookup_ids = [i for i in lookup_ids if i not in kept_ids]
                 result_ids = [i for i in result_ids if i not in kept_ids]
                 batch_ids = [i for i in batch_ids if i not in kept_ids]
+            # The case date, read again now that every case is held FOR SHARE: a date extended since the
+            # sweep keeps what it governs, as a hold does, and one extended after this waits for the commit.
+            later = self._no_longer_due(record_ids, lookup_ids, result_ids,
+                                        batch_ids, sample_ids, as_of)
+            if later:
+                later_ids = [i for i in clocked if i in later]
+                kind_of = {i.object_id: i.object_type for i in actionable}
+                result.count("skipped", [(kind_of[i], i) for i in later_ids])
+                result.warn_about(
+                    lambda n, _u: _no_longer_due_warning(n, _u, "item", "items"),
+                    later_ids)
+                record_ids = [i for i in record_ids if i not in later]
+                sample_ids = [i for i in sample_ids if i not in later]
+                lookup_ids = [i for i in lookup_ids if i not in later]
+                result_ids = [i for i in result_ids if i not in later]
+                batch_ids = [i for i in batch_ids if i not in later]
             if document_ids:
                 # The row survives; the CONTENT does not. Keeping the row lets a later question about coverage
                 # be answered ("we held 40 documents from that source and destroyed them on this date") without
@@ -1074,13 +1116,13 @@ class RetentionService:
             # must not run while this purge's audit rows hold the chain's global lock.
             self._purge_samples(sample_ids, authority=authority,
                                 actor_id=actor_id, case_id=case_id,
-                                result=result)
+                                result=result, as_of=as_of)
         self._jira_note(result, touched, actor_id=actor_id, dry_run=False)
         return result
 
     def _purge_evidence_leg(self, evidence_ids: list[UUID], result: PurgeResult, *,
                             case_id: UUID | None, authority: str,
-                            actor_id: UUID) -> None:
+                            actor_id: UUID, as_of: datetime) -> None:
         """The exhibits `purge_due` found due: destroyed one at a time, each in a transaction of its own
         (`_purge_evidence_each`), then the counts, the warnings and the tombstone.
 
@@ -1088,9 +1130,10 @@ class RetentionService:
         delete cannot be rolled back, so a failure after a delete (a later exhibit, a later leg, the tombstone,
         the commit) would leave objects destroyed, their rows unmarked and every later sweep reporting "no
         object found". A case hold entered during a delete waits only for the exhibit in flight, and every
-        exhibit after that reads it and is kept."""
+        exhibit after that reads it and is kept. So does a retention date extended since the sweep: each
+        exhibit reads its case's date again under the same locks, at the sweep's instant `as_of`."""
         storage = self._purge_evidence_each(evidence_ids, actor_id=actor_id,
-                                            rule="case.retention_until")
+                                            rule="case.retention_until", due_by=as_of)
         outcome = storage.outcome
         if storage.held:
             # Reread under the rows' locks: a hold placed since the sweep keeps its exhibit, and is never
@@ -1108,6 +1151,7 @@ class RetentionService:
             evidence_ids = [i for i in evidence_ids if i not in held_ids]
         if storage.gone:
             gone = set(storage.gone)
+            result.count("skipped", [("evidence", i) for i in storage.gone])
             result.warn_about(
                 lambda n, _u: (
                     f"{count_of(n, 'exhibit was', 'exhibits were')} "
@@ -1115,6 +1159,11 @@ class RetentionService:
                     f"{agree(n, 'was', 'were')} skipped."),
                 storage.gone)
             evidence_ids = [i for i in evidence_ids if i not in gone]
+        if storage.not_due:
+            result.count("skipped", [("evidence", i) for i in storage.not_due])
+            result.warn_about(_no_longer_due_warning, storage.not_due)
+            not_due = set(storage.not_due)
+            evidence_ids = [i for i in evidence_ids if i not in not_due]
         result.evidence_purged = len(evidence_ids)
         result.count("evidence_purged", evidence_ids)
         # All three counts, always: the batch verdict is the WORST outcome, not the only one, so a batch with one
@@ -1197,10 +1246,11 @@ class RetentionService:
                     f"the only record of this destruction.") from None
 
     def _purge_evidence_each(self, ids: list[UUID], *, actor_id: UUID,
-                             rule: str) -> "_StorageOutcome":
+                             rule: str, due_by: datetime) -> "_StorageOutcome":
         """`_purge_evidence` over `ids`, one exhibit per transaction, in id
         order. Each exhibit is claimed (its row and its case held, its holds
-        reread), asked of the store and marked purged inside one transaction
+        and its case's retention date reread, the date against `due_by`),
+        asked of the store and marked purged inside one transaction
         that commits before the next exhibit is touched; the answers are
         added up, so the three counts still account for the batch and the
         outcome is still the worst of them."""
@@ -1208,7 +1258,7 @@ class RetentionService:
         for evidence_id in sorted(set(ids)):
             with self._c.transaction():
                 parts.append(self._purge_evidence([evidence_id], actor_id=actor_id,
-                                                  rule=rule))
+                                                  rule=rule, due_by=due_by))
         locked = sum(p.locked for p in parts)
         failed = sum(p.failed for p in parts)
         return _StorageOutcome(
@@ -1219,6 +1269,7 @@ class RetentionService:
             warning_about=tuple(a for p in parts for a in p.warning_about),
             held=tuple(h for p in parts for h in p.held),
             gone=tuple(g for p in parts for g in p.gone),
+            not_due=tuple(n for p in parts for n in p.not_due),
             deleted_ids=tuple(i for p in parts for i in p.deleted_ids),
             locked_ids=tuple(i for p in parts for i in p.locked_ids),
             failed_ids=tuple(i for p in parts for i in p.failed_ids))
@@ -1258,15 +1309,22 @@ class RetentionService:
     def purge_out_of_schedule(self, *, actor_id: UUID, authority: str,
                               approval_request_id: UUID,
                               case_id: UUID,
-                              evidence_ids: list[UUID]) -> PurgeResult:
+                              evidence_ids: list[UUID],
+                              approver: LiftApprover | None = None) -> PurgeResult:
         """Destroy specific exhibits BEFORE their retention expires.
 
         docs/08 requires dual control for this, and `evidence.purge` is an unconditional four-eyes operation
         (decision 44). The approval is consumed INSIDE this transaction: split them and a crash leaves either a
         spent approval with nothing destroyed, or a destruction with a reusable approval still outstanding. The
         second is the bad direction.
+
+        The colleague who approved it is judged again when it is spent, as a hold lift's is: `approver` is
+        them as the route reads them now, and they must still hold evidence.purge on the case and be cleared
+        for every exhibit as it stands under the purge's locks, or nothing is destroyed, the approval stays
+        unspent and the refusal is audited (DUAL_CONTROL_APPLY_REFUSED) where the rollback cannot take it.
+        None judges nobody and refuses.
         """
-        from noctornal_api.approvals import ApprovalError, ApprovalService
+        from noctornal_api.approvals import ApprovalError, ApprovalService, record_out_of_band
 
         if not evidence_ids:
             raise RetentionError("nothing selected")
@@ -1301,9 +1359,20 @@ class RetentionService:
                 # only audited writes, come last: an audit row holds the chain's global lock to COMMIT, so
                 # spending first would make every audited write in the deployment wait out the store deletes. The
                 # spend still commits with the destruction, and cannot fail once its row is locked.
-                self._lock_approval(approval_request_id, actor_id=actor_id,
-                                    operation="evidence.purge",
-                                    case_id=case_id, payload=payload)
+                signed = self._lock_approval(approval_request_id, actor_id=actor_id,
+                                             operation="evidence.purge",
+                                             case_id=case_id, payload=payload)
+                # The approver, judged against every exhibit's labels as they stand under the locks the
+                # destruction takes (case rows, then exhibit rows, each in id order, as the claim takes them),
+                # before any byte goes.
+                labels = self._exhibit_labels_locked(evidence_ids)
+                refusal = _approver_refusal(
+                    signed, approver,
+                    approver is not None and len(labels) == len(set(evidence_ids))
+                    and all(_ceiling_dominates(approver.ceiling, cls, comps)
+                            for cls, comps in labels))
+                if refusal:
+                    raise _LiftRefused(refusal)
                 storage = self._purge_evidence(evidence_ids, refuse_held=True,
                                                actor_id=actor_id,
                                                rule="out-of-schedule")
@@ -1316,6 +1385,7 @@ class RetentionService:
                 # which carries the exhibit's digest.
                 if storage.gone:
                     gone = set(storage.gone)
+                    result.count("skipped", [("evidence", i) for i in storage.gone])
                     result.warn_about(
                         lambda n, _u: (
                             f"{count_of(n, 'exhibit was', 'exhibits were')} "
@@ -1375,6 +1445,14 @@ class RetentionService:
                         result, storage, case_id=case_id, authority=authority,
                         actor_id=actor_id, rule="out-of-schedule",
                         approval_request_id=approval_request_id)
+        except _LiftRefused as refused:
+            record_out_of_band(
+                self._c, action="DUAL_CONTROL_APPLY_REFUSED", actor_id=actor_id,
+                object_type="approval_request", object_id=approval_request_id,
+                case_id=case_id,
+                detail={"reason": refused.refusal, "operation": "evidence.purge",
+                        "approved_by": str(approver.user_id) if approver else None})
+            raise RetentionConflict(_PURGE_SECOND_PERSON_GONE) from None
         except ApprovalError as exc:
             raise RetentionError(str(exc)) from exc
         # The early destruction most likely to follow a court order says what Jira keeps too.
@@ -1391,6 +1469,45 @@ class RetentionService:
         note = jira.purge_note(self._c, case_ids, actor_id=actor_id, dry_run=dry_run)
         if note:
             result.warnings.append(note)
+
+    def _exhibit_labels_locked(self, ids: list[UUID]) -> list[tuple[str, list[str]]]:
+        """(classification, compartments) of each exhibit, read with its case row held FOR SHARE and its own
+        row FOR UPDATE, in the order `_claim_for_destruction` takes them, so the labels cannot move before
+        the caller's transaction ends."""
+        wanted = sorted(set(ids))
+        self._c.execute(
+            """SELECT c.id FROM core."case" c
+                WHERE c.id IN (SELECT e.case_id FROM core.evidence e WHERE e.id = ANY(%s))
+                ORDER BY c.id FOR SHARE""", (wanted,))
+        return [(r[0], list(r[1] or [])) for r in self._c.execute(
+            """SELECT classification::text, compartments FROM core.evidence
+                WHERE id = ANY(%s) ORDER BY id FOR UPDATE""", (wanted,)).fetchall()]
+
+    def _no_longer_due(self, record_ids, lookup_ids, result_ids, batch_ids,
+                       sample_ids, as_of: datetime) -> set[UUID]:
+        """Of the case-clocked items a sweep chose, those its case's retention date no longer makes due at
+        `as_of`, read with the same predicates as `due()`. Called with the cases held FOR SHARE. A record keeps
+        its own category clock, so a later case date leaves it due when that clock has run out; a sample is
+        read here and again under its own row lock (`_purge_samples`)."""
+        later: set[UUID] = set()
+        if record_ids:
+            later |= {r[0] for r in self._c.execute(
+                """SELECT r.id FROM ingest.record r
+                     JOIN core."case" c ON c.id = r.case_id
+                    WHERE r.id = ANY(%s)
+                      AND least(r.retain_until,
+                                c.retention_until::timestamp AT TIME ZONE 'UTC') > %s""",
+                (record_ids, as_of)).fetchall()}
+        for ids, table in ((lookup_ids, "ingest.lookup"),
+                           (result_ids, "ingest.lookup_result"),
+                           (batch_ids, "ingest.lookup_batch"),
+                           (sample_ids, "lab.sample")):
+            if ids:
+                later |= {r[0] for r in self._c.execute(
+                    f"""SELECT x.id FROM {table} x JOIN core."case" c ON c.id = x.case_id
+                         WHERE x.id = ANY(%s) AND c.retention_until > %s::date""",
+                    (ids, as_of)).fetchall()}
+        return later
 
     def _case_held_now(self, case_id: UUID) -> bool:
         """The case's legal hold, read under a share lock on its row: a hold written before this is seen, one
@@ -1430,13 +1547,17 @@ class RetentionService:
 
     def _purge_samples(self, sample_ids: list[UUID], *, authority: str,
                        actor_id: UUID, case_id: UUID | None,
-                       result: PurgeResult) -> None:
+                       result: PurgeResult, as_of: datetime) -> None:
         """An expired case's samples leave the working store the way this deployment disposes of a rejected
         sample (`NOCTORNAL_REJECTED_SAMPLE_DISPOSITION`: preserved under a legal hold by default, or destroyed),
         through `SampleService.reject`, the one path that disposes of a sample, which rereads every hold under
         the sample's row lock. Its refusal for a read-only case does not apply here: docs/11 names this purge as
         the way a closed case's material leaves. A sample that cannot be disposed of stays due and is named in a
-        warning; one tombstone per disposition records the rest."""
+        warning; one tombstone per disposition records the rest.
+
+        The case's retention date is read again where the rejection checks the case's state, before anything
+        moves and again under the sample's row lock (with the case row held FOR SHARE when the bytes are
+        destroyed), so a date extended since the sweep keeps the sample."""
         from noctornal_api.samples import (
             DESTROY,
             SampleError,
@@ -1444,9 +1565,17 @@ class RetentionService:
             rejected_sample_disposition,
         )
 
+        class _NoLongerDue(SampleError):
+            pass
+
         class _ForRetention(SampleService):
-            def _refuse_if_case_read_only(self, sample_id):  # noqa: ARG002
-                return None
+            def _refuse_if_case_read_only(self, sample_id):
+                later = self._c.execute(
+                    """SELECT 1 FROM lab.sample s JOIN core."case" c ON c.id = s.case_id
+                        WHERE s.id = %s AND c.retention_until > %s::date""",
+                    (sample_id, as_of)).fetchone()
+                if later is not None:
+                    raise _NoLongerDue("the case's retention date was extended")
 
         try:
             disposition = rejected_sample_disposition()
@@ -1468,16 +1597,24 @@ class RetentionService:
         service = _ForRetention(self._c, storage, preservation)
         reason = f"Retention purge under: {authority.strip()}"
         done: list[UUID] = []
+        later: list[UUID] = []
         for sample_id in sample_ids:
             try:
                 service.reject(sample_id, actor_id=actor_id, reason=reason,
                                purge_bytes=True)
+            except _NoLongerDue:
+                later.append(sample_id)
+                continue
             except SampleError as exc:
                 result.warn_about(
                     f"sample {sample_id} was not disposed of and stays due: "
                     f"{exc}", (sample_id,))
                 continue
             done.append(sample_id)
+        if later:
+            result.count("skipped", [("sample", i) for i in later])
+            result.warn_about(
+                lambda n, _u: _no_longer_due_warning(n, _u, "sample", "samples"), later)
         result.samples_purged = len(done)
         result.count("samples_purged", done)
         if not done:
@@ -1556,7 +1693,8 @@ class RetentionService:
 
     def _purge_evidence(self, ids: list[UUID], *,
                         refuse_held: bool = False, actor_id: UUID | None = None,
-                        rule: str | None = None) -> "_StorageOutcome":
+                        rule: str | None = None,
+                        due_by: datetime | None = None) -> "_StorageOutcome":
         """Ask the object store, then mark ONLY the rows whose bytes went.
 
         ## The holds are reread under locks
@@ -1626,8 +1764,10 @@ class RetentionService:
         # the delete it permits sit under one lock.
         held_ids: list[UUID] = []
         gone_ids: list[UUID] = []
+        not_due_ids: list[UUID] = []
         rows = self._claim_for_destruction(ids, refuse_held=refuse_held,
-                                           held=held_ids, gone=gone_ids)
+                                           held=held_ids, gone=gone_ids,
+                                           due_by=due_by, not_due=not_due_ids)
         # COUNTED, not collapsed: a single verdict for the batch would record `storage_locked =
         # len(evidence_ids)`, so one refusal in a hundred and a hundred refusals would write the same number into
         # an append-only tombstone that cannot be corrected afterwards. A bare `except Exception` mapped to
@@ -1758,12 +1898,15 @@ class RetentionService:
                                warning_about=tuple(warned),
                                held=tuple(held_ids),
                                gone=tuple(gone_ids),
+                               not_due=tuple(not_due_ids),
                                deleted_ids=tuple(destroyed_ids),
                                locked_ids=tuple(locked_ids),
                                failed_ids=tuple(failed_ids))
 
     def _claim_for_destruction(self, ids: list[UUID], *, refuse_held: bool,
-                               held: list, gone: list):
+                               held: list, gone: list,
+                               due_by: datetime | None = None,
+                               not_due: list | None = None):
         """Yield `(id, storage_key)` for each exhibit that may be destroyed now, having locked it and its case
         and read its holds under those locks. The caller destroys what it is handed before asking for the next,
         so every delete is preceded by a read of the holds that nobody can change until the transaction ends: a
@@ -1780,7 +1923,15 @@ class RetentionService:
         whole batch refused if any of it came under a hold since the check that preceded the approval, so
         nothing is destroyed and the approval is not spent. Case rows before exhibit rows, each in id order, so
         two transactions never take them in opposite orders. `core.evidence.case_id` is fixed once lodged
-        (0140), so reading it unlocked to find the cases is safe."""
+        (0140), so reading it unlocked to find the cases is safe.
+
+        `due_by`, the scheduled sweep's instant, also has the case's retention date read again under the same
+        locks: an exhibit whose case's date was extended since `due()` chose it is no longer due, is appended
+        to `not_due` and is not handed out. A case edit writes the case row, which is held FOR SHARE here, so
+        a date already extended is read and one extended later waits for the exhibit in flight. The store's
+        lock on the exhibit is lengthened only after the date commits (`EvidenceService.extend_locks`), so the
+        date and not the lock is what keeps an exhibit whose old lock has run out. The out-of-schedule purge
+        passes none: it destroys exhibits whose date has not come."""
         wanted = sorted(set(ids))
         batches = [wanted] if refuse_held else [[i] for i in wanted]
         for batch in batches:
@@ -1794,11 +1945,16 @@ class RetentionService:
                 "ORDER BY id FOR UPDATE", (batch,))
             current = self._c.execute(
                 """SELECT e.id, e.storage_key, e.purged_at IS NOT NULL,
-                          e.legal_hold OR c.legal_hold
+                          e.legal_hold OR c.legal_hold,
+                          %s::timestamptz IS NULL OR c.retention_until <= %s::date
                      FROM core.evidence e JOIN core."case" c ON c.id = e.case_id
-                    WHERE e.id = ANY(%s) ORDER BY e.id""", (batch,)).fetchall()
+                    WHERE e.id = ANY(%s) ORDER BY e.id""",
+                (due_by, due_by, batch)).fetchall()
             gone.extend(r[0] for r in current if r[2])
             held.extend(r[0] for r in current if r[3] and not r[2])
+            if not_due is not None:
+                not_due.extend(r[0] for r in current
+                               if not r[2] and not r[3] and not r[4])
             if held and refuse_held:
                 raise RetentionError(
                     f"{len(held)} of the selected exhibits came under a legal "
@@ -1806,7 +1962,7 @@ class RetentionService:
                     f"overrides all deletion: nothing was destroyed and the "
                     f"approval was not spent.")
             for r in current:
-                if not r[2] and not r[3]:
+                if not r[2] and not r[3] and r[4]:
                     yield r[0], r[1]
 
     # -- collected documents (docs/00 decision 74) --------------

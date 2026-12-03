@@ -19,6 +19,8 @@ from uuid import uuid4
 
 import pytest
 
+from evidence_retention_support import purge_signer
+
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(
     not DATABASE_URL, reason="DATABASE_URL not set; governance tests are gated"
@@ -419,7 +421,8 @@ def test_an_early_purge_needs_an_approval(conn):
     ApprovalService(conn).decide(req.id, decided_by=bob, approve=True)
     result = svc.purge_out_of_schedule(
         actor_id=alice, authority="court order 2026-11",
-        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev])
+        approval_request_id=req.id, case_id=case_id, evidence_ids=[ev],
+        approver=purge_signer(conn, req.id))
     assert result.evidence_purged == 1
     stone = RetentionService(conn).tombstones(case_id)[0]
     assert stone["rule"] == "out-of-schedule"

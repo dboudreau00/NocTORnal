@@ -48,6 +48,7 @@ def test_a_hold_entered_while_an_early_purge_runs_waits_and_is_then_refused(conn
         justification="g44 early destruction", requested_by=boss)
     ApprovalService(conn).decide(req.id, decided_by=approver, approve=True)
 
+    signer = g.purge_signer(conn, req.id)
     started, release = threading.Event(), threading.Event()
     outcome: dict = {}
 
@@ -63,7 +64,7 @@ def test_a_hold_entered_while_an_early_purge_runs_waits_and_is_then_refused(conn
         try:
             outcome["result"] = _service(c, store).purge_out_of_schedule(
                 actor_id=boss, authority=AUTHORITY, approval_request_id=req.id,
-                case_id=case_id, evidence_ids=ids)
+                case_id=case_id, evidence_ids=ids, approver=signer)
         except Exception as exc:  # noqa: BLE001 - reported to the test
             outcome["error"] = exc
         finally:
