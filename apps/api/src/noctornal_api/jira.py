@@ -52,7 +52,7 @@ from psycopg.types.json import Json
 from noctornal_api import pinned_http
 from noctornal_api.egress import Destination, RouteUnavailable, can_egress
 from noctornal_api.lookup_adapters import json_depth
-from noctornal_api.egress_policy import Refusal, Rule, split_url
+from noctornal_api.egress_policy import Refusal, Rule, format_rule, split_url
 from noctornal_api.notifications import KINDS
 from noctornal_api.security import envelope
 from noctornal_api.security.access import AccessResolutionError, tlp_from_name
@@ -762,6 +762,11 @@ def route_state(conn, dest_base_url: str, host: str, port: int, *,
         return JiraRoute(False, False, f"The Jira base URL cannot be used: {exc}.")
     if not route.permits(host, port):
         shown = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+        uncovered = getattr(route, "uncovered_network", None)
+        why = uncovered(host, port) if uncovered else None
+        if why:
+            return JiraRoute(False, bool(route.proxied),
+                             f"The egress route jira does not allow {shown}: {why}.")
         return JiraRoute(False, bool(route.proxied),
                          f"The egress route jira does not allow {shown}. An "
                          f"administrator adds it in Administration, Egress.")
@@ -1976,8 +1981,11 @@ def readiness_verdict(conn: psycopg.Connection, *, route_for: Callable | None = 
         return True, f"Jira destination {dest.label} on {dest.host}.", "", caveat
     state = route_state(conn, dest.base_url, dest.host, dest.port, route_for=route_for)
     if not state.ok:
+        network, _problem = jira_network()
+        entry = (f"{dest.host}:{dest.port}" if network is None else
+                 format_rule(Rule.for_host(dest.host, {dest.port}, network=network)))
         return (False, f"{state.why} {held_words} waiting.",
-                f"add {dest.host}:{dest.port} to the jira route in Administration, Egress",
+                f"add {entry} to the jira route in Administration, Egress",
                 "")
     verdict = envelope.can_open(dest.credential_ciphertext, key_id=dest.credential_key_id)
     if verdict is not None:

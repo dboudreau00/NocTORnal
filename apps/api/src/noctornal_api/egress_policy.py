@@ -1059,7 +1059,32 @@ def check_destination(policy: RoutePolicy, host: str, port: int, *,
         if narrowed is None:
             raise Refusal("destination_not_allowed",
                           f"{h}: " + explain("destination_not_allowed"), host=h)
+        if literal is None and narrowed.network is not None and not _within(
+                rule_networks(rule), narrowed.network):
+            # A name is matched by name, so a declared network narrows only if the authoritative rule's
+            # networks lie inside it: admission, private_network and the proxy read the authoritative rule
+            # alone. An entry with no network, or another or a wider one, is refused, never trusted.
+            refusal = Refusal("destination_not_allowed",
+                              _uncovered_sentence(h, port, narrowed.network, route_label),
+                              host=h)
+            refusal.declared_network = narrowed.network
+            raise refusal
     return rule
+
+
+def _within(networks: tuple[IPNetwork, ...], outer: IPNetwork) -> bool:
+    return bool(networks) and all(n.version == outer.version and n.subnet_of(outer)
+                                  for n in networks)
+
+
+def _uncovered_sentence(host: str, port: int, network: IPNetwork,
+                        route_label: str | None) -> str:
+    route = f"the {route_label} route" if route_label else "this route"
+    entry = format_rule(Rule(frozenset({port}), host=host, network=network))
+    return (f"{host}: {route} admits it with no network, or one not inside {network}, the "
+            f"network this deployment declares for it, and through the egress proxy only the "
+            f"route's entry is enforced; an egress administrator gives the entry {network} or "
+            f"a narrower network ({entry}) in Administration, Egress")
 
 
 def admit(address: IPAddress, *, policy: RoutePolicy, rule: Rule | None,
@@ -1403,6 +1428,16 @@ class EgressRoute:
         except Refusal:
             return False
         return True
+
+    def uncovered_network(self, host: str, port: int) -> str | None:
+        """The sentence saying what to do when the caller's declared network
+        is not covered by the administrator's entry for host:port, else None."""
+        try:
+            check_destination(self.policy, host, port, route_label=self.name)
+        except Refusal as refusal:
+            if getattr(refusal, "declared_network", None) is not None:
+                return str(refusal)
+        return None
 
     def private_network(self, host: str, port: int) -> IPNetwork | None:
         """The network of the authoritative rule reaching host:port, when

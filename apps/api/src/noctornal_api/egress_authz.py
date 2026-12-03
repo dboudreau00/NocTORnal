@@ -478,11 +478,25 @@ def _stale(targets: list[_Target]) -> str:
             else "authority_missing")
 
 
-def _bound_label(conn, persona_id: UUID) -> str:
-    bound = conn.execute(
+def _bound_max(conn, persona_id: UUID) -> str | None:
+    return conn.execute(
         """SELECT max(s.classification)::text FROM collect.source s
             WHERE s.collection_account_id = %s""", (persona_id,)).fetchone()[0]
-    return _tlp_max(bound)
+
+
+def _bound_label(conn, persona_id: UUID) -> str:
+    return _tlp_max(_bound_max(conn, persona_id))
+
+
+def _tie_bound(conn, decision, persona_id: UUID, profile) -> None:
+    """An act to an address in the profile's networks carries every bound source, so it is held to the
+    profile's ceiling by their highest label, as a run to the same address is by its source's. A persona
+    with no source bound carries no source's label and is not refused for one."""
+    bound = _bound_max(conn, persona_id)
+    decision.tied = True
+    decision.label = _tlp_max(bound)
+    if bound is not None and _above(bound, profile.ceiling):
+        raise Refused("above_route_ceiling", tied=True, label=decision.label)
 
 
 def _tie_source(conn, decision, source_id, label, profile) -> None:
@@ -516,8 +530,7 @@ def _act(conn, claim, decision, profile, literal, *, now) -> None:
         if not in_networks:
             raise Refused("authority_missing")
         decision.authority_id = _persona_authority(conn, persona_id, floor, now=now)
-        decision.tied = True
-        decision.label = _bound_label(conn, persona_id)
+        _tie_bound(conn, decision, persona_id, profile)
     elif in_networks:
         # An address in the profile's networks (Telegram's data centres)
         # is no one source's site: it is open while at least one of the
@@ -526,8 +539,7 @@ def _act(conn, claim, decision, profile, literal, *, now) -> None:
         if not passing:
             raise Refused(_stale(targets))
         decision.authority_id = passing[0].authority_id
-        decision.tied = True
-        decision.label = _bound_label(conn, persona_id)
+        _tie_bound(conn, decision, persona_id, profile)
     else:
         # A name is the site of a source only through THAT source's own
         # target: a fresh authority for one forum never opens another
