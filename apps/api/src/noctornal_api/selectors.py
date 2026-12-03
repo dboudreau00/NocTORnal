@@ -492,7 +492,8 @@ class SelectorStore:
         the same value, a duplicate created while the retired one owned it: it was never indexed, and left
         alone it would stay unindexed with the row ownerless. The duplicate is found by the fold the create
         form's duplicate check uses (case and runs of whitespace), then confirmed by the canonical form
-        under the row's own type; one this reader cannot see under row security is not handed the row."""
+        under the row's own type; one this reader cannot see under row security is not handed the row, and neither is
+        one filed below the row's labels, which would lower it (0202)."""
         released = self._c.execute(
             "UPDATE core.selector SET node_id = NULL "
             "WHERE case_id = %s AND node_id = %s "
@@ -512,10 +513,18 @@ class SelectorStore:
         for row_id, sel_type, norm in released:
             for twin_id, twin_label in twins:
                 if _norm_or_empty(sel_type, twin_label) == norm:
-                    self._c.execute(
-                        "UPDATE core.selector SET node_id = %s "
-                        "WHERE id = %s AND node_id IS NULL", (twin_id, row_id))
-                    break
+                    # A row takes its owner's labels, and the database refuses a fall (0202): only a twin
+                    # at the row's classification or above, holding every compartment the row does, is
+                    # given it. Any other is passed over, and a row nobody can take stays with nobody.
+                    taken = self._c.execute(
+                        """UPDATE core.selector s SET node_id = t.id
+                             FROM core.node t
+                            WHERE s.id = %s AND s.node_id IS NULL AND t.id = %s
+                              AND t.classification >= s.classification
+                              AND s.compartments <@ t.compartments""",
+                        (row_id, twin_id)).rowcount
+                    if taken:
+                        break
         return len(released)
 
     def find(
