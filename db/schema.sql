@@ -1,7 +1,7 @@
 -- =====================================================================
 -- NocTORnal -- db/schema.sql
 --
--- GENERATED MIRROR of the schema at Alembic revision 0200.
+-- GENERATED MIRROR of the schema at Alembic revision 0203.
 -- Produced by scripts/dump_schema.py from
 --   pg_dump --schema-only --no-owner --no-privileges
 -- with session SET lines, version comments and pg_dump's per-run
@@ -26,7 +26,7 @@
 -- superseded, never overwritten; edges are signed and time-bounded;
 -- the ontology lives in reference tables, not enums.
 --
--- Alembic revision: 0200
+-- Alembic revision: 0203
 -- =====================================================================
 
 --
@@ -1329,6 +1329,20 @@ BEGIN
 END $$;
 
 --
+-- Name: identifier_fold(text); Type: FUNCTION; Schema: comms; Owner: -
+--
+
+CREATE FUNCTION comms.identifier_fold(v text) RETURNS text
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    RETURN CASE WHEN ((v ~~ '@%'::text) AND (strpos(v, ':'::text) > 0)) THEN ((split_part(v, ':'::text, 1) || ':'::text) || lower(substr(v, (strpos(v, ':'::text) + 1)))) ELSE lower(v) END;
+
+--
+-- Name: FUNCTION identifier_fold(v text); Type: COMMENT; Schema: comms; Owner: -
+--
+
+COMMENT ON FUNCTION comms.identifier_fold(v text) IS 'How a PGP check compares a channel identifier: case-blind, except the localpart of a Matrix ID, which is case-sensitive (two accounts may differ only by case). The service applies the same rule (pgp.py).';
+
+--
 -- Name: pgp_fingerprint_norm(text); Type: FUNCTION; Schema: comms; Owner: -
 --
 
@@ -1394,7 +1408,7 @@ BEGIN
     RAISE EXCEPTION 'invariant: cannot confirm a binding that has no '
                     'durable value (verification %)', NEW.id;
   END IF;
-  IF NEW.confirms_value IS NULL OR lower(NEW.confirms_value) <> lower(bound) THEN
+  IF NEW.confirms_value IS NULL OR comms.identifier_fold(NEW.confirms_value) <> comms.identifier_fold(bound) THEN
     RAISE EXCEPTION 'invariant: a VERIFIED row must confirm the binding''s '
                     'own identifier -- signature covers %, binding holds %',
                     coalesce(NEW.confirms_value, '(null)'), bound;
@@ -1469,7 +1483,7 @@ BEGIN
        SELECT 1 FROM comms.contact_block_entry e
         WHERE e.block_id = NEW.contact_block_id AND e.role = 'SELF'
           AND e.platform_key = cb_platform
-          AND lower(e.durable_value) = lower(cb_durable)) THEN
+          AND comms.identifier_fold(e.durable_value) = comms.identifier_fold(cb_durable)) THEN
     RAISE EXCEPTION 'SAME_BLOCK needs the cited contact block to list the binding''s identifier as its publisher''s own';
   END IF;
   RETURN NEW;
@@ -1882,6 +1896,28 @@ BEGIN
 END $$;
 
 --
+-- Name: case_never_changed(); Type: FUNCTION; Schema: core; Owner: -
+--
+
+CREATE FUNCTION core.case_never_changed() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+  IF iam.rls_caller_exempt() THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION '%: a row may not change case', TG_TABLE_NAME
+    USING ERRCODE = '42501';
+END $$;
+
+--
+-- Name: FUNCTION case_never_changed(); Type: COMMENT; Schema: core; Owner: -
+--
+
+COMMENT ON FUNCTION core.case_never_changed() IS 'The request role never moves a row to another case: the compartments its first case carries are held by the case, and a second case may not carry them (0202).';
+
+--
 -- Name: classification_never_lowered(); Type: FUNCTION; Schema: core; Owner: -
 --
 
@@ -2194,6 +2230,7 @@ END $$;
 
 CREATE FUNCTION core.guard_approval_request() RETURNS trigger
     LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
 DECLARE
   deciding boolean;
@@ -2236,6 +2273,11 @@ BEGIN
   IF deciding AND NEW.decided_at IS DISTINCT FROM now() THEN
     RAISE EXCEPTION 'a decision on an approval request is recorded at the time it is made';
   END IF;
+  IF deciding AND NOT iam.rls_caller_exempt()
+     AND NEW.decided_by IS DISTINCT FROM iam.rls_actor() THEN
+    RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE =
+      'an approval request is decided by the connection of the person who decides it';
+  END IF;
 
   consuming := OLD.state = 'APPROVED' AND NEW.state = 'CONSUMED';
   IF NEW.consumed_at IS DISTINCT FROM OLD.consumed_at AND NOT consuming THEN
@@ -2257,7 +2299,7 @@ $$;
 -- Name: FUNCTION guard_approval_request(); Type: COMMENT; Schema: core; Owner: -
 --
 
-COMMENT ON FUNCTION core.guard_approval_request() IS 'An approval request is inserted pending, what it asks for never changes, it is decided once at now(), spent once at now(), and never gains time (migration approval_request_frozen, F9 2026-09-24).';
+COMMENT ON FUNCTION core.guard_approval_request() IS 'An approval request is inserted pending, what it asks for never changes, it is decided once at now() by the connection of the person who decides it, spent once at now(), and never gains time (migrations approval_request_frozen and approval_decision_bound_to_connection).';
 
 --
 -- Name: guard_case_hold_lift(); Type: FUNCTION; Schema: core; Owner: -
@@ -2551,6 +2593,18 @@ BEGIN
     IF FOUND THEN
       NEW.classification := owner_class;
       NEW.compartments := owner_comps;
+    END IF;
+  END IF;
+  IF TG_OP = 'UPDATE' AND NOT iam.rls_caller_exempt() THEN
+    IF NEW.classification < OLD.classification THEN
+      RAISE EXCEPTION '%: classification % may not be lowered to %',
+        TG_TABLE_NAME, OLD.classification, NEW.classification
+        USING ERRCODE = '42501';
+    END IF;
+    IF NOT (COALESCE(OLD.compartments, '{}') <@ COALESCE(NEW.compartments, '{}')) THEN
+      RAISE EXCEPTION '%: compartments % may not be dropped (new %)',
+        TG_TABLE_NAME, OLD.compartments, NEW.compartments
+        USING ERRCODE = '42501';
     END IF;
   END IF;
   RETURN NEW;
@@ -12125,6 +12179,12 @@ CREATE INDEX notification_recipient_idx ON notify.notification USING btree (reci
 CREATE INDEX notification_unread_idx ON notify.notification USING btree (recipient_id, created_at DESC) WHERE (read_at IS NULL);
 
 --
+-- Name: projection case_kept; Type: TRIGGER; Schema: analytics; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON analytics.projection FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
 -- Name: metric_run compartments_registered; Type: TRIGGER; Schema: analytics; Owner: -
 --
 
@@ -12153,6 +12213,18 @@ CREATE TRIGGER event_append_only BEFORE DELETE OR UPDATE ON audit.event FOR EACH
 --
 
 CREATE TRIGGER event_no_truncate BEFORE TRUNCATE ON audit.event FOR EACH STATEMENT EXECUTE FUNCTION audit.block_mutation();
+
+--
+-- Name: proposal case_kept; Type: TRIGGER; Schema: collect; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON collect.proposal FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: watch case_kept; Type: TRIGGER; Schema: collect; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON collect.watch FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
 
 --
 -- Name: document classification_kept; Type: TRIGGER; Schema: collect; Owner: -
@@ -12389,6 +12461,36 @@ CREATE TRIGGER telegram_message_no_truncate BEFORE TRUNCATE ON collect.telegram_
 CREATE TRIGGER acquisition_tlp BEFORE INSERT OR UPDATE ON comms.pgp_key_acquisition FOR EACH ROW EXECUTE FUNCTION core.enforce_tlp_floor();
 
 --
+-- Name: channel_binding case_kept; Type: TRIGGER; Schema: comms; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON comms.channel_binding FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: contact_block case_kept; Type: TRIGGER; Schema: comms; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON comms.contact_block FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: conversation case_kept; Type: TRIGGER; Schema: comms; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON comms.conversation FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: device_fingerprint case_kept; Type: TRIGGER; Schema: comms; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON comms.device_fingerprint FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: service_selector case_kept; Type: TRIGGER; Schema: comms; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON comms.service_selector FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
 -- Name: channel_binding classification_kept; Type: TRIGGER; Schema: comms; Owner: -
 --
 
@@ -12615,6 +12717,48 @@ CREATE TRIGGER assertion_supersedes_unchanged BEFORE UPDATE OF supersedes_id ON 
 --
 
 CREATE TRIGGER case_hold_lift_guarded BEFORE UPDATE ON core."case" FOR EACH ROW WHEN (((old.legal_hold IS DISTINCT FROM new.legal_hold) OR (old.legal_hold_reason IS DISTINCT FROM new.legal_hold_reason) OR (old.legal_hold_epoch IS DISTINCT FROM new.legal_hold_epoch))) EXECUTE FUNCTION core.guard_case_hold_lift();
+
+--
+-- Name: assumption case_kept; Type: TRIGGER; Schema: core; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON core.assumption FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: hypothesis case_kept; Type: TRIGGER; Schema: core; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON core.hypothesis FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: node case_kept; Type: TRIGGER; Schema: core; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON core.node FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: node_merge case_kept; Type: TRIGGER; Schema: core; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON core.node_merge FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: node_set case_kept; Type: TRIGGER; Schema: core; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON core.node_set FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: selector case_kept; Type: TRIGGER; Schema: core; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON core.selector FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: tag case_kept; Type: TRIGGER; Schema: core; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON core.tag FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
 
 --
 -- Name: case case_merge_switch_guarded; Type: TRIGGER; Schema: core; Owner: -
@@ -12873,6 +13017,24 @@ CREATE TRIGGER call_record_tlp BEFORE INSERT OR UPDATE ON deception.call_record 
 --
 
 CREATE TRIGGER capture_tlp BEFORE INSERT OR UPDATE ON deception.capture FOR EACH ROW EXECUTE FUNCTION core.enforce_tlp_floor();
+
+--
+-- Name: call_record case_kept; Type: TRIGGER; Schema: deception; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON deception.call_record FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: capture case_kept; Type: TRIGGER; Schema: deception; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON deception.capture FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: email_message case_kept; Type: TRIGGER; Schema: deception; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON deception.email_message FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
 
 --
 -- Name: call_record classification_kept; Type: TRIGGER; Schema: deception; Owner: -
@@ -13157,6 +13319,12 @@ CREATE TRIGGER record_request_guard BEFORE UPDATE OF case_id, retain_until ON in
 CREATE TRIGGER victim_credential_request_guard BEFORE UPDATE OF reveal_count, last_revealed_at ON ingest.victim_credential FOR EACH ROW EXECUTE FUNCTION ingest.victim_credential_request_guard();
 
 --
+-- Name: sample case_kept; Type: TRIGGER; Schema: lab; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON lab.sample FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
 -- Name: sample classification_kept; Type: TRIGGER; Schema: lab; Owner: -
 --
 
@@ -13371,6 +13539,18 @@ CREATE TRIGGER yara_ruleset_version_guarded BEFORE DELETE OR UPDATE ON lab.yara_
 --
 
 CREATE TRIGGER yara_ruleset_version_no_truncate BEFORE TRUNCATE ON lab.yara_ruleset_version FOR EACH STATEMENT EXECUTE FUNCTION lab.guard_yara_ruleset_version();
+
+--
+-- Name: case_route_block case_kept; Type: TRIGGER; Schema: notify; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON notify.case_route_block FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
+
+--
+-- Name: notification case_kept; Type: TRIGGER; Schema: notify; Owner: -
+--
+
+CREATE TRIGGER case_kept BEFORE UPDATE ON notify.notification FOR EACH ROW WHEN (((old.case_id IS NOT NULL) AND (old.case_id IS DISTINCT FROM new.case_id))) EXECUTE FUNCTION core.case_never_changed();
 
 --
 -- Name: notification compartments_registered; Type: TRIGGER; Schema: notify; Owner: -
