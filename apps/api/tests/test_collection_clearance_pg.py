@@ -611,7 +611,7 @@ def test_a_hit_on_a_purged_document_is_unwritable_not_merely_hidden(conn):
     with pytest.raises(CollectionNotFound):
         svc.unsuppress_hit(case, hit, actor_id=owner, clearance="RED")
     with pytest.raises(CollectionError):
-        svc.acknowledge_hit(hit, user_id=owner, clearance="RED")
+        svc.acknowledge_hit(case, hit, user_id=owner, clearance="RED")
 
 
 def test_a_source_reclassified_red_takes_its_own_name_with_it(conn):

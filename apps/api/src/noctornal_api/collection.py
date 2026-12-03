@@ -4196,13 +4196,17 @@ class CollectionService:
                  "classification": r[17]}
                 for r in rows]
 
-    def acknowledge_hit(self, hit_id: UUID, *, user_id: UUID,
+    def acknowledge_hit(self, case_id: UUID, hit_id: UUID, *, user_id: UUID,
                         clearance: str,
                         compartments: frozenset[str] = frozenset()) -> dict:
         """Mark a hit as looked at. Idempotent, and it does not re-stamp.
 
         `acknowledged_at` is set once. Re-acknowledging would rewrite when somebody first saw it,
         and that timestamp is the only evidence of how long a hit sat unread.
+
+        `case_id` is the case in the ROUTE, and it must be the case the watch belongs to, as for
+        `suppress_hit`: the gate authorised the caller against that case, and row security admits a
+        hit in any case the caller is assigned to, whatever the role there.
 
         The clearance check is inside the UPDATE rather than in a prior SELECT, so there is no
         window between deciding and writing, and a hit on a document above the caller's clearance is
@@ -4215,16 +4219,17 @@ class CollectionService:
             """UPDATE collect.watch_hit h
                   SET acknowledged_by = coalesce(h.acknowledged_by, %s),
                       acknowledged_at = coalesce(h.acknowledged_at, now())
-                 FROM collect.document d
-                WHERE h.id = %s AND d.id = h.document_id
+                 FROM collect.watch w, collect.document d
+                WHERE h.id = %s AND w.id = h.watch_id AND w.case_id = %s
+                  AND d.id = h.document_id
                   AND d.purged_at IS NULL
                   AND d.classification <= %s::core.tlp
                   AND d.compartments <@ %s::text[]
             RETURNING h.id, h.acknowledged_by, h.acknowledged_at""",
-            (user_id, hit_id, clearance, sorted(compartments))).fetchone()
+            (user_id, hit_id, case_id, clearance, sorted(compartments))).fetchone()
         if row is None:
             raise CollectionError(
-                "no such watch hit, or it is above your clearance")
+                "no such watch hit on this case, or it is above your clearance")
         return {"id": str(row[0]), "acknowledged_by": str(row[1]),
                 "acknowledged_at": row[2].isoformat() if row[2] else None}
 
