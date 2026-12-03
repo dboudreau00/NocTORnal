@@ -14,6 +14,12 @@ for a VENDOR one, AMBER at most for your own instance), and refuses
 compartmented material. A lookup's answer comes back as case material and
 is never labelled below the question.
 
+A send is judged again at the labels it has when it is about to leave: a
+lookup after its reservation (and its signer with it, when it was signed
+off), an embedding batch or a free-text query after its audit row, each with
+no lock held across the request, so a label raised in the last interval
+before the request is built is ordered after it (docs/17, Known residuals).
+
 Integrations are the leak path in every system of this kind. Not because
 anyone intends it, but because a Jira ticket auto-created from a watch hit
 quietly copies intelligence into a system with a completely different

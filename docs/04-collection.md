@@ -310,8 +310,10 @@ The aggregation text bucket is `collect.document` plus the object store.
    operator's model endpoint when one is configured. Victim data is never
    embedded.
 
-**Deduplication** on `content_sha256`. Same hash from the same source and
-external ID is a no-op. Different hash, same external ID is an *edit*,
+**Deduplication** on `content_sha256`, against the latest unpurged version
+of the same source and external ID. The same hash is a no-op; a text that
+returns to an earlier version's is a new version. Different hash, same
+external ID is an *edit*,
 insert a new version, link `supersedes_id`, keep both. Edits and deletions
 are themselves intelligence: a post deleted twenty minutes after appearing
 is more interesting than one that stayed up.

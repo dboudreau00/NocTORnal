@@ -1,5 +1,89 @@
 # Changelog
 
+## Unreleased: independent review round, 2026-12-03
+
+Fixes for the 26 findings of an independent review of Beta 1.6c (2026-12-03), and for
+one more defect found while reproducing them. Each finding was traced, proved with a
+test that failed before its fix, and the fix checked by a second reader; docs/17 lists
+every finding and what became of it. Three migrations take the Alembic head from 0200
+to 0203. There is no new dependency. It has not been audited, and it is still not
+lawful to operate against real material until docs/16 L1 to L5 are settled outside this
+codebase.
+
+### Upgrading
+
+- **The production stack reaches its object store again.** In Beta 1.6c `minio-filter`
+  could not start: the caddy binary carries `NET_BIND_SERVICE` as a file capability and
+  the kernel refuses to run it when `cap_drop: [ALL]` leaves nothing to grant. And MinIO,
+  which mounted its own certificate, answered the filter's plain upstream with "Client
+  sent an HTTP request to an HTTPS server". The filter now keeps that one capability and
+  MinIO mounts no certificate: TLS in front of MinIO is the filter's alone. Take the new
+  compose file and restart the stack; nothing moves.
+- **A route entry without its declared network is refused.** Where
+  `NOCTORNAL_JIRA_NETWORK` or `NOCTORNAL_SANDBOX_NETWORK` is set, a Jira or sandbox
+  egress route entry with no network, or another one, is refused, and so is a NONE
+  lookup provider's or an embeddings endpoint's entry without the network it declares.
+  Readiness names the route and the network: give the entry that network or a narrower
+  one (`host@network:port`) in Administration, Egress. A development entry
+  `localhost:443` against a declared `localhost@127.0.0.0/8` becomes
+  `localhost@127.0.0.0/8:443`.
+- **Pages per poll is at least 2** for a forum source. A stored 1 runs as 2 and the run
+  says so; save the setting again to keep it.
+- **The external-store override mounts `tls/public` alone.** The store's CA goes into
+  `tls/public/ca.crt` with `scripts/internal_tls.py add-ca FILE` (docs/22).
+- **The backup mirrors collected markup.** Add the third `mc mirror` line to your backup
+  script (infra/production/README.md, Backups), and prune the raw and collected-markup
+  mirrors when a retention sweep or a deletion order runs: a sweep does not reach them.
+
+### Data paths
+
+- **An approval is decided only by the signer's own connection** (Alembic 0201). The
+  approval guard fixed when a decision is made and not who made it, so SQL as the
+  request role could record a colleague's signature and spend a hold lift on it.
+- **A selector keeps its labels, and case material its case** (0202). Reparenting a
+  selector to a lower entity re-filed it at the owner's labels past the label guards,
+  and moving a row's `case_id` shed the case's compartments on 21 tables whose policies
+  accept any case the caller is on. Both are refused for the request role; a retired
+  entity's selector passes only to a twin that holds its labels.
+- **A listed archive member binds its whole tree at once** on every byte path, not when
+  the screening pass reaches it. A matched submission whose store write got no answer
+  keeps its sealed key for the sweep. A queue folds a copy only into a primary it lists
+  and the reader can read.
+- **A send is judged at the labels it has when it leaves.** A lookup (and its signer),
+  an embedding batch and a free-text query are judged again just before the request;
+  the last interval before the request is built is stated in docs/17.
+- **A post that returns to an earlier text is a new version**, a forum poll leaves room
+  for the next page, and re-adding a set member with no note keeps the note another
+  analyst saved.
+
+### Security core
+
+- **A case edit is judged under the case row's lock**, so a concurrent raise of its
+  label or extension of its retention is not undone. A watch hit is acknowledged only
+  through its own case.
+- **A scheduled purge reads the retention date again under its locks** for every kind
+  it destroys, and a preserving disposal holds the case row. An early-purge request is
+  raised only over exhibits the requester may destroy, is hidden from and not counted
+  for readers below them, and is spent only while its approver still signs for every
+  exhibit. A duplicate upload never reacquires an exhibit a purge destroyed.
+- **A sign-in overtaken by a password reset, re-enrolment or deactivation opens no
+  session**, and a session minted at the shell is not a fresh second factor. PGP
+  checks compare a Matrix localpart case-sensitively (0203).
+- **A declared network is held against the route entry**, and an act to a profile's
+  networks is held to the profile's ceiling by the persona's bound sources.
+
+### The console, the installers and the deployment
+
+- **A console tab sends nothing as another account.** Once another tab signs the
+  browser in as someone else, a tab showing the first analyst ends its workspace
+  instead of saving or exporting in the second one's name.
+- **On Windows the secrets helper makes each file it writes this account's alone**
+  before a byte goes in, run by hand or by `install.ps1 -ProductionSecrets`, which
+  also locks `egress-proxy.env` now. A file it cannot restrict is not written.
+- **The external-store check no longer mounts every key** under `tls/`, and
+  `rewrap_secrets.py --apply` exits 1 when rows under the active key open under
+  nothing in the ring.
+
 ## Beta 1.6c: 2026-11-16
 
 Seven fixes from a review of 2026-11-16, on Beta 1.6a, version 0.9.6. There is no

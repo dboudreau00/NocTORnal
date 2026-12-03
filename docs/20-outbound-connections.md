@@ -224,7 +224,14 @@ destination no rule names):
    Under proxy admission a literal is only matched here, and the proxy
    classifies it.
 5. When `narrow` is not empty, some narrow rule must also match; narrowing
-   never adds a destination or a network.
+   never adds a destination or a network. When the matching narrow rule
+   names a network and the host is a name, every network of the
+   authoritative rule must lie inside it: an administrator entry with no
+   network, or another, wider or other-version one, is refused
+   (`destination_not_allowed`) with a sentence naming the route and the
+   declared network, since through the proxy only the entry is enforced.
+   An egress administrator gives the entry the declared network or a
+   narrower one (`host@network:port`) in Administration, Egress.
 
 `admit(address, policy=..., rule=...)` decides one address: an
 IPv4-mapped form is unwrapped; a metadata address is `metadata_address`;
@@ -892,7 +899,11 @@ from the client.
      is open while at least one target passes; and a persona with no
      source target yet (enrolment, or resolving a chat before its source
      exists) reaches only its profile's own networks, under a live
-     authority of its own, and never a name. An act tunnel lives at most
+     authority of its own, and never a name. An act to an address in the
+     profile's networks is refused `above_route_ceiling` when any source
+     bound to the persona, inactive ones included, is labelled above the
+     profile's ceiling; a persona with no bound source is not held to one.
+     An act tunnel lives at most
      120 seconds and 4 MiB, and at most two are open per persona
      (`route_busy`).
    - `stop.<persona id>` (a logout): the persona is bound to this profile,
