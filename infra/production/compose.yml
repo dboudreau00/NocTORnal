@@ -503,12 +503,13 @@ services:
   # TLS on this hop although both ends share a bridge: `config.enforce_environment()` refuses to
   # start unless MINIO_SECURE and SAMPLE_SECURE are "true". SigV4 keeps the secret key off the
   # wire, but every exhibit's bytes cross it, and a request's signature can be lifted and
-  # replayed against the evidence bucket until it expires. MinIO finds `public.crt` and
-  # `private.key` in its default /root/.minio/certs, so no flag is needed. They are
-  # ./tls/minio, which scripts/internal_tls.py fills (infra/production/README.md, step 3) with a
-  # certificate for DNS:minio, the name MINIO_ENDPOINT uses, signed by the CA every client
-  # trusts; this is the one service that mounts that key. With ./tls/minio empty MinIO serves
-  # plain HTTP and every client fails its handshake.
+  # replayed against the evidence bucket until it expires. That TLS is minio-filter's, below: it
+  # holds ./tls/minio, which scripts/internal_tls.py fills (infra/production/README.md, step 3)
+  # with a certificate for DNS:minio, the name MINIO_ENDPOINT uses, signed by the CA every client
+  # trusts. MinIO itself mounts no certificate and speaks plain HTTP on 127.0.0.1:19000, which only
+  # the filter in its network namespace can reach: given a pair in /root/.minio/certs MinIO would
+  # serve TLS there too, and the filter's plain upstream would get "Client sent an HTTP request to
+  # an HTTPS server" for every request.
   #
   # It reads minio.env, never secrets.env: the root pair, any other MINIO_ setting of the server's,
   # and minio-init's account keys and bucket names, which the server's own copy blanks below, all
@@ -578,15 +579,17 @@ services:
         exec minio server /data --address 127.0.0.1:19000 --console-address 127.0.0.1:19001
     volumes:
       - prod-miniodata:/data
-      - ./tls/minio:/root/.minio/certs:ro
 
 
   # Sits in MinIO's network namespace and is the only listener on 9000 and 9001
   # of the compose network. Clients keep MINIO_ENDPOINT=minio:9000 and the
   # certificate's DNS:minio name. The filter process is root because it must
-  # read the existing 0600 key at tls/minio/private.key; MinIO itself already
-  # runs as root for the same reason. Capabilities are dropped and the
-  # filesystem is read-only.
+  # read the existing 0600 key at tls/minio/private.key, and it is the one
+  # service that mounts that key. Capabilities are dropped and the filesystem
+  # is read-only. NET_BIND_SERVICE stays in the bounding set although 9000 and
+  # 9001 need no privilege: the image's caddy binary carries it as a file
+  # capability, and the kernel refuses to exec such a binary (EPERM) when the
+  # bounding set cannot grant it, as for the caddy service above.
   minio-filter:
     image: caddy:2-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
     network_mode: service:minio
@@ -594,6 +597,7 @@ services:
     restart: unless-stopped
     logging: *logging
     cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/data", "/config", "/tmp"]
@@ -708,9 +712,9 @@ services:
           attempts=$$((attempts + 1))
           if [ "$$attempts" -ge 60 ]; then
             echo "minio-init: gave up dialling https://minio:9000 after $$attempts tries." >&2
-            echo "minio-init: either MinIO is not serving TLS there -- ./tls/minio must hold a" >&2
-            echo "minio-init: public.crt and private.key it can read, and an EMPTY ./tls/minio" >&2
-            echo "minio-init: gets plain HTTP with no complaint (scripts/internal_tls.py check)" >&2
+            echo "minio-init: either minio-filter is not serving TLS there -- ./tls/minio must" >&2
+            echo "minio-init: hold a public.crt and private.key it can read, see" >&2
+            echo "minio-init: docker compose logs minio-filter and scripts/internal_tls.py check" >&2
             echo "minio-init: -- or MINIO_ROOT_USER and" >&2
             echo "minio-init: MINIO_ROOT_PASSWORD are not what it started with." >&2
             exit 1

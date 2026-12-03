@@ -38,7 +38,8 @@ with the run.
 Each line is a check in `apps/api/store_conformance/checks.py`, named after what it holds.
 
 * **S3 with SigV4 over TLS the API trusts.** The application's processes trust the system roots plus
-  `./tls/public.crt` (the compose commands build `SSL_CERT_FILE` from both), so a private CA goes there.
+  `./tls/public/ca.crt` (the compose commands build `SSL_CERT_FILE` from both), so a private CA goes there,
+  with `sudo python3 scripts/internal_tls.py add-ca FILE`.
 * **Versioning, and object lock enabled when the bucket is made**, for the evidence and preservation buckets.
   Object lock cannot be switched on afterwards on most stores; a bucket made without it is made again.
 * **A COMPLIANCE retention that a delete naming the version cannot defeat**

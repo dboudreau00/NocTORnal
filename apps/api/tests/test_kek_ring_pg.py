@@ -183,6 +183,30 @@ def test_login_refuses_as_invalid_credentials_when_the_secret_cannot_be_opened(
     assert audited and audited[0] == "totp_secret_unopenable"
 
 
+def test_rewrap_apply_fails_when_rows_under_the_active_id_do_not_open(
+        conn, ring, monkeypatch, capsys):
+    """A different key restored under the same id: the inventory finds rows under the active id that
+    nothing opens, and `--apply` without `--legacy-key-file` never visits rows under the active id. The
+    pass must not then announce that every row is home and the retired entries can go: it exits 1 and
+    names the flag that would recover them."""
+    import sys
+    from pathlib import Path
+
+    uid, _, _ = _enrolled(conn)
+    ring(active=OTHER_KEK)                                  # same id env:v1, another key
+    assert _groups(conn)[USERS].unopenable >= 1
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    import rewrap_secrets
+
+    monkeypatch.setattr(sys, "argv", ["rewrap_secrets.py", "--apply"])
+    assert rewrap_secrets.main() == 1
+    out, err = capsys.readouterr()
+    assert "the retired entries can be dropped" not in out
+    assert "--legacy-key-file" in err
+    assert _row(conn, uid)[1] == "env:v1"                   # left exactly as found
+
+
 def test_the_rotation_runbook_end_to_end_and_back(conn, client, ring):
     """The four steps of `security/envelope.py`, with a login after each:
     rotate with the old key retired, re-wrap, drop the retired key. Then

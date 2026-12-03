@@ -933,7 +933,7 @@ ignored by git and the image build), never in `secrets.env`:
 ```sh
 sudo docker compose -p noctornal-prod -f infra/production/compose.yml \
   -f infra/production/compose.external-store.yml run --rm object-store-init \
-  /bin/sh -c 'cat /etc/ssl/certs/ca-certificates.crt /certs/public.crt > /tmp/ca-bundle.crt &&
+  /bin/sh -c 'cat /etc/ssl/certs/ca-certificates.crt /certs/ca.crt > /tmp/ca-bundle.crt &&
     SSL_CERT_FILE=/tmp/ca-bundle.crt exec python scripts/object_store_provision.py --apply'
 sudo docker compose -p noctornal-prod -f infra/production/compose.yml \
   -f infra/production/compose.external-store.yml up -d
@@ -1743,8 +1743,8 @@ other; compose gives each up to 5 minutes 30 seconds before it kills one.
 That is why an `up -d --build` can take a few minutes on a busy host.
 
 **Backups, nothing here does this for you.** Three things must be copied
-off this host, together: the database, the evidence and raw buckets, and
-the env files beside the compose file (`secrets.env`, `caddy.env`,
+off this host, together: the database, the evidence, raw and collected-markup
+buckets, and the env files beside the compose file (`secrets.env`, `caddy.env`,
 `postgres-init.env`, `migrate.env` and the two egress files). Without the
 buckets a restore gives you a case file whose exhibits are missing; without
 `secrets.env` it gives you one whose sealed columns never open again
@@ -1754,7 +1754,8 @@ buckets a restore gives you a case file whose exhibits are missing; without
 case database in plaintext: every assertion, document, note and audit row and
 every TLP:AMBER_STRICT and RED row, with only the sealed columns as
 ciphertext, and `pg_dump` runs as the owner role, which row-level security
-does not bind. The mirrored exhibits and raw captures are plaintext as well.
+does not bind. The mirrored exhibits, raw captures and collected markup are
+plaintext as well.
 So a backup is the most sensitive file on this host, and three rules hold:
 
 * **Outside the checkout.** The repository root is the Docker build context,
@@ -1793,7 +1794,11 @@ So a backup is the most sensitive file on this host, and three rules hold:
 
   # The object store. Evidence AND raw captures: an exhibit restored
   # without the capture it was derived from has lost half of what makes it
-  # an exhibit. /srv/noctornal-backup is yours to choose, and must be the
+  # an exhibit. AND collected markup: the database keeps a collected
+  # document's extracted text and the key of its markup, and the bytes are
+  # in that bucket alone. Each name falls back as minio-init's does, since
+  # an empty one would mirror local/, every bucket, the samples one included.
+  # /srv/noctornal-backup is yours to choose, and must be the
   # 0700 directory made above, outside this checkout.
   sudo docker compose -p noctornal-prod -f infra/production/compose.yml \
     run --rm --no-deps -v /srv/noctornal-backup:/backup \
@@ -1802,14 +1807,20 @@ So a backup is the most sensitive file on this host, and three rules hold:
       umask 077
       . /mc-alias.sh
       mc_setup
-      mc mirror --overwrite "local/$EVIDENCE_BUCKET" /backup/evidence
-      mc mirror --overwrite "local/$INGEST_BUCKET" /backup/raw'
+      mc mirror --overwrite "local/${EVIDENCE_BUCKET:-noctornal-evidence}" /backup/evidence
+      mc mirror --overwrite "local/${INGEST_BUCKET:-noctornal-raw}" /backup/raw
+      mc mirror --overwrite "local/${COLLECT_RAW_BUCKET:-noctornal-collect-raw}" /backup/collect-raw'
 )
 ```
 
 The dump is in custom format, so it is restored with `pg_restore`, not
 `psql`. Nothing here verifies a backup: restore one on a scratch host before
 you rely on it.
+
+The retention sweep (below) deletes raw captures and collected markup from
+the store, not from the mirror: `mc mirror --overwrite` copies and never
+removes. Prune `/srv/noctornal-backup/raw` and `collect-raw` when a sweep or a
+deletion order runs, or the mirror keeps what the sweep destroyed.
 
 **Restoring.** A restore is a database restore and a bucket restore, and each
 has a trap the commands above do not show.
@@ -2006,9 +2017,9 @@ somewhere the rejection procedure covers.
 It holds rejected malware under a legal hold that nothing in the product
 lifts, and the database keeps the data key that opens each object, so a
 copy of that bucket beside the dump and `secrets.env` is a readable copy
-of the malware, outside the hold. If counsel says to keep one, add a third
-mirror to the quoted script, after the raw one and before the closing
-quote:
+of the malware, outside the hold. If counsel says to keep one, add a fourth
+mirror to the quoted script, after the collected-markup one and before the
+closing quote:
 
 ```sh
     mc mirror --overwrite "local/${PRESERVE_BUCKET:-noctornal-preserved}" /backup/preserved
@@ -2052,7 +2063,8 @@ the property evidence is supposed to have.
 `tls/` held MinIO's self-signed `public.crt` and `private.key`, and every
 application container mounted the whole directory, the key with it. Now
 every client mounts `tls/public`, which holds the CA alone, and MinIO's key
-moves to `tls/minio`, which MinIO alone mounts. `migrate` makes the move and
+moves to `tls/minio`, which `minio-filter` alone mounts (it terminates TLS in
+front of MinIO). `migrate` makes the move and
 issues the rest:
 
 ```sh

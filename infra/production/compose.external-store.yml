@@ -23,7 +23,8 @@
 # Point secrets.env at the store with NOCTORNAL_OBJECT_STORE and the OBJECT_STORE_* names (or the MINIO_*
 # ones, which stay accepted), and give the samples and preservation buckets their own accounts with the
 # SAMPLE_* and PRESERVE_* variables and the policies in docs/22. The CA your store's certificate chains to
-# goes into ./tls/public.crt, which every application process adds to its trusted roots at start.
+# goes into ./tls/public/ca.crt with `scripts/internal_tls.py add-ca FILE`; every application process, and
+# the check below, adds that bundle to its trusted roots at start.
 #
 # The route: the `noctornal` network is internal, so from inside the stack a store is reachable only when
 # it is attached to that network (a Ceph RGW container in this project, say). A store on another host has
@@ -60,10 +61,11 @@ services:
         max-file: "5"
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    # The public half of ./tls only matters here; the bundle is built in /tmp as every application
-    # process builds it.
+    # The clients' mount, tls/public, which holds the CA bundle and no key: ./tls whole would hand this
+    # one-shot the CA's key and every server's. The bundle is built in /tmp as every application process
+    # builds it, so the check trusts exactly what the API will.
     volumes:
-      - ./tls:/certs:ro
+      - ./tls/public:/certs:ro
     healthcheck:
       disable: true
     environment:
@@ -88,7 +90,7 @@ services:
       - -c
       - |
         set -e
-        cat /etc/ssl/certs/ca-certificates.crt /certs/public.crt > /tmp/ca-bundle.crt
+        cat /etc/ssl/certs/ca-certificates.crt /certs/ca.crt > /tmp/ca-bundle.crt
         export SSL_CERT_FILE=/tmp/ca-bundle.crt
         exec python scripts/object_store_provision.py
 

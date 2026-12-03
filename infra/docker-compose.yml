@@ -92,6 +92,9 @@ services:
     depends_on: [minio]
     restart: unless-stopped
     cap_drop: [ALL]
+    # Not for the port: caddy's binary carries NET_BIND_SERVICE as a file capability, and the
+    # kernel refuses to exec it (EPERM) when the bounding set cannot grant it.
+    cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
     read_only: true
     tmpfs: ["/data", "/config", "/tmp"]

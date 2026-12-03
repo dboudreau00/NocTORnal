@@ -1000,8 +1000,9 @@ def test_the_installers_say_a_stop_the_same_true_way_and_lock_the_same_files():
     helper = _helper()
     names = re.search(r"\$_\.Name -in @\(([^)]*)\)", ps1)
     assert names, "install.ps1 no longer names the files it restricts to its user"
+    # The egress proxy's file among them: the helper adds TLS to its DSN (step 6), so it rewrites it.
     assert set(re.findall(r"'([^']+)'", names.group(1))) == {
-        helper.SECRETS, helper.POSTGRES_INIT, helper.MIGRATE, helper.REDIS, helper.STORE}
+        helper.SECRETS, helper.POSTGRES_INIT, helper.MIGRATE, helper.REDIS, helper.STORE, helper.EGRESS}
     assert "*.env.backup-*" in ps1
     # Each hands the helper's own verdict back as its exit status.
     assert "production_secrets.py" in ps1 and "'--dir'" in ps1 and "exit $status" in ps1
@@ -1032,3 +1033,28 @@ if os.name == "nt":
                              text=True, timeout=30).stdout
         granted = [line for line in acl.splitlines()[:-1] if ":(" in line]
         assert len(granted) == 1 and "(I)" not in acl, acl
+
+    def test_every_file_the_helper_writes_on_windows_is_this_accounts_alone_without_the_installer(prod):
+        """Windows has no mode 600, and os.open's mode sets nothing there but the read-only bit: a file
+        made in a directory other local accounts may read takes their entries, and a rename keeps the new
+        file's entries, not the old file's. The helper is documented to run by hand as well, with no
+        installer to lock the files afterwards, so each file it writes and each backup must be this
+        account's alone on its own: no inherited entry, one grant."""
+        users = "*S-1-5-32-545"  # BUILTIN\Users, every local account
+        subprocess.run(["icacls", str(prod), "/grant", f"{users}:(OI)(CI)R"], check=True,
+                       capture_output=True, timeout=30)
+        _old_layout(prod)
+        (prod / "egress-proxy.env").write_text(
+            f"NOCTORNAL_EGRESS_DATABASE_URL=postgresql://noctornal_egress:{EGRESS}@postgres:5432/noctornal\n",
+            encoding="utf-8")
+        status, said = _run(prod)
+        assert status == 0, said
+        written = ["secrets.env", "postgres-init.env", "migrate.env", "redis.env", "minio.env",
+                   "egress-proxy.env"]
+        backups = sorted(path.name for path in prod.glob("*.backup-*"))
+        assert f"egress-proxy.env.backup-{STAMP}" in backups, backups
+        for name in written + backups:
+            acl = subprocess.run(["icacls", str(prod / name)], capture_output=True, text=True,
+                                 timeout=30).stdout
+            granted = [line for line in acl.splitlines()[:-1] if ":(" in line]
+            assert len(granted) == 1 and "(I)" not in acl and "S-1-5-32-545" not in acl, (name, acl)

@@ -47,7 +47,10 @@ release/install.sh --production-secrets and release/install.ps1
 
 Every file it changes is first copied to NAME.backup-UTCSTAMP (mode 600), the way back
 (release/secrets-upgrade/README.md). It writes nothing when it refuses. Exit 0 when the files are
-ready, 1 when it refused or something is left for the operator, each said in one line.
+ready, 1 when it refused or something is left for the operator, each said in one line. On Windows,
+which has no mode 600, every file it writes and every backup is made this account's alone (no
+inherited entry, one grant) while still empty, run by hand or by install.ps1, and a file it cannot
+restrict is not written.
 
 Each file is replaced whole (written beside it, then renamed), and secrets.env is written last, so
 a write that fails part way leaves secrets.env as it was and a re-run finishes the job, finding the
@@ -60,9 +63,11 @@ and anything else stays as the operator wrote it.
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import re
 import secrets
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -285,6 +290,30 @@ class EnvFile:
         return self.newline.join(self.lines) + self.newline
 
 
+#: icacls and whoami by full path: a bare name is looked up in the current directory first.
+_SYSTEM32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+
+
+def _restrict_to_owner(path: Path) -> None:
+    """Windows' stand-in for mode 600, the one install.ps1 applies: no inherited entry, one full grant
+    to the account running this. os.open's mode sets nothing there but the read-only bit, so a new
+    file takes the directory's inherited entries, which may let every local account read it, and a
+    rename keeps the new file's entries rather than the old one's. Called while the file is still
+    empty; raises OSError when it cannot restrict it, so no secret goes into a file others may read.
+    Nothing on POSIX, where the mode does it."""
+    if os.name != "nt":
+        return
+    who = subprocess.run([str(_SYSTEM32 / "whoami.exe"), "/user", "/fo", "csv", "/nh"],
+                         capture_output=True, text=True, timeout=30)
+    sid = who.stdout.strip().rsplit(",", 1)[-1].strip('"')
+    if who.returncode != 0 or not sid.startswith("S-1-"):
+        raise OSError(errno.EACCES, "whoami did not name the account running this", str(path))
+    done = subprocess.run([str(_SYSTEM32 / "icacls.exe"), str(path), "/inheritance:r",
+                           "/grant:r", f"*{sid}:(F)"], capture_output=True, text=True, timeout=30)
+    if done.returncode != 0:
+        raise OSError(errno.EACCES, "icacls could not restrict it to this account", str(path))
+
+
 def _write_private(path: Path, data: bytes) -> None:
     """Write `data` to `path` readable by its owner alone, by replacing it
     with a file created 0600 beside it, so no reader ever sees a half
@@ -293,6 +322,7 @@ def _write_private(path: Path, data: bytes) -> None:
     fd = os.open(str(temp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         with os.fdopen(fd, "wb") as handle:
+            _restrict_to_owner(temp)
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
@@ -313,9 +343,16 @@ def _backup(path: Path, original: bytes, stamp: str) -> Path:
         count += 1
         target = path.with_name(f"{path.name}.backup-{stamp}-{count}")
     fd = os.open(str(target), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "wb") as handle:
-        handle.write(original)
-    os.chmod(str(target), 0o600)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            _restrict_to_owner(target)
+            handle.write(original)
+        os.chmod(str(target), 0o600)
+    except BaseException:
+        # Nothing has been changed yet (backups come before any write): no half or open copy is left.
+        if target.exists():
+            target.unlink()
+        raise
     return target
 
 

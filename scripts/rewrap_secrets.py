@@ -139,9 +139,19 @@ def main() -> int:
         (Json({"active_key_id": active, "legacy_key_used": legacy is not None,
                "tables": [r.__dict__ for r in reports]}),))
     left = sum(r.unopenable for r in reports)
+    # Without a legacy key the pass never opens rows recorded under the active id, so for those the
+    # inventory above is the only word, and it may already have found some that nothing opens.
+    home_unopenable = 0 if legacy is not None else sum(
+        g.unopenable for g in groups if g.key_id == active)
+    if home_unopenable:
+        print(f"\n{home_unopenable} of the checked rows under {active} open under "
+              f"nothing in the ring and this pass does not visit them: hand over "
+              f"the key that sealed them with --legacy-key-file, or accept that "
+              f"those accounts re-enrol", file=sys.stderr)
     if left:
         print(f"\n{left} rows open under nothing and were left as found; the "
               f"readiness register will keep naming them", file=sys.stderr)
+    if left or home_unopenable:
         return 1
     print(f"\nevery sealed row is under {active}; the retired entries can be dropped")
     return 0
