@@ -1082,8 +1082,54 @@ function authHeaders(method, forceBearer) {
   return headers;
 }
 
+/* The account a request goes out as is the browser's cookie pair, which a sign-in in any tab
+ * replaces, and the server binds the request to whoever that pair names. `SESSION.csrf` is the
+ * readable half as it stood when this tab took on the account it shows. A request that finds
+ * another value asks /auth/me who the browser holds now before it is sent: the same analyst (a
+ * sign-in renewed in another tab) is adopted, anyone else ends this tab's workspace and nothing
+ * is sent, so a tab never acts as an account it does not show. One check answers every request
+ * waiting on it. */
+let _cookieOwnerCheck = null;
+
+async function confirmCookieAccount() {
+  const held = csrfCookie();
+  /* No pair at all (signed out elsewhere): the request carries no cookie account, only this
+     tab's own bearer if it has one, and a 401 says the rest. */
+  if (!SESSION.userId || held === null || held === SESSION.csrf) return;
+  if (!_cookieOwnerCheck) {
+    _cookieOwnerCheck = (async () => {
+      const asked = csrfCookie();
+      const me = await api('/auth/me');
+      if (me && me.user_id === SESSION.userId) {
+        if (csrfCookie() === asked) SESSION.csrf = asked;
+        return true;
+      }
+      return false;
+    })().finally(() => { _cookieOwnerCheck = null; });
+  }
+  if (await _cookieOwnerCheck) {
+    /* The pair moved again while the check was out: ask once more. */
+    if (csrfCookie() !== SESSION.csrf) await confirmCookieAccount();
+    return;
+  }
+  if (SESSION.userId) {
+    endSession(ANOTHER_ACCOUNT_TITLE, ANOTHER_ACCOUNT_DETAIL, false, true);
+  }
+  const err = new ApiError(401, ANOTHER_ACCOUNT_TITLE, ANOTHER_ACCOUNT_DETAIL);
+  err.handled = true;
+  throw err;
+}
+
+const ANOTHER_ACCOUNT_TITLE = 'Signed in as another account in this browser';
+const ANOTHER_ACCOUNT_DETAIL =
+  'Another tab signed this browser in as a different account, so nothing '
+  + 'more was sent from this one. Sign in again to carry on here.';
+
 async function api(path, options) {
   const o = options || {};
+  if (!o.bearer && path !== '/auth/me' && !_CREDENTIAL_CHECKS.has(path)) {
+    await confirmCookieAccount();
+  }
   const headers = authHeaders(o.method || 'GET', o.bearer);
   /* Extra headers a caller names itself (the first-run setup token). Applied
      over the credential headers, never instead of them. */
@@ -1285,7 +1331,7 @@ function inlineProblem(errBox, err) {
  *
  *  An ending the analyst did not ask for (it has a title; a sign-out passes none) remembers
  *  where they were, for `startApp` to reopen if the same account signs back in. */
-function endSession(title, detail, evenWhileBooting) {
+function endSession(title, detail, evenWhileBooting, keepCookies) {
   if (title) rememberResume();
   state.token = null;
   state.userId = null;
@@ -1294,8 +1340,12 @@ function endSession(title, detail, evenWhileBooting) {
   /* The readable half is dropped here; the HttpOnly half can only be
      deleted by the server (logout does), and a session that 401'd is
      dead there already. Without this, `csrfCookie()` would keep steering
-     requests down the cookie path against a session that is gone. */
-  document.cookie = CSRF_COOKIE + '=; Max-Age=0; Path=/; Secure; SameSite=Strict';
+     requests down the cookie path against a session that is gone.
+     `keepCookies`: the pair belongs to another account's live sign-in
+     (`confirmCookieAccount`), which this tab must not break. */
+  if (!keepCookies) {
+    document.cookie = CSRF_COOKIE + '=; Max-Age=0; Path=/; Secure; SameSite=Strict';
+  }
   closePalette();
   closeTour(false);
   stopGraph();
@@ -1561,6 +1611,8 @@ function discardPage() {
 
 async function startApp() {
   watchPresence();             // once per page: the live channel's idle hold
+  /* Read before the question, so the pair this tab adopts is never newer than the answer. */
+  const csrfAsked = csrfCookie();
   const me = await api('/auth/me');
   if (halfSession()) {
     /* Only the cookie answered that read (see `halfSession`): the app would refuse every save
@@ -1580,6 +1632,7 @@ async function startApp() {
      clock the idle warning counts against, and the case to reopen when the same analyst comes
      back from an expiry. A "Session ended" banner is about the previous session, so it goes. */
   adoptSessionFacts(me);
+  SESSION.csrf = csrfAsked;    // the account this tab acts as (`confirmCookieAccount`)
   /* What this person may open, for the app bar beside their role on the case. */
   state.clearance = me.tlp_clearance || null;
   renderHeaderRole();
@@ -7069,6 +7122,17 @@ async function exportExhibit(ev, msg, custodyBox) {
     }
     msg.className = 'ev-verdict';
     msg.textContent = 'Exporting…';
+    /* `api()`'s question, asked here because this fetch does not go through it: a custody row
+       is written in the name of whoever the cookie pair holds, which must be who this tab shows.
+       Another account ends this workspace (`confirmCookieAccount`) and nothing is sent. */
+    try {
+      await confirmCookieAccount();
+    } catch (_e) {
+      msg.className = 'ev-verdict fail';
+      msg.textContent = 'Not exported: nothing was sent.';
+      return;
+    }
+    if (caseChanged(token)) return;
     const sentAt = Date.now();
     let res;
     try {
@@ -39628,6 +39692,7 @@ const SESSION = {
   serverEnded: false,     // the server has refused the session (a 401)
   mode: null,             // 'lapsed' | 'confirm' | 'renew' while the sheet is up
   userId: null,
+  csrf: null,             // the readable cookie half this tab's account came with
   email: '',
   idleMs: 30 * 60 * 1000,
   hardAt: null,           // Date.now() at which the 12-hour limit falls

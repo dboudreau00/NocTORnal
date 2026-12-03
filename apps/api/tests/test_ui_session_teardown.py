@@ -148,6 +148,7 @@ const closeReauth = () => { log.push('closeReauth'); SESSION.mode = null; };
 const setAccountOpen = stub('account'), sessionBanner = stub('sessionBanner');
 const watchPresence = stub('watch'), forgetHeldLive = stub('forgetHeld');
 const halfSession = () => false, endSession = stub('endSession');
+const csrfCookie = () => null;           // the pair this tab takes on (startApp)
 const refreshGlassChip = stub('refreshGlassChip');
 const adoptSessionFacts = stub('facts'), applyResume = stub('resume');
 const renderHeaderRole = stub('headerRole');   // ux02-cases, 2026-09-23
@@ -204,6 +205,7 @@ const state = { booting: false, userId: 'u', caseId: 'c1', token: null };
 const stub = (n) => function () { log.push(n); };
 const watchPresence = stub('watch'), forgetHeldLive = stub('forgetHeld');
 const halfSession = () => false, adoptSessionFacts = stub('facts');
+const csrfCookie = () => null, SESSION = {};   // the pair this tab takes on (startApp)
 const applyResume = stub('resume'), clearSessionBanners = stub('banners');
 const clearSessionSecrets = stub('secrets'), showCaseList = async () => {};
 // The walkthrough (2026-10-06): not under test here.

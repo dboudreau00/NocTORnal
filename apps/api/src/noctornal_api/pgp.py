@@ -877,6 +877,28 @@ def _status_lines(status: bytes) -> list[list[str]]:
 _TOKEN_CHAR = re.compile(r"[0-9A-Za-z]")
 
 
+def _mxid_localpart(value: str) -> str | None:
+    """The localpart of a value shaped as a Matrix ID (`@localpart:server`), with its `@`, or None.
+
+    The shape is `mxid_norm`'s own test. A localpart is case-sensitive (historical homeservers kept
+    capitals, so `@Alice:x` and `@alice:x` can be two accounts) and only the server name, which is
+    DNS, folds; every other identifier here is compared case-blind."""
+    v = (value or "").strip()
+    if v.startswith("@") and ":" in v:
+        return v.partition(":")[0]
+    return None
+
+
+def _same_identifier(a: str, b: str) -> bool:
+    """Do two values name one identifier? Case-blind, except a Matrix localpart."""
+    a, b = (a or "").strip(), (b or "").strip()
+    local_a, local_b = _mxid_localpart(a), _mxid_localpart(b)
+    if local_a is not None or local_b is not None:
+        if local_a != local_b:
+            return False
+    return a.lower() == b.lower()
+
+
 def _payload_contains(payload_text: str, value: str) -> tuple[bool, str]:
     """Is `value` genuinely NAMED in the signed text? (present, reason)
 
@@ -905,12 +927,17 @@ def _payload_contains(payload_text: str, value: str) -> tuple[bool, str]:
 
     hay, low = payload_text.lower(), needle.lower()
     tox_key = _TOX_PUBLIC_KEY.fullmatch(low) is not None
+    # A Matrix localpart matches as written: lowercasing it would let text naming `@alice:x`
+    # confirm `@Alice:x`, another account.
+    local = _mxid_localpart(needle)
     start = hay.find(low)
     while start != -1:
         left_ok = start == 0 or not _TOKEN_CHAR.match(hay[start - 1])
         end = start + len(low)
         right_ok = (end == len(hay) or not _TOKEN_CHAR.match(hay[end])
                     or (tox_key and _TOX_ID_TAIL.match(hay, end) is not None))
+        if local is not None and payload_text[start:start + len(local)] != local:
+            left_ok = False
         if left_ok and right_ok:
             return True, ""
         start = hay.find(low, start + 1)
@@ -1250,7 +1277,8 @@ class PgpService:
                  SELECT 1 FROM comms.contact_block_entry e
                   WHERE e.block_id = %s AND e.role = 'SELF'
                     AND e.platform_key = %s
-                    AND lower(e.durable_value) = lower(%s))""",
+                    AND comms.identifier_fold(e.durable_value)
+                        = comms.identifier_fold(%s))""",
             (block["id"], binding["platform_key"],
              binding["durable_value"])).fetchone()[0]
         if same_block:
@@ -1358,7 +1386,7 @@ class PgpService:
             # now may a message name the value: the caller can see it.
             if confirms_value is None:
                 confirms_value = binding_value
-            elif confirms_value.strip().lower() != binding_value.lower():
+            elif not _same_identifier(confirms_value, binding_value):
                 raise PgpError(
                     f"this verification is offered for {confirms_value!r} but "
                     f"the binding holds {binding_value!r}; a signature over "

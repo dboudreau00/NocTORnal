@@ -131,6 +131,10 @@ def _login(body: LoginBody, request: Request,
                                        current=body.password)
         if problem:
             raise Problem(422, "Invalid field", problem)
+    # The account's credentials as they stand before they are checked: the session is opened only
+    # while they still stand so (`_credentials_unchanged`). Read on every path, the unknown email
+    # included, so it says nothing about the account.
+    before = _credential_state(conn, "email = %s", body.email)
     # A recovery code is checked here and spent only once the sign-in is known to go ahead
     # (`spend`, below), so the must-change and no-change-pending refusals do not cost the person a
     # single-use code.
@@ -156,19 +160,29 @@ def _login(body: LoginBody, request: Request,
                {"reason": "bad_recovery_code", **_audit_email(body.email)},
                request, outcome="DENIED")
         raise Problem(401, "Unauthenticated", "invalid credentials")
-    if must_change:
-        change_password(conn, result.user_id, body.new_password,
-                        keep_session=None, via="sign-in after a reset")
-    # Where the session was minted (0058): `client_ip`, the outermost trusted proxy's client when
-    # NOCTORNAL_TRUSTED_PROXY_HOPS says so, because a binding to the proxy's own address would
-    # match every replay that came through it.
-    _, token = SessionService(PgSessionStore(conn)).create(
-        uuid4(), result.user_id, mfa_satisfied=True,
-        ip=client_ip(request), user_agent=request.headers.get("user-agent"),
-    )
-    # The Admin card's "last password sign-in" is stamped only here, where a session exists.
-    PgUserStore(conn).record_sign_in(result.user_id, datetime.now(timezone.utc))
-    _audit(conn, "AUTH_SUCCEEDED", result.user_id, {}, request)
+    try:
+        with conn.transaction():
+            _credentials_unchanged(conn, result.user_id, before)
+            if must_change:
+                change_password(conn, result.user_id, body.new_password,
+                                keep_session=None, via="sign-in after a reset")
+            # Where the session was minted (0058): `client_ip`, the outermost trusted proxy's
+            # client when NOCTORNAL_TRUSTED_PROXY_HOPS says so, because a binding to the proxy's
+            # own address would match every replay that came through it.
+            _, token = SessionService(PgSessionStore(conn)).create(
+                uuid4(), result.user_id, mfa_satisfied=True,
+                ip=client_ip(request), user_agent=request.headers.get("user-agent"),
+            )
+            # The Admin card's "last password sign-in" is stamped only here, where a session
+            # exists.
+            PgUserStore(conn).record_sign_in(result.user_id, datetime.now(timezone.utc))
+            _audit(conn, "AUTH_SUCCEEDED", result.user_id, {}, request)
+    except _CredentialsChanged:
+        consume_on_failure(request, "auth.login_failed")
+        _audit(conn, "AUTH_FAILED", result.user_id,
+               {"reason": "credentials_changed", **_audit_email(body.email)},
+               request, outcome="DENIED")
+        raise Problem(401, "Unauthenticated", "invalid credentials") from None
     response = Response(status_code=204)
     # The whole of a successful login: the HttpOnly session cookie and the readable CSRF cookie,
     # the double-submit half docs/05 requires. No token in the body, so no script in the browser
@@ -218,6 +232,38 @@ def _password_change_due(conn, result: AuthResult, body: LoginBody,
                       "nothing was changed. Sign in without a new password, "
                       "then change it from Account")
     return True
+
+
+class _CredentialsChanged(Exception):
+    """The account's credentials changed while the sign-in was checking them."""
+
+
+#: What a credential change moves: a reset or a change stamps `password_changed_at`, a
+#: re-enrolment `totp_enrolled_at`, a deactivation `is_active`. Each revokes every live session in
+#: the transaction that moves it. The hash itself is not compared, because a sign-in that verifies
+#: under older Argon2 parameters rewrites it (`AuthService.authenticate`).
+_CREDENTIAL_STATE = ("SELECT id, is_active, password_changed_at, totp_enrolled_at "
+                     "FROM iam.app_user WHERE ")
+
+
+def _credential_state(conn, where: str, value, *, lock: bool = False):
+    row = conn.execute(_CREDENTIAL_STATE + where + (" FOR UPDATE" if lock else ""),
+                       (value,)).fetchone()
+    return tuple(row) if row else None
+
+
+def _credentials_unchanged(conn, user_id, before) -> None:
+    """Refuse a session for credentials replaced since the sign-in read them.
+
+    The password, the authenticator and the must-change rule are each checked in their own
+    statement, so a reset, a re-enrolment or a deactivation can commit, and revoke every session,
+    after they passed; a session minted after that would be authenticated by credentials that no
+    longer exist, and nothing would revoke it. Run inside the transaction that mints the session,
+    holding the account's row: a change that commits first is seen here, and one that commits
+    after waits for this row and then revokes the session with the rest."""
+    now = _credential_state(conn, "id = %s", user_id, lock=True)
+    if before is None or now is None or now != before:
+        raise _CredentialsChanged
 
 
 @router.post("/logout", status_code=204)

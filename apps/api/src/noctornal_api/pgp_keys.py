@@ -660,7 +660,8 @@ class PgpKeyService:
                       EXISTS (SELECT 1 FROM comms.contact_block_entry e
                                WHERE e.block_id = b.id AND e.role = 'SELF'
                                  AND e.platform_key = %(platform)s
-                                 AND lower(e.durable_value) = lower(%(durable)s))
+                                 AND comms.identifier_fold(e.durable_value)
+                                     = comms.identifier_fold(%(durable)s))
                  FROM comms.contact_block b
                 WHERE b.case_id = %(case)s
                   AND b.classification <= %(clearance)s::core.tlp

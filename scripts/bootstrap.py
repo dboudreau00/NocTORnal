@@ -1217,7 +1217,8 @@ def cmd_session(args: argparse.Namespace) -> None:
     match, so the second factor becomes a locked door with no key. This issues the session
     directly. It is a development affordance, not a bypass: it needs the database and
     NOCTORNAL_TOTP_KEK, and anyone holding those could write the row by hand. The session is an
-    ordinary one (12 hour absolute and 30 minute idle expiry, the same revocation). On a real
+    ordinary one (12 hour absolute and 30 minute idle expiry, the same revocation), except that it
+    records no second factor, because none was checked: a step-up gate asks for a real sign-in. On a real
     deployment the fix is a recovery code (`security/recovery.py`, docs/05).
 
     It is unbound on purpose. A session records the address and User-Agent it was minted from
@@ -1245,8 +1246,10 @@ def cmd_session(args: argparse.Namespace) -> None:
             _fail(f"{args.email} is deactivated")
         # No ip/user_agent: see the docstring. A shell cannot know, and must
         # not guess, where the browser that will present this token is.
+        # No second factor either: nothing here checked one, so the session
+        # records none, and a step-up gate asks for a real sign-in.
         record, token = SessionService(PgSessionStore(conn)).create(
-            uuid4(), user_id, mfa_satisfied=True
+            uuid4(), user_id, mfa_satisfied=False
         )
         # The same event a password+TOTP login writes, with the route noted:
         # a session that appears from nowhere would be worse than none.
@@ -1276,7 +1279,9 @@ def cmd_session(args: argparse.Namespace) -> None:
     print()
     print("  Recorded in the audit trail as an MFA-bypassed login. Use it to")
     print("  get working on a machine whose clock TOTP cannot live with, not")
-    print("  as the normal way in.")
+    print("  as the normal way in. It does not count as a second factor, so")
+    print("  an action that asks for a fresh one (an export, a purge, a merge,")
+    print("  user management) asks for a real sign-in first.")
     print()
     print("  This session is UNBOUND: it carries no address and no User-Agent,")
     print("  because a shell cannot know which browser will present it. If the")
