@@ -659,11 +659,15 @@ def acknowledge_watch_hit(
     Idempotent and it does not re-stamp: `acknowledged_at` is set once,
     because rewriting when somebody FIRST saw a hit destroys the only
     evidence of how long it sat unread.
+
+    The case in the path is handed to the service and must be the case the
+    hit's watch belongs to, as for suppressing one: a hit on another case
+    and a hit that does not exist get the same 404.
     """
     clearance, held = user_ceiling(conn, user.user_id)
     try:
         result = CollectionService(conn).acknowledge_hit(
-            hit_id, user_id=user.user_id, clearance=clearance.name,
+            case_id, hit_id, user_id=user.user_id, clearance=clearance.name,
             compartments=held)
     except CollectionError as exc:
         raise Problem(404, "Not found", safe_detail(exc)) from exc

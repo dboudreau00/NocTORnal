@@ -181,27 +181,57 @@ class CaseService:
         retention_until: date | None = None, classification: str | None = None,
     ) -> None:
         """Edit governance/descriptive metadata. Every field that changes is
-        audited. Retention/review keep the review<=retention invariant."""
-        current = self.get(case_id)
-        if current is None:
-            raise CaseError(f"case {case_id} not found")
-        new_review = review_due or current.review_due
-        new_retention = retention_until or current.retention_until
-        if new_review > new_retention:
-            raise CaseError("review_due must be on or before retention_until")
-        sets, params, changed = [], [], {}
-        for col, val in (("title", title), ("summary", summary),
-                         ("authority_ref", authority_ref), ("review_due", review_due),
-                         ("retention_until", retention_until),
-                         ("classification", classification)):
-            if val is not None:
-                sets.append(f"{col} = %s")
-                params.append(val)
-                changed[col] = str(val)
-        if not sets:
+        audited. Retention/review keep the review<=retention invariant.
+
+        The row is locked and read again in the transaction that writes it, and the two one-way
+        rules are held there: a classification is never lowered and retention is never shortened.
+        The route refuses both against its own earlier read, and an edit that committed in between
+        (a raise to RED while this one raises CLEAR to GREEN) would otherwise be overwritten by a
+        value judged against the older row."""
+        if all(v is None for v in (title, summary, authority_ref, review_due,
+                                   retention_until, classification)):
             return
-        params.append(case_id)
+        if classification is not None and classification not in Tlp.__members__:
+            raise CaseError(f"unknown classification {classification!r}")
         with self._c.transaction():
+            row = self._c.execute(
+                """SELECT classification::text, retention_until, review_due
+                     FROM core."case" WHERE id = %s FOR NO KEY UPDATE""",
+                (case_id,)).fetchone()
+            if row is None:
+                raise CaseError(f"case {case_id} not found")
+            now_class, now_retention, now_review = row
+            if classification is not None:
+                if Tlp[classification] < Tlp[now_class]:
+                    raise CaseError(
+                        f"refusing to lower this case from {now_class} to "
+                        f"{classification}: it was raised to {now_class} while "
+                        f"this edit was being made")
+                if Tlp[classification] == Tlp[now_class]:
+                    classification = None
+            if retention_until is not None and retention_until < now_retention:
+                raise CaseError(
+                    f"refusing to shorten retention from {now_retention} to "
+                    f"{retention_until}: it was extended to {now_retention} "
+                    f"while this edit was being made")
+            new_review = review_due or now_review
+            new_retention = retention_until or now_retention
+            if new_review > new_retention:
+                raise CaseError("review_due must be on or before retention_until")
+            sets, params, changed = [], [], {}
+            for col, val in (("title", title), ("summary", summary),
+                             ("authority_ref", authority_ref), ("review_due", review_due),
+                             ("retention_until", retention_until),
+                             ("classification", classification)):
+                if val is not None:
+                    sets.append(f"{col} = %s")
+                    params.append(val)
+                    changed[col] = str(val)
+            if not sets:
+                raise CaseError(
+                    f"nothing to change: the case is already {now_class}, "
+                    f"as another edit made it while this one was being made")
+            params.append(case_id)
             self._c.execute(
                 f'UPDATE core."case" SET {", ".join(sets)} WHERE id = %s', params
             )

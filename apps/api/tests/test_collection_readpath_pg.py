@@ -294,7 +294,7 @@ def test_unacknowledged_hits_sort_first(conn):
     _hit(conn, _watch(conn, src, case, owner, "w-low"),
          _doc(conn, src, title="Low score"), score=0.10)
     svc = CollectionService(conn)
-    svc.acknowledge_hit(high, user_id=owner, clearance="RED")
+    svc.acknowledge_hit(case, high, user_id=owner, clearance="RED")
 
     titles = [h["title"] for h in svc.watch_hits(case, clearance="RED")]
     assert titles[0] == "Low score", (
@@ -312,8 +312,8 @@ def test_acknowledging_is_idempotent_and_does_not_restamp(conn):
     src = _source(conn)
     hit = _hit(conn, _watch(conn, src, case, owner), _doc(conn, src))
     svc = CollectionService(conn)
-    first = svc.acknowledge_hit(hit, user_id=owner, clearance="RED")
-    second = svc.acknowledge_hit(hit, user_id=owner, clearance="RED")
+    first = svc.acknowledge_hit(case, hit, user_id=owner, clearance="RED")
+    second = svc.acknowledge_hit(case, hit, user_id=owner, clearance="RED")
     assert first["acknowledged_at"] == second["acknowledged_at"]
     assert first["acknowledged_by"] == second["acknowledged_by"]
 
@@ -330,7 +330,7 @@ def test_a_hit_above_the_callers_clearance_cannot_be_acknowledged(conn):
                _doc(conn, src, classification="RED"))
     with pytest.raises(CollectionError):
         CollectionService(conn).acknowledge_hit(
-            hit, user_id=owner, clearance="AMBER")
+            case, hit, user_id=owner, clearance="AMBER")
 
 
 def test_watch_hits_do_not_leak_across_cases(conn):
