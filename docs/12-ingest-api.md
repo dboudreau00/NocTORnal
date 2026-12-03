@@ -92,7 +92,10 @@ Nothing alerts on them; an `ingest.manage` holder looks.
   on the same API key always answers as the first batch, whatever its age and
   whatever its body: the new body is not stored. The same key on another API
   key is independent. A request with no key is never folded, but a body already
-  seen is marked `duplicate_of` the first record (flagged, not dropped).
+  seen is marked `duplicate_of` the first record (flagged, not dropped). A
+  queue folds a copy into its primary only when it lists that primary, the
+  primary is not purged and the reader can read it, so a case's only copy is
+  never hidden behind a record the reader cannot see.
   Retrying clients are the norm, not the exception.
 - Optional HMAC request signing (`X-NocTORnal-Signature` over timestamp and
   raw body) for higher assurance is **not built**.

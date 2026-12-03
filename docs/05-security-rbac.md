@@ -311,7 +311,10 @@ Two-person changes.
   That is the ceiling of every approval in the product; the hash-chained
   audit trail records every step it did not forge, and a deployment that
   connects as the schema owner can disable any trigger
-  (`app_db_role_not_owner` reports that).
+  (`app_db_role_not_owner` reports that). Within it, the database binds a
+  decision to the user its connection is bound to (Alembic 0201): one
+  connection cannot sign in another name, and two sessions or the owner's
+  credential still can.
 - **Pairs and releases.** An administrator may propose a new pair and the
   removal of a pair the screen added; a pair installed with the software
   or by the database owner is removed only the same way. A pair added from
@@ -624,6 +627,17 @@ How that is held in `break_glass.py` and `stores.py`:
 - Global revocation for a user: a password reset or change, and
   deactivation, revoke every live session. There is no active-session list
   in the console.
+- A sign-in opens its session only if the account's password, authenticator
+  and active state are, under the account row's lock, what it checked: a
+  reset, re-enrolment or deactivation that lands while it is checked refuses
+  it with the generic 401, and one that lands after the lock waits for it and
+  revokes the new session with the rest.
+- A session minted by `scripts/bootstrap.py session` is not a second factor:
+  a step-up needs a real sign-in.
+- A console tab remembers the account it signed in as, and asks the server
+  whom the browser's cookie pair now holds before it sends anything once that
+  pair has changed: another account ends the tab's workspace, and nothing is
+  saved or exported in that account's name.
 
 ## Hardening checklist
 

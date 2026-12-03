@@ -620,6 +620,8 @@ SELECT id, case_id, title
 | the feed parser and a wide feed | A clean BOM-less UTF-16 feed that does not start with an XML declaration is refused too, and says why. No such feed is known. | None. |
 | the SENDING update of a key lookup | The approval of a Web Key Directory lookup reads the case, and the contact block and channel binding the lookup cites, again, and refuses when a cited row has been raised above the lookup or has gained a compartment since it was asked. The case row does not move with them, and the cited rows can be raised by the schema owner, `noctornal_worker` or any writer with UPDATE on the two tables; no route does. `comms.guard_pgp_key_lookup` still repeats only the case's half on the update to `SENDING`: its comparison of the cited rows is in the INSERT branch. A writer that skips the service can commit `SENDING` for a lookup whose citation was raised, but only this service sends, so nothing leaves and the lookup stays `SENDING`. What can still leave is the hash of the address's local part for a lookup whose cited rows were raised between the service's read and its commit of `SENDING`: the rows are not locked, as the case is not, and a key found is refused afterwards by the acquisition guard. | A migration that gives the `SENDING` branch the INSERT branch's comparison for both cited rows; it needs a revision, and none was assigned (the gap is held by `test_the_sending_update_does_not_yet_compare_what_the_lookup_cites`, which fails when it closes). |
 | the outbox is at-least-once | The relay accepts a notification before its row is marked sent, so if recording it fails the row stays `PENDING` and the next drain sends it again. A receiver may see a notification twice. That is intended for an outbox that never loses one: the other order would lose a notification whose recording failed. An independent review raised it as INTEGRITY-05. | An idempotency key the relay honours, or a two-step send with a recorded intent; neither is proposed. |
+| the interval between a send's last label read and the request leaving | An outbound lookup (at request, at sign-off and in the drain) and a similar-meaning embedding (a batch or a free-text query) read the labels once more just before the request is built. A lookup does this after its reservation, runs every gate again and, if it was signed off, asks that its signer is still eligible. A batch does it after its `EMBED_BATCH_SENT` row, reading its items again without a lock and sending only those unchanged. A query reads its case's labels after its `EMBED_QUERY_SENT` row. A case raised after that read is not stopped. For a lookup, what follows the read is the vault read and the `LOOKUP_SENT` audit write; for a batch or a query it is the building of the request. A request is not atomic with the database, and no row lock is held across the network call (docs/00 decision 119; `test_writers_never_wait_on_a_batch_the_model_is_answering`), so a raise in that interval is ordered after the send. An independent review raised it as data-05 (2026-12-03). | A send atomic with a label change needs a lock held until the request returns, which was refused for stalling the audit chain. Moving the lookup's read after the `LOOKUP_SENT` row would shorten the interval and put a refusal row after a SENT row that the audit would then have to explain. |
+| an early-purge notice and a later raise | A notice that an early-purge request waits for a signature is labelled at the strictest exhibit it names when it is raised, and the drain judges it against those stored labels. An exhibit raised after the notice was queued is not judged again at delivery, as a hold lift's notice is, so the notice can reach a signer who is no longer cleared for that exhibit. It says only that a request waits: the listing, the counts, the decide and withdraw routes and the spend all judge the exhibits as they stand, so that signer can neither see nor sign it. Raised in the independent review of 2026-12-03 (security-03). | A branch for `evidence.purge` in `notifications.element_rows_sql`, as the lift's has. |
 
 ### The Lab and the isolated worker
 
@@ -1205,6 +1207,59 @@ published. On 2026-11-15 http_ui-007 was fixed by the mail stamp (Closed).
 | infra-11 | low | Fixed: the cron loops stop on the stop signal after the pass in hand. |
 | infra-12 | low | Fixed: every job script refuses a published credential, and the egress DSN's placeholder. |
 | infra-13 | low | Fixed: `yara_db.py` does not follow a symlink in a pulled rule repository. |
+
+### The 2026-12-03 review: its 26 findings at Beta 1.6c
+
+An independent review of Beta 1.6c (commit 14b6e5e4, 2026-12-03) reported 26
+findings. Each was traced through the code and the database, proved with a test
+that failed before its fix, and the fix was then checked by a second reader who
+was given the finding and the code and not the first one's reasoning. All 26
+held, several narrower than claimed: 8 high, 16 medium and 2 low by this round's
+own judgement. 25 are fixed, and one (data-05) is narrowed and stated under Known
+residuals. Reproducing surface-05 found one more defect, listed last. Reproduction
+steps are not published.
+
+#### Data paths
+
+| Id | Severity | At this round |
+|---|---|---|
+| data-01 | high | Fixed (Alembic 0201): an approval request is decided only by the connection bound to the person who decides it; SQL as the request role could record a colleague's signature and spend a hold lift on it. Two sessions, or the owner's credential, remain the ceiling docs/05 states. |
+| data-02 | high | Fixed (0202): reparenting a selector to a lower entity no longer lowers its labels, and a retired entity's selector passes only to a twin that holds them. |
+| data-03 | high | Fixed (0202): the request role cannot move case material to another case on the 21 tables whose policies allowed it; `ingest.record` keeps its first attach from quarantine, and a tie was already refused. |
+| data-04 | high | Fixed: a sample a new list names binds its archive and every sibling on the byte paths at once (download, ticket, sandbox, lookups, triage), not when the screening pass reaches it. |
+| data-05 | high | Narrowed, stated (Known residuals): a lookup (and its signer), an embedding batch and a free-text query are judged again just before the request leaves; the last interval before the request is built remains. |
+| data-06 | medium | Fixed: a matched submission whose store write got no answer keeps its sealed key, so the next pass preserves the object or records it absent. |
+| data-07 | medium | Fixed: a post that returns to an earlier text is a new version, and its watch hit names that version. |
+| data-08 | medium | Fixed: a queue folds a copy only into a primary it lists and the reader can read, so a case's only copy and its selector-hit notice are not hidden. |
+| data-09 | medium | Fixed: a forum poll leaves room to reach the next page; Pages per poll is at least 2, and a stored 1 runs as 2 and says so. |
+| data-10 | low | Fixed: re-adding a set member without a note keeps the note another analyst saved meanwhile. |
+
+#### Security core
+
+| Id | Severity | At this round |
+|---|---|---|
+| security-01 | high | Fixed: a case edit is judged under the case row's lock, so a concurrent raise of its label or extension of its retention is not undone by an earlier read. |
+| security-02 | high | Fixed: a scheduled purge reads the case retention date again under its locks for every kind it destroys, and a preserving disposal holds the case row. |
+| security-03 | medium | Fixed: an early-purge request is raised only over exhibits the requester may destroy, is hidden from and not counted for readers below them, and is spent only while its approver still signs for every exhibit. |
+| security-04 | medium | Fixed: a sign-in overtaken by a password reset, an authenticator re-enrolment or a deactivation opens no session. |
+| security-05 | medium | Fixed: a declared network is held against the administrator's route entry; an entry without it is refused with a sentence naming the network to give it (an upgrade step, release/CHANGELOG.md). |
+| security-06 | medium | Fixed: an act to the profile's networks is held to the profile's ceiling by the persona's bound sources, as a run is. |
+| security-07 | medium | Fixed: a duplicate upload never reacquires an exhibit a purge destroyed, and no longer deadlocks with a purge in flight. |
+| security-08 | medium | Fixed (0203): PGP checks compare a Matrix localpart case-sensitively, in the service and in the triggers. |
+| security-09 | medium | Fixed: a watch hit is acknowledged only through its own case. |
+
+#### The console, the installers and the deployment
+
+| Id | Severity | At this round |
+|---|---|---|
+| surface-01 | high | Fixed: on Windows the secrets helper makes every file and backup this account's alone before a byte is written, run by hand or by the installer, which now also locks `egress-proxy.env`. |
+| surface-02 | medium | Fixed: a console tab showing one analyst sends nothing, saves and exports included, once another tab signs the browser in as someone else. |
+| surface-03 | medium | Fixed: a session minted at the shell for recovery is not a fresh second factor. |
+| surface-04 | medium | Fixed: the documented backup mirrors collected markup, and names every bucket as `minio-init` makes it. |
+| surface-05 | medium | Fixed: MinIO mounts no certificate; `minio-filter` terminates its TLS and reaches it in plain HTTP on loopback. |
+| surface-06 | medium | Fixed: the external-store check mounts `tls/public` alone and trusts the bundle `add-ca` writes. |
+| surface-07 | low | Fixed: `rewrap_secrets.py --apply` exits 1 when sampled rows under the active key open under nothing in the ring. |
+| the filter's capability | high | Found reproducing surface-05. Fixed: `minio-filter` keeps `NET_BIND_SERVICE`, without which the caddy binary does not start. With surface-05, the production stack of Beta 1.6c could not reach its object store. |
 
 ---
 
