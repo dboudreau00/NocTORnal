@@ -330,7 +330,11 @@ def test_the_socket_is_closed_when_the_session_ends(conn):
     js = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
           / "http" / "static" / "app.js").read_text(encoding="utf-8")
     start = js.index("function endSession")
-    assert "disconnectLive()" in js[start:start + 900]
+    body = js[start:js.index("\n}\n", start)]
+    assert "disconnectLive()" in body
+    # Before the view swap, as the function's comment says: the sign-in form never shows while
+    # the dead session's socket is still open.
+    assert body.index("disconnectLive()") < body.index("show($('view-app'), false)")
 
 
 def test_a_burst_is_coalesced(conn):
