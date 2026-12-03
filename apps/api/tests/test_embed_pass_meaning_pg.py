@@ -311,6 +311,76 @@ def test_a_purge_while_the_model_answers_leaves_no_vector(conn, stub):
     assert results["pass"].busy == 1
 
 
+def test_an_item_raised_after_its_batch_was_judged_is_not_sent(conn, stub, monkeypatch):
+    """T1 judges the batch and the audit row is written before the request, and a label raised between the
+    two used to be noticed only after the model had the text. The batch reads its items again, with no
+    lock, just before the request leaves and sends only those still as T1 judged them: the raised one is
+    not sent, a second audit row says so, and its next pass judges it at the label it has now."""
+    svc = _registered(conn, stub, local=False, **{E.AUTHORITY_ENV: AUTHORITY})
+    kept = _doc(conn, "an ordinary amber post about teleconverters")
+    raised = _doc(conn, "an amber post raised while the batch waits to be audited")
+    real = svc._audit_sent
+    done = []
+
+    def audit_then_raise(*args, **kwargs):
+        got = real(*args, **kwargs)
+        if not done:
+            done.append(True)
+            conn.execute("UPDATE collect.document SET classification = 'AMBER_STRICT' "
+                         "WHERE id = %s", (raised,))
+        return got
+
+    monkeypatch.setattr(svc, "_audit_sent", audit_then_raise)
+    result = svc.run_pass("MEANING", max_seconds=0)
+    assert done and result.busy == 1
+    sent = "".join(stub.texts())
+    assert "teleconverters" in sent and "raised while the batch" not in sent
+    assert _row(conn, kept) == ("EMBEDDED", None, "AMBER") and _row(conn, raised) is None
+    said = conn.execute(
+        "SELECT detail FROM audit.event WHERE action = 'EMBED_BATCH_FAILED' "
+        "AND detail->>'reason' = 'changed_before_send' ORDER BY seq DESC LIMIT 1").fetchone()
+    assert said is not None and said[0]["items"] == [str(raised)]
+    assert said[0]["request_sent"] is False
+    svc.run_pass("MEANING", max_seconds=0)
+    assert _row(conn, raised)[:2] == ("WITHHELD", "above_platform_floor")
+
+
+def test_a_query_whose_case_was_raised_after_it_was_audited_is_not_sent(conn, stub, monkeypatch):
+    """A free-text query is judged at the labels the route read, and the audit row is written before the
+    request. The case's labels are read again, with no lock, just before the request leaves, and a query
+    the case now forbids is refused with the batch path's audit row: reason changed_before_send, nothing
+    sent."""
+    svc = _registered(conn, stub, local=False, **{E.AUTHORITY_ENV: AUTHORITY})
+    owner = H.user(conn, PREFIX)
+    case = H.case(conn, PREFIX, owner, classification="AMBER")
+    real = svc._audit
+    raised = []
+
+    def audit_then_raise(action, **kw):
+        got = real(action, **kw)
+        if action == "EMBED_QUERY_SENT" and not raised:
+            raised.append(True)
+            conn.execute('UPDATE core."case" SET classification = %s WHERE id = %s',
+                         ("AMBER_STRICT", case))
+        return got
+
+    monkeypatch.setattr(svc, "_audit", audit_then_raise)
+    before = len(stub.content_requests())
+    from noctornal_api.embeddings import EmbedRefused
+    with pytest.raises(EmbedRefused) as refused:
+        svc.embed_query(E.ROLE_MEANING, "a query about shutters and light seals",
+                        space=svc.active("MEANING"), actor_id=owner, case_id=case,
+                        label="AMBER", compartments=frozenset())
+    assert raised and refused.value.code == "changed_before_send"
+    assert len(stub.content_requests()) == before, "nothing reached the endpoint"
+    row = conn.execute(
+        "SELECT outcome, detail FROM audit.event WHERE action = 'EMBED_BATCH_FAILED' "
+        "AND case_id IS NOT DISTINCT FROM %s ORDER BY seq DESC LIMIT 1", (case,)).fetchone()
+    assert row is not None and row[0] == "FAILURE"
+    assert row[1]["reason"] == "changed_before_send" and row[1]["request_sent"] is False
+    assert row[1]["kind"] == "query" and "shutters" not in str(row[1])
+
+
 def test_writers_never_wait_on_a_batch_the_model_is_answering(conn, stub):
     """An audited writer, a triage click, the collector's last_request_at,
     and a compartment rename of the key a withheld item carries, each

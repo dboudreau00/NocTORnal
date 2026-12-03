@@ -887,11 +887,33 @@ class LookupService:
             """SELECT l.case_id, l.provider_id, l.operation, l.selector_type, l.query_value,
                       l.classification, l.subject_kind, l.node_id, l.attempts,
                       l.query_fingerprint, l.authorised_by, l.signed_off_by, l.exposure_level,
-                      l.batch_id
+                      l.batch_id, l.requested_by, l.selector_id, l.sample_id
                  FROM ingest.lookup l WHERE l.id = %s""", (lookup_id,)).fetchone()
         case_id, provider_id, operation, stype, value, cls, kind, node_id, attempt = lk[:9]
         fingerprint = bytes(lk[9])
         provider = providers.get_provider(self._c, provider_id)
+        if kind != "CANARY":
+            # The gates ran before the reservation, in transactions of their own, and the labels may
+            # have moved since (a lead raised the case). What leaves is judged at the labels it has
+            # now, the last read before the request is built. A refusal here is a FAILED lookup, as the
+            # state machine allows from SENDING, with the denial audited; nothing is fetched.
+            subject_in = {"kind": kind, "selector_id": lk[15], "sample_id": lk[16],
+                          "selector_type": stype, "value": value, "classification": cls}
+            gate = self._gate_at_send(case_id, subject_in, provider, operation, lk[14],
+                                      fingerprint, signer=lk[11])
+            if gate is not None:
+                with self._c.transaction():
+                    self._audit("LOOKUP_EGRESS_REFUSED" if gate[2] else "LOOKUP_REFUSED",
+                                case_id=case_id, actor_id=actor_id, actor_kind=actor_kind,
+                                object_id=lookup_id, outcome="DENIED",
+                                detail={"code": gate[0], "provider": provider.key,
+                                        "at": "send",
+                                        "query_fingerprint": fingerprint.hex()})
+                return self._failed(lookup_id, case_id, provider, "withheld_at_send",
+                                    "The labels on this material changed after it was approved, "
+                                    "so nothing was sent.",
+                                    interactive=interactive, actor_id=actor_id,
+                                    actor_kind=actor_kind, retryable=False)
         adapter = self._adapters[provider.adapter]
         detail_base = {"provider": provider.key, "operation": operation,
                        "exposure_level": provider.exposure_level,
@@ -952,6 +974,33 @@ class LookupService:
             return self._failed(lookup_id, case_id, provider, "key_unavailable", str(exc),
                                 interactive=interactive, actor_id=actor_id,
                                 actor_kind=actor_kind, retryable=False)
+
+    def _gate_at_send(self, case_id: UUID, subject_in: dict, provider, operation: str,
+                      requester: UUID, fingerprint: bytes, *,
+                      signer: UUID | None = None) -> tuple[str, str, bool] | None:
+        """The subject read again at the labels it has now, and the requester's assignment and every gate
+        run against it, as the drain and the sign-off do before a reservation. A lookup that was signed
+        off (`signer`, the row's signed_off_by) also needs that person eligible to sign it at those labels
+        now, as `_sign_off` asked when they signed. (code, detail, egress) for the first refusal, or
+        None."""
+        try:
+            subject = self.resolve_subject(case_id, subject_in, user_id=requester)
+        except (NotVisible, LookupRefused):
+            return "requester_withdrawn", "The requester may no longer send this.", False
+        if not self.holds(requester, case_id, "lookup.request", subject.classification,
+                          subject.compartments):
+            return "requester_withdrawn", "The requester may no longer send this.", False
+        gate = self.gates(subject, provider, operation, user_id=requester,
+                          fingerprint=fingerprint)
+        if gate is not None or signer is None:
+            return gate
+        eligible = {a["id"] for a in self.lookup_authorisers(
+            case_id, classification=subject.classification,
+            compartments=subject.compartments, exclude=requester)}
+        if str(signer) not in eligible:
+            return ("signer_withdrawn", "The person who signed this off may no longer sign it.",
+                    False)
+        return None
 
     @staticmethod
     def _first_hop(route, url: str, state: dict) -> dict:

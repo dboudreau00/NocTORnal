@@ -526,31 +526,26 @@ def add_member(
 ) -> dict:
     """Add a node to a set, or update its note if it is already in.
 
-    The service upserts on `(set_id, node_id)` with `note = EXCLUDED.note`, so an absent note is
-    read as "leave it alone" and the current one passed back; an empty string clears it. The note
-    is the analyst's reasoning, which a re-add must not erase.
+    The service upserts on `(set_id, node_id)` with `note = COALESCE(EXCLUDED.note, note)`, so an
+    absent note is "leave it alone", decided by the statement and not by a read before it; an empty
+    string clears it. The note is the analyst's reasoning, which a re-add must not erase.
     """
     _own_set(conn, case_id, set_id)
     _node_for_write(conn, user, case_id, body.node_id)
-    existing = conn.execute(
-        "SELECT note FROM core.node_set_member WHERE set_id = %s AND node_id = %s",
-        (set_id, body.node_id),
-    ).fetchone()
-    note = body.note
-    if existing is not None and note is None:
-        note = existing[0]
+    # An omitted note is passed on as omitted, and the upsert's COALESCE keeps whatever the row holds
+    # now. Reading the note here first and passing it back would write over a note another analyst
+    # saved in between.
     with conn.transaction():
-        NodeSetService(conn).add_member(set_id, body.node_id, note=note)
+        inserted, kept = NodeSetService(conn).add_member(set_id, body.node_id, note=body.note)
         _audit(conn, user, case_id,
-               action="NODE_SET_MEMBER_UPDATED" if existing
-               else "NODE_SET_MEMBER_ADDED",
+               action="NODE_SET_MEMBER_ADDED" if inserted else "NODE_SET_MEMBER_UPDATED",
                object_type="node_set_member", object_id=set_id,
                detail={"set_id": str(set_id), "node_id": str(body.node_id),
-                       "has_note": note is not None})
-    if existing is None:
+                       "has_note": kept is not None})
+    if inserted:
         response.status_code = 201
     return {"set_id": str(set_id), "node_id": str(body.node_id),
-            "created": existing is None}
+            "created": inserted}
 
 
 @router.delete("/sets/{set_id}/members/{node_id}", status_code=204,

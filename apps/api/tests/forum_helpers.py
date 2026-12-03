@@ -70,6 +70,31 @@ def xf_thread_site(**over) -> Site:
     return Site(pages)
 
 
+def xf_four_page_site() -> Site:
+    """The saved three-page thread after it grew a fourth page: every page lists four, and the new page
+    is the third's posts under new ids (1061 to 1063)."""
+    base = XF_THREAD.encode()
+    three = b'<li class="pageNav-page"><a href="' + base + b'page-3">3</a></li>'
+    three_now = (b'<li class="pageNav-page pageNav-page--current"><a href="' + base
+                 + b'page-3">3</a></li>')
+    four = b'<li class="pageNav-page"><a href="' + base + b'page-4">4</a></li>'
+
+    def listed(name: str) -> bytes:
+        return page(name).replace(three, three + four).replace(three_now,
+                                                                 three_now + four)
+
+    four_now = four.replace(b'class="pageNav-page"', b'class="pageNav-page pageNav-page--current"')
+    fourth = (page("xenforo/thread_page3.html")
+              .replace(three_now, three + four_now)
+              .replace(b"page-3\" />", b"page-4\" />"))
+    for old, new in ((b"1041", b"1061"), (b"1042", b"1062"), (b"1043", b"1063")):
+        fourth = fourth.replace(old, new)
+    return Site({XF_THREAD: (200, listed("xenforo/thread_page1.html")),
+                 f"{XF_THREAD}page-2": (200, listed("xenforo/thread_page2.html")),
+                 f"{XF_THREAD}page-3": (200, listed("xenforo/thread_page3.html")),
+                 f"{XF_THREAD}page-4": (200, fourth)})
+
+
 def mb_thread_site(**over) -> Site:
     pages = {f"{MB_BASE}/showthread.php?tid=12&mode=linear": "mybb/showthread_linear.html",
              f"{MB_BASE}/showthread.php?tid=12&mode=linear&page=2": "mybb/showthread_page2.html"}

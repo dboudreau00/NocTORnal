@@ -103,7 +103,8 @@ class NodeSetService:
             (case_id, name, purpose, is_pinned, created_by),
         ).fetchone()[0]
 
-    def add_member(self, set_id: UUID, node_id: UUID, *, note: str | None = None) -> None:
+    def add_member(self, set_id: UUID, node_id: UUID, *,
+                   note: str | None = None) -> tuple[bool, str | None]:
         """Add a node to a set, or update its note.
 
         `COALESCE(EXCLUDED.note, existing)`: an OMITTED note leaves the existing one alone.
@@ -114,14 +115,20 @@ class NodeSetService:
         To CLEAR a note deliberately, pass an empty string: `''` is not NULL, so it survives the
         COALESCE and overwrites. That keeps "leave it alone" and "remove it" distinguishable, which
         a single nullable parameter cannot express.
+
+        Returns (whether the row was inserted, the note the row now holds), read from the statement
+        itself, so a caller that sends no note neither reads the old one first nor writes it back:
+        a note another analyst saved in between is the one kept.
         """
-        self._c.execute(
+        row = self._c.execute(
             """INSERT INTO core.node_set_member (set_id, node_id, note)
                VALUES (%s, %s, %s)
                ON CONFLICT (set_id, node_id) DO UPDATE
-                   SET note = COALESCE(EXCLUDED.note, core.node_set_member.note)""",
+                   SET note = COALESCE(EXCLUDED.note, core.node_set_member.note)
+               RETURNING (xmax = 0), note""",
             (set_id, node_id, note),
-        )
+        ).fetchone()
+        return bool(row[0]), row[1]
 
     def remove_member(self, set_id: UUID, node_id: UUID) -> None:
         self._c.execute(

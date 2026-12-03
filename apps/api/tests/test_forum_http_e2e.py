@@ -98,7 +98,8 @@ def test_binding_the_exit_at_creation_needs_a_recent_sign_in(conn, client):
 
 @pytest.mark.parametrize("over, words", [
     ({"base_url": f"{fh.XF_BASE}/search/?q=dumps"}, "neither a XenForo thread nor a board"),
-    ({"parser_config": {"page_budget": 50}}, "Pages per poll is a whole number from 1 to 20."),
+    ({"parser_config": {"page_budget": 50}}, "Pages per poll is a whole number from 2 to 20."),
+    ({"parser_config": {"page_budget": 1}}, "Pages per poll is a whole number from 2 to 20."),
     ({"parser_config": {"cookies": "x"}}, "does not read"),
     ({"max_rps": 2}, "at most 0.5 requests per second"),
     ({"poll_interval_s": 300}, "at most once every 900 seconds"),

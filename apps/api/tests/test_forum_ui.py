@@ -127,6 +127,7 @@ const out = [];
 set('5', '2', '0', ''); out.push(forumConfig({ parser_key: 'rss' }));
 out.push(forumConfig({ parser_key: 'xenforo' }));
 set('21', '2', '0', ''); out.push(forumConfig({ parser_key: 'xenforo' }));
+set('1', '2', '0', ''); out.push(forumConfig({ parser_key: 'xenforo' }));
 set('5', '6', '0', ''); out.push(forumConfig({ parser_key: 'xenforo' }));
 set('5', '2', '1.5', ''); out.push(forumConfig({ parser_key: 'xenforo' }));
 set('5', '2', '0', '  '); out.push(forumConfig({ parser_key: 'mybb' }));
@@ -135,11 +136,12 @@ console.log(JSON.stringify(out));
 """, tmp_path)
     assert got[0] == {"config": None}
     assert got[1] == {"config": {"page_budget": 5, "recheck_pages": 2, "member_pages": 0}}
-    assert got[2]["error"] == "Pages per poll is a whole number from 1 to 20."
-    assert got[3]["error"] == "Pages rechecked is a whole number from 0 to 5."
-    assert got[4]["error"] == "Member pages per poll is a whole number from 0 to 10."
-    assert "time zone" in got[5]["error"]
-    assert got[6] == {"config": {"page_budget": 5, "recheck_pages": 2, "member_pages": 1,
+    assert got[2]["error"] == "Pages per poll is a whole number from 2 to 20."
+    assert got[3]["error"] == got[2]["error"], "one page a poll cannot move forward"
+    assert got[4]["error"] == "Pages rechecked is a whole number from 0 to 5."
+    assert got[5]["error"] == "Member pages per poll is a whole number from 0 to 10."
+    assert "time zone" in got[6]["error"]
+    assert got[7] == {"config": {"page_budget": 5, "recheck_pages": 2, "member_pages": 1,
                                  "timezone": "Europe/Riga", "date_format": "d.m.Y",
                                  "time_format": "H:i"}}
 

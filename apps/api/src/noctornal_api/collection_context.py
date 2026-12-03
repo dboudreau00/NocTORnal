@@ -302,9 +302,13 @@ class RunContext:
         pages = int(_attr(adapter, "max_pages") or 1)
         config = getattr(source, "parser_config", None) or {}
         wanted = config.get("page_budget")
-        if isinstance(wanted, int) and not isinstance(wanted, bool) and wanted > 0 \
-                and not _attr(adapter, "validate_config")({"page_budget": wanted}):
-            pages = min(pages, wanted)
+        if isinstance(wanted, int) and not isinstance(wanted, bool) and wanted > 0:
+            # An adapter that cannot make progress on fewer pages (min_page_budget) runs a smaller
+            # stored setting as its floor, so a source saved before the floor is not run at its
+            # adapter's whole budget instead.
+            wanted = max(wanted, int(getattr(adapter, "min_page_budget", 1) or 1))
+            if not _attr(adapter, "validate_config")({"page_budget": wanted}):
+                pages = min(pages, wanted)
         paced = int(float(_attr(adapter, "run_seconds")) * float(source.max_rps or 0))
         return max(1, min(pages, paced))
 

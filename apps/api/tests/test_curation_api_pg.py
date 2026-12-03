@@ -1112,6 +1112,47 @@ def test_an_omitted_note_does_not_erase_an_existing_one(client, owner, conn):
         (set_id, node)).fetchone()[0] == ""
 
 
+def test_an_omitted_note_keeps_a_note_another_analyst_saved_meanwhile(
+        client, owner, conn, monkeypatch):
+    """The omitted note is left to the upsert's COALESCE, and not read first and written back.
+
+    A re-add with no note used to read the stored note in the route, outside its transaction, and
+    pass it into the upsert as if the caller had sent it. A second analyst who saved a note between
+    that read and the write then lost it to the older text, though the first caller asked for no
+    change to the note. The second analyst's save is made here at that exact moment, on a
+    connection of its own, as the route is about to write.
+    """
+    from noctornal_api.curation import NodeSetService
+    from noctornal_api.db import connect
+
+    _, token, case_id = owner
+    node = _node(client, token, case_id, "prime suspect")
+    set_id = _set(client, token, case_id)
+    url = f"/api/v1/cases/{case_id}/curation/sets/{set_id}/members"
+    assert client.post(url, headers=_auth(token),
+                       json={"node_id": node, "note": "first reading"}).status_code == 201
+
+    real = NodeSetService.add_member
+    fired = []
+
+    def second_analyst_saves_first(self, set_id_, node_id, *, note=None):
+        if not fired:
+            fired.append(True)
+            with connect() as other:
+                other.execute(
+                    "UPDATE core.node_set_member SET note = %s WHERE set_id = %s "
+                    "AND node_id = %s", ("second analyst's reading", set_id_, node_id))
+        return real(self, set_id_, node_id, note=note)
+
+    monkeypatch.setattr(NodeSetService, "add_member", second_analyst_saves_first)
+    again = client.post(url, headers=_auth(token), json={"node_id": node})
+    assert again.status_code == 200 and again.json()["created"] is False
+    assert fired
+    assert conn.execute(
+        "SELECT note FROM core.node_set_member WHERE set_id = %s AND node_id = %s",
+        (set_id, node)).fetchone()[0] == "second analyst's reading"
+
+
 def test_a_set_lists_pinned_first_and_reports_its_members(client, owner):
     _, token, case_id = owner
     # Pinned is created FIRST on purpose. The sort is `is_pinned DESC,
