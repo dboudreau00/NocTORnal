@@ -426,7 +426,12 @@ def test_minting_with_a_cookie_session_needs_the_csrf_header(
     Cookies go in an explicit header: httpx will not send a `Secure` cookie over the test client's plain-http
     base URL, and a test that sent none would pass for the wrong reason.
     """
-    from noctornal_api.http.deps import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
+    from noctornal_api.http.deps import (
+        CSRF_COOKIE,
+        CSRF_HEADER,
+        EXPECTED_USER_HEADER,
+        SESSION_COOKIE,
+    )
     uid, email, secret = _user(conn, roles=("MALWARE_ANALYST",))
     sample = _sample(conn, uid)
     r = _login(client, email, secret)
@@ -443,7 +448,8 @@ def test_minting_with_a_cookie_session_needs_the_csrf_header(
         (sample.id,)).fetchone()[0] == 0
 
     ok = client.post(path, headers={"cookie": cookie,
-                                    CSRF_HEADER: jar[CSRF_COOKIE]})
+                                    CSRF_HEADER: jar[CSRF_COOKIE],
+                                    EXPECTED_USER_HEADER: str(uid)})
     assert ok.status_code == 201, ok.text
     assert _ticket_row(conn, ok.json()["ticket"])[3] is not None, (
         "the minting session is recorded, for the audit chain")

@@ -576,7 +576,8 @@ def test_the_upload_sends_a_utc_acquisition_time_and_the_authority(tmp_path):
 def test_export_goes_through_the_session_and_the_step_up():
     body = _fn("exportExhibit")
     assert "fetch(API + cpath('/evidence/' + ev.id + '/export')" in body
-    assert "method: 'POST'" in body and "authHeaders('POST')" in body
+    # As the analyst the tab shows: the server refuses it when the browser's session is another's.
+    assert "method: 'POST'" in body and "headersAs('POST', SESSION.userId)" in body
     assert body.index("sessionRefusedRaw(res") < body.index("if (!res.ok)")
     assert "stepUpStale()" in body and "confirmIdentity(" in body
     assert "SESSION.stepUpUntil = 0" in body, "the server's step-up answer is retried once"

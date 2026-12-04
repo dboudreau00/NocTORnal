@@ -32,6 +32,11 @@ const API = '/api/v1';
    name is deliberately absent: it is HttpOnly, and a script that names it is trying to read it. */
 const CSRF_COOKIE = '__Host-csrf';
 const CSRF_HEADER = 'x-csrf-token';
+/* The analyst a request is sent for, and the title of the server's refusal when the browser's
+   session is someone else's: `deps.py`'s EXPECTED_USER_HEADER and ANOTHER_ACCOUNT_TITLE, held to
+   each other by `test_a_tab_never_acts_as_an_account_it_does_not_show`. */
+const EXPECTED_USER_HEADER = 'x-expected-user';
+const ANOTHER_ACCOUNT_REFUSED = 'Signed in as another account';
 /* Where the previous build kept the bearer token. Named only so boot()
    can remove a token a tab open across the upgrade still holds. */
 const LEGACY_TOKEN_STORAGE = 'noctornal.token';
@@ -1082,6 +1087,16 @@ function authHeaders(method, forceBearer) {
   return headers;
 }
 
+/** `authHeaders` for a request sent as the analyst `userId`, named in `x-expected-user`: the
+ *  server refuses it (409, `ANOTHER_ACCOUNT_REFUSED`) when the session the browser holds is
+ *  anyone else's, and refuses an unsafe cookie request that names nobody. Not for /auth/me,
+ *  which asks who the browser holds. */
+function headersAs(method, userId) {
+  const headers = authHeaders(method);
+  if (userId) headers[EXPECTED_USER_HEADER] = userId;
+  return headers;
+}
+
 /* The account a request goes out as is the browser's cookie pair, which a sign-in in any tab
  * replaces, and the server binds the request to whoever that pair names. `SESSION.csrf` is the
  * readable half as it stood when this tab took on the account it shows. A request that finds
@@ -1112,12 +1127,18 @@ async function confirmCookieAccount() {
     if (csrfCookie() !== SESSION.csrf) await confirmCookieAccount();
     return;
   }
-  if (SESSION.userId) {
-    endSession(ANOTHER_ACCOUNT_TITLE, ANOTHER_ACCOUNT_DETAIL, false, true);
-  }
+  endForAnotherAccount();
   const err = new ApiError(401, ANOTHER_ACCOUNT_TITLE, ANOTHER_ACCOUNT_DETAIL);
   err.handled = true;
   throw err;
+}
+
+/* This tab's workspace ends, and the other account's cookies stay: asked by
+   `confirmCookieAccount`, or answered by the server when the pair moved after the question. */
+function endForAnotherAccount() {
+  if (SESSION.userId) {
+    endSession(ANOTHER_ACCOUNT_TITLE, ANOTHER_ACCOUNT_DETAIL, false, true);
+  }
 }
 
 const ANOTHER_ACCOUNT_TITLE = 'Signed in as another account in this browser';
@@ -1127,10 +1148,10 @@ const ANOTHER_ACCOUNT_DETAIL =
 
 async function api(path, options) {
   const o = options || {};
-  if (!o.bearer && path !== '/auth/me' && !_CREDENTIAL_CHECKS.has(path)) {
-    await confirmCookieAccount();
-  }
-  const headers = authHeaders(o.method || 'GET', o.bearer);
+  const asAnalyst = !o.bearer && path !== '/auth/me' && !_CREDENTIAL_CHECKS.has(path);
+  if (asAnalyst) await confirmCookieAccount();
+  const headers = asAnalyst ? headersAs(o.method || 'GET', SESSION.userId)
+    : authHeaders(o.method || 'GET', o.bearer);
   /* Extra headers a caller names itself (the first-run setup token). Applied
      over the credential headers, never instead of them. */
   if (o.headers) Object.assign(headers, o.headers);
@@ -1192,6 +1213,14 @@ async function _fetch(path, o, headers, body) {
        closed somewhere else. */
     if (res.status === 409 && p.title === CASE_READ_ONLY_TITLE) {
       caseTurnedReadOnly();
+    }
+    /* The server's answer to `confirmCookieAccount`'s question, when the pair moved after it was
+       asked: the session is another account's, and nothing was done. */
+    if (res.status === 409 && p.title === ANOTHER_ACCOUNT_REFUSED) {
+      endForAnotherAccount();
+      err.title = ANOTHER_ACCOUNT_TITLE;
+      err.detail = ANOTHER_ACCOUNT_DETAIL;
+      err.handled = true;
     }
     /* When to come back, as the refusal said it, so a caller (the metrics retry, say) can wait
        it out instead of guessing; read from the limiter's own words when the header is missing. */
@@ -7137,7 +7166,7 @@ async function exportExhibit(ev, msg, custodyBox) {
     let res;
     try {
       res = await fetch(API + cpath('/evidence/' + ev.id + '/export'), {
-        method: 'POST', headers: authHeaders('POST'),
+        method: 'POST', headers: headersAs('POST', SESSION.userId),
         credentials: 'same-origin' });
     } catch (_e) {
       msg.className = 'ev-verdict fail';
@@ -7156,6 +7185,9 @@ async function exportExhibit(ev, msg, custodyBox) {
       }
       msg.className = 'ev-verdict fail';
       msg.textContent = exportRefusalText(res.status, p);
+      /* The pair moved after the question above: the server refused, and the workspace ends as
+         the question would have ended it. */
+      if (res.status === 409 && p.title === ANOTHER_ACCOUNT_REFUSED) endForAnotherAccount();
       return;
     }
     const blob = await res.blob();
@@ -40271,8 +40303,10 @@ async function revokeIfStillOurs(userId) {
   /* The sign-out's CSRF header is taken NOW, from the pair this tab
      lapsed on. If another tab signs in while the check below is out, the
      cookie pair changes, this header no longer matches it, and the server
-     refuses the sign-out (403) instead of revoking the new session. */
-  const write = authHeaders('POST');
+     refuses the sign-out (403) instead of revoking the new session. It also
+     names the analyst, so the server itself refuses (409) to sign out
+     anyone else. */
+  const write = headersAs('POST', userId);
   const signal = typeof AbortSignal === 'function'
     && typeof AbortSignal.timeout === 'function'
     ? AbortSignal.timeout(4000) : undefined;

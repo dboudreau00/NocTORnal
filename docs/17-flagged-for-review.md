@@ -1253,7 +1253,7 @@ steps are not published.
 | Id | Severity | At this round |
 |---|---|---|
 | surface-01 | high | Fixed: on Windows the secrets helper makes every file and backup this account's alone before a byte is written, run by hand or by the installer, which now also locks `egress-proxy.env`. |
-| surface-02 | medium | Fixed: a console tab showing one analyst sends nothing, saves and exports included, once another tab signs the browser in as someone else. |
+| surface-02 | medium | Fixed: a console tab showing one analyst sends nothing, saves and exports included, once another tab signs the browser in as someone else. The API also refuses a request that names one analyst and carries another's session (decision 242). |
 | surface-03 | medium | Fixed: a session minted at the shell for recovery is not a fresh second factor. |
 | surface-04 | medium | Fixed: the documented backup mirrors collected markup, and names every bucket as `minio-init` makes it. |
 | surface-05 | medium | Fixed: MinIO mounts no certificate; `minio-filter` terminates its TLS and reaches it in plain HTTP on loopback. |

@@ -638,6 +638,12 @@ How that is held in `break_glass.py` and `stores.py`:
   whom the browser's cookie pair now holds before it sends anything once that
   pair has changed: another account ends the tab's workspace, and nothing is
   saved or exported in that account's name.
+- The API holds the same line on its own (decision 242). A request names the
+  account it was sent for in `x-expected-user`, and one whose session is
+  another account's is refused with 409 before the idle window slides,
+  without revoking that session. An unsafe request on a cookie session must
+  name somebody, as it must carry the CSRF header; a read and a Bearer
+  request need not, and are held to a name they give.
 
 ## Hardening checklist
 
@@ -659,7 +665,8 @@ How that is held in `break_glass.py` and `stores.py`:
   `Permissions-Policy: geolocation=(), camera=(), microphone=()`.
 - CSRF: double-submit token (the `__Host-csrf` cookie and the
   `X-CSRF-Token` header) plus `SameSite=Strict`, required for a
-  cookie-derived credential.
+  cookie-derived credential, which also names the account it was sent for
+  in `X-Expected-User` (decision 242).
 
 **Application**
 - Parameterised queries only; no string-built SQL anywhere
