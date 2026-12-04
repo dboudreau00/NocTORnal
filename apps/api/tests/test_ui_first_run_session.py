@@ -797,6 +797,8 @@ let cookie = 'csrf-1';
 function authHeaders(method) {
   return /^(GET|HEAD|OPTIONS)$/i.test(method) ? {} : { 'x-csrf-token': cookie };
 }
+const EXPECTED_USER_HEADER = 'x-expected-user';
+""" + _fn("headersAs") + r"""
 let answer = null;
 async function fetch(url, init) {
   log.push((init.method || 'GET') + ' ' + url + ' ' + JSON.stringify(init.headers)
@@ -844,7 +846,7 @@ const reset = (extra) => { log.length = 0; cookie = 'csrf-1';
     got = json.loads(_run_node(source))
     assert got["same"][:2] == [
         'GET /api/v1/auth/me {} bounded',
-        'POST /api/v1/auth/logout {"x-csrf-token":"csrf-1"} bounded',
+        'POST /api/v1/auth/logout {"x-csrf-token":"csrf-1","x-expected-user":"u1"} bounded',
     ], got["same"]
     assert got["same"][2:] == ["closeReauth", "endSession:Signed out", "discardPage"], (
         "the sign-out must go out BEFORE endSession drops the CSRF cookie, "
@@ -860,7 +862,7 @@ const reset = (extra) => { log.length = 0; cookie = 'csrf-1';
                    for line in got["renewedMeanwhile"]), (
         "the tab signed out after another tab had signed it back in")
     logout = [line for line in got["pairChanged"] if "logout" in line]
-    assert logout == ['POST /api/v1/auth/logout {"x-csrf-token":"csrf-1"} bounded'], (
+    assert logout == ['POST /api/v1/auth/logout {"x-csrf-token":"csrf-1","x-expected-user":"u1"} bounded'], (
         "the sign-out took the NEW pair's header and would revoke the new session")
     assert got["confirm"] == {"log": ["closeReauth"], "answered": False}
 

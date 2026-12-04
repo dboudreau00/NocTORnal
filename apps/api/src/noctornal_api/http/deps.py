@@ -56,6 +56,13 @@ _UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 SESSION_COOKIE = "__Host-session"
 CSRF_COOKIE = "__Host-csrf"
 CSRF_HEADER = "x-csrf-token"
+#: The account a request was sent for. The cookie pair is per browser and a sign-in in any tab
+#: replaces it, so a console tab names the analyst it shows on every request it makes as them, and
+#: `current_user` refuses one whose session is another account's (app.js `EXPECTED_USER_HEADER`).
+EXPECTED_USER_HEADER = "x-expected-user"
+#: The problem title of that refusal, and the console's way of recognising it (app.js
+#: `ANOTHER_ACCOUNT_REFUSED`, held equal by the test).
+ANOTHER_ACCOUNT_TITLE = "Signed in as another account"
 
 #: The attributes both cookies are set with and deleted with, declared once: a browser matches a
 #: deletion against the stored cookie's Secure, Path and SameSite, and a `__Host-` cookie
@@ -112,6 +119,20 @@ def presents_session_credential(request: Request) -> bool:
                 or request.cookies.get(SESSION_COOKIE))
 
 
+def expected_user(request: Request) -> UUID | None:
+    """The account the request names in `x-expected-user`, or None when it names none.
+
+    A value that is not an account id is the 403 a bad CSRF header gets: a client that sends the
+    header and cannot fill it is not to be read as one that sent nothing."""
+    sent = request.headers.get(EXPECTED_USER_HEADER)
+    if sent is None:
+        return None
+    try:
+        return UUID(sent.strip())
+    except ValueError:
+        raise Problem(403, "Forbidden", "invalid expected user") from None
+
+
 def session_token(
     request: Request,
     authorization: str | None = Header(default=None),
@@ -124,6 +145,11 @@ def session_token(
     double-submit and SameSite); without it a same-site page could POST multipart, which needs
     no preflight, and plant an exhibit in WORM storage under the victim's custody. A Bearer
     token is immune, since script cannot set that header cross-origin.
+
+    The same unsafe request must also name the account it was sent for (`x-expected-user`):
+    the cookie pair belongs to whoever signed the browser in last, in any tab, and only the page
+    knows which analyst it shows. `current_user` compares the name with the session; here it
+    is only required, before a connection is opened, as the CSRF header is.
     """
     bearer = _bearer(authorization)
     if bearer:
@@ -141,6 +167,8 @@ def session_token(
         if not sent or not expected or not hmac.compare_digest(
                 sent.encode(), expected.encode()):
             raise Problem(403, "Forbidden", "missing or invalid CSRF token")
+        if expected_user(request) is None:
+            raise Problem(403, "Forbidden", "missing expected user")
     return cookie
 
 
@@ -158,7 +186,9 @@ def current_user(
     or a token holder could log the victim out on demand. The idle window slides only after the
     check, so a refused replay does not keep the session alive. The websocket in
     `routers/live.py` applies the same check in the same order (`refuse_unbound_session`), and
-    `test_session_binding_pg.py` holds both call sites to it.
+    `test_session_binding_pg.py` holds both call sites to it. A request that names the account it
+    was sent for (`expected_user`) is refused with 409 when the session is another account's,
+    also before the slide; the websocket carries no such name (docs/17).
     """
     service = SessionService(PgSessionStore(conn))
     result = service.validate(raw, touch=False)
@@ -178,6 +208,14 @@ def current_user(
     # (0112). On an exempt connection (the owner, in development and the suite) nothing is
     # compared and nothing changes.
     refuse_unbindable_session(conn, s, raw)
+    # A request sent for another account than the session's: a sign-in in another tab replaced
+    # the browser's cookie pair after the page that sent it took on its analyst. Refused before
+    # the idle window slides, and not revoked, because the session is that other account's own.
+    named = expected_user(request)
+    if named is not None and named != s.user_id:
+        raise Problem(409, ANOTHER_ACCOUNT_TITLE,
+                      "this browser is signed in as another account than the one this request "
+                      "was sent for; nothing was done")
     touched = service.touch(s)
     if touched is None:
         # Revoked, expired or idle between the read above and the slide: the same generic 401,

@@ -34,11 +34,19 @@ def _cookie(session: str, csrf: str) -> bytes:
     return f"{SESSION_COOKIE}={session}; {CSRF_COOKIE}={csrf}".encode()
 
 
-def _token(method: str, *, csrf_cookie: str, header: bytes | None) -> str:
-    from noctornal_api.http.deps import CSRF_HEADER, session_token
+#: The account the requests below are sent for. `session_token` only requires one on an unsafe cookie
+#: request; `current_user` compares it with the session (`test_a_request_sent_for_another_account_pg.py`).
+ANALYST = b"6f1c3f0e-5d0a-4c49-9d6e-2b7a8f1e4c21"
+
+
+def _token(method: str, *, csrf_cookie: str, header: bytes | None,
+           expected: bytes | None = ANALYST) -> str:
+    from noctornal_api.http.deps import CSRF_HEADER, EXPECTED_USER_HEADER, session_token
     headers = {b"cookie": _cookie("session-token", csrf_cookie)}
     if header is not None:
         headers[CSRF_HEADER.encode()] = header
+    if expected is not None:
+        headers[EXPECTED_USER_HEADER.encode()] = expected
     return session_token(_request(method, headers), authorization=None)
 
 
@@ -74,3 +82,33 @@ def test_a_non_ascii_header_is_the_same_refusal_and_not_a_crash():
         with pytest.raises(Problem) as info:
             _token("POST", csrf_cookie="abc123", header=header)
         assert info.value.status == 403
+
+
+def test_an_unsafe_cookie_request_names_the_account_it_was_sent_for():
+    """The cookie pair belongs to whoever signed the browser in last, in any tab; only the page knows
+    which analyst it shows. An unsafe cookie request that names nobody, or names something that is not
+    an account id, is refused like a bad CSRF header, before a connection is opened. A read and a
+    Bearer request need no name."""
+    from noctornal_api.http.deps import EXPECTED_USER_HEADER, expected_user, session_token
+    from noctornal_api.http.errors import Problem
+    assert _token("POST", csrf_cookie="abc123", header=b"abc123") == "session-token"
+    with pytest.raises(Problem) as info:
+        _token("POST", csrf_cookie="abc123", header=b"abc123", expected=None)
+    assert (info.value.status, info.value.detail) == (403, "missing expected user")
+    for bad in (b"", b"   ", b"analyst-a", b"6f1c3f0e", b"caf\xe9"):
+        with pytest.raises(Problem) as info:
+            _token("POST", csrf_cookie="abc123", header=b"abc123", expected=bad)
+        assert (info.value.status, info.value.detail) == (403, "invalid expected user"), bad
+    # The CSRF check still comes first, and still words its own refusal.
+    with pytest.raises(Problem) as info:
+        _token("POST", csrf_cookie="abc123", header=None, expected=None)
+    assert info.value.detail == "missing or invalid CSRF token"
+    assert _token("GET", csrf_cookie="abc123", header=None, expected=None) == "session-token"
+    assert session_token(_request("POST", {}), authorization="Bearer tok") == "tok"
+    # Named on a read, it must still be an account id, since `current_user` compares it there too.
+    assert expected_user(_request("GET", {})) is None
+    assert str(expected_user(_request("GET", {EXPECTED_USER_HEADER.encode(): ANALYST}))) \
+        == ANALYST.decode()
+    with pytest.raises(Problem) as info:
+        expected_user(_request("GET", {EXPECTED_USER_HEADER.encode(): b"nobody"}))
+    assert info.value.status == 403

@@ -29,7 +29,10 @@ use**. That means:
   cookie is the session, and it is the *only* thing a sign-in hands a
   browser. `POST /auth/login` answers **204** and sets `__Host-session`
   (HttpOnly) and a readable `__Host-csrf`; an unsafe method on a cookie
-  session must carry that cookie's value in `x-csrf-token`. There is no
+  session must carry that cookie's value in `x-csrf-token` and name the
+  account it was sent for in `x-expected-user`, and any request naming an
+  account other than its session's is refused with 409, because a sign-in
+  in one tab replaces the pair under every other tab. There is no
   token in the response body. The live websocket reads `__Host-session`
   off the upgrade (where a double-submit is impossible, so
   `SameSite=Strict` plus an `Origin` check against the configured origin

@@ -76,7 +76,11 @@ codebase.
 
 - **A console tab sends nothing as another account.** Once another tab signs the
   browser in as someone else, a tab showing the first analyst ends its workspace
-  instead of saving or exporting in the second one's name.
+  instead of saving or exporting in the second one's name. The API holds this
+  too: every request names the analyst it is for in `x-expected-user`, one whose
+  session is another account's is refused with 409, and an unsafe request on a
+  cookie session that names nobody is refused with 403. Reload any console tab
+  left open across the upgrade: until it is reloaded, its saves are refused.
 - **On Windows the secrets helper makes each file it writes this account's alone**
   before a byte goes in, run by hand or by `install.ps1 -ProductionSecrets`, which
   also locks `egress-proxy.env` now. A file it cannot restrict is not written.

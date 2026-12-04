@@ -7,8 +7,13 @@ otherwise send A's next save with B's session and B's CSRF value, and the graph 
 asks /auth/me who the browser holds before anything is sent: the same analyst is adopted, anyone else
 ends the tab's workspace without touching B's cookies, and nothing is sent.
 
-Pure: the real `api`, `authHeaders`, `csrfCookie` and `confirmCookieAccount` run under Node against stubs
-(skipped where Node is absent).
+The pair can still move between the question and the send, so every request the tab makes as its
+analyst names them in `x-expected-user`, and the server refuses it with 409 when the session is anyone
+else's (`test_a_request_sent_for_another_account_pg.py`); the tab then ends its workspace as the
+question would have.
+
+Pure: the real `api`, `_fetch`, `authHeaders`, `headersAs`, `csrfCookie` and `confirmCookieAccount` run
+under Node against stubs (skipped where Node is absent).
 """
 from __future__ import annotations
 
@@ -87,10 +92,12 @@ function endSession(title, detail, evenWhileBooting, keepCookies) {
   SESSION.userId = null;
 }
 """
-    names = ["csrfCookie", "authHeaders", "api", "confirmCookieAccount"]
+    names = ["csrfCookie", "authHeaders", "headersAs", "api", "confirmCookieAccount",
+             "endForAnotherAccount"]
     body = "".join(_fn(n) + "\n" for n in names)
     body += "let _cookieOwnerCheck = null;\n"
-    body += _const("ANOTHER_ACCOUNT_TITLE") + _const("ANOTHER_ACCOUNT_DETAIL")
+    body += "".join(_const(n) for n in ("ANOTHER_ACCOUNT_TITLE", "ANOTHER_ACCOUNT_DETAIL",
+                                        "EXPECTED_USER_HEADER", "ANOTHER_ACCOUNT_REFUSED"))
     return stubs + body
 
 
@@ -204,3 +211,125 @@ def test_every_raw_fetch_with_the_session_asks_first():
         body = _fn(name)
         assert "await confirmCookieAccount();" in body, f"{name} fetches as whoever the cookie holds"
         assert body.index("await confirmCookieAccount();") < body.index("fetch(API +"), name
+
+
+def test_the_header_and_the_refusal_are_named_as_the_server_names_them():
+    from noctornal_api.http import deps
+    js = _js()
+    assert f"const EXPECTED_USER_HEADER = '{deps.EXPECTED_USER_HEADER}';" in js
+    assert f"const ANOTHER_ACCOUNT_REFUSED = '{deps.ANOTHER_ACCOUNT_TITLE}';" in js
+
+
+def test_every_request_names_the_analyst_the_tab_shows():
+    """Saves and reads alike, and after a renewed pair is adopted. The question itself (/auth/me)
+    and the credential checks name nobody: they ask who the browser holds, or make it so."""
+    source = _harness() + r"""
+(async () => {
+  const seen = () => sent.map((s) => [s.method + ' ' + s.path, s.headers['x-expected-user'] || null]);
+  document.cookie = '__Host-csrf=csrf-a'; browserHolds = 'analyst-a';
+  SESSION.userId = 'analyst-a'; SESSION.csrf = 'csrf-a';
+  await api('/cases/c1/nodes', { method: 'POST', json: {} });
+  await api('/cases/c1/graph');
+  await api('/auth/me');
+  await api('/auth/login', { method: 'POST', json: {} });
+  const out = { first: seen() };
+  sent.length = 0; document.cookie = '__Host-csrf=csrf-a2';
+  await api('/cases/c1/nodes', { method: 'POST', json: {} });
+  out.renewed = seen();
+  process.stdout.write(JSON.stringify(out));
+})();
+"""
+    got = _run(source)
+    assert got["first"] == [["POST /cases/c1/nodes", "analyst-a"], ["GET /cases/c1/graph", "analyst-a"],
+                            ["GET /auth/me", None], ["POST /auth/login", None]], got["first"]
+    assert got["renewed"] == [["GET /auth/me", None], ["POST /cases/c1/nodes", "analyst-a"]], (
+        got["renewed"])
+
+
+def test_the_servers_refusal_ends_the_workspace_as_the_question_would():
+    """The pair moved after the question was answered, so the request went with another account's
+    session and the server refused it (409, `ANOTHER_ACCOUNT_REFUSED`). `_fetch` ends the tab's
+    workspace as `confirmCookieAccount` does, leaving that account's cookies, and marks the error as
+    told. A read-only case is a 409 too, and ends nothing."""
+    source = r"""
+const API = '/api/v1';
+const CASE_READ_ONLY_TITLE = 'Case is read-only';
+class ApiError extends Error {
+  constructor(status, title, detail) { super(title); this.status = status;
+    this.title = title; this.detail = detail || ''; }
+}
+const _CREDENTIAL_CHECKS = new Set(['/auth/login', '/auth/cookie']);
+const state = { userId: 'analyst-a', booting: false };
+const SESSION = { userId: 'analyst-a' };
+const ended = [];
+function endSession(title, detail, evenWhileBooting, keepCookies) {
+  ended.push({ title, keepCookies: !!keepCookies });
+  SESSION.userId = null;
+}
+function noteSessionActivity() {}
+let turnedReadOnly = 0;
+function caseTurnedReadOnly() { turnedReadOnly += 1; }
+function retryAfterSeconds() { return null; }
+function sessionLapsed() { throw new Error('not a lapse'); }
+async function problemOf(res) { return res.problem; }
+let answer = null;
+async function fetch() { return answer; }
+""" + _fn("_fetch") + _fn("endForAnotherAccount") + "".join(
+        _const(n) for n in ("ANOTHER_ACCOUNT_TITLE", "ANOTHER_ACCOUNT_DETAIL",
+                            "ANOTHER_ACCOUNT_REFUSED")) + r"""
+const refusal = (title) => ({ ok: false, status: 409, headers: { get: () => null },
+  problem: { title, detail: 'nothing was done' } });
+(async () => {
+  const out = {};
+  answer = refusal(ANOTHER_ACCOUNT_REFUSED);
+  try { await _fetch('/cases/c1/nodes', { method: 'POST' }, {}, undefined); out.err = null; }
+  catch (e) { out.err = { status: e.status, title: e.title, handled: !!e.handled }; }
+  out.ended = ended.slice();
+  ended.length = 0; SESSION.userId = 'analyst-a';
+  answer = refusal(CASE_READ_ONLY_TITLE);
+  try { await _fetch('/cases/c1/nodes', { method: 'POST' }, {}, undefined); }
+  catch (e) { out.readOnly = { handled: !!e.handled, ended: ended.length, turnedReadOnly }; }
+  process.stdout.write(JSON.stringify(out));
+})();
+"""
+    got = _run(source)
+    assert got["err"] == {"status": 409, "title": "Signed in as another account in this browser",
+                          "handled": True}, got["err"]
+    assert got["ended"] == [{"title": "Signed in as another account in this browser",
+                             "keepCookies": True}], got["ended"]
+    assert got["readOnly"] == {"handled": False, "ended": 0, "turnedReadOnly": 1}, got["readOnly"]
+
+
+def test_an_export_names_the_analyst_and_a_refusal_ends_the_workspace():
+    """The export's own fetch names the analyst too; when the pair moved after its question, the
+    server's refusal ends the workspace as `_fetch` does, and the export says it did not happen."""
+    source = _harness() + _fn("exportExhibit") + r"""
+const API = '/api/v1';
+const window = { confirm: () => true };
+const visibleText = (s) => s;
+const caseToken = () => 1, caseChanged = () => false, stepUpStale = () => false;
+const signedIn = () => true, confirmIdentity = async () => true;
+const cpath = (s) => '/cases/c1' + s;
+const raw = [];
+async function fetch(url, init) {
+  raw.push(init.method + ' ' + url + ' ' + ((init.headers || {})['x-expected-user'] || ''));
+  return { ok: false, status: 409, problem: { title: ANOTHER_ACCOUNT_REFUSED,
+    detail: 'nothing was done' } };
+}
+async function sessionRefusedRaw() { return false; }
+async function problemOf(res) { return res.problem; }
+const exportRefusalText = (status, p) => 'Not exported: ' + p.detail;
+function loadCustody() {}
+(async () => {
+  const msg = {}, box = { hidden: true };
+  document.cookie = '__Host-csrf=csrf-a'; browserHolds = 'analyst-a';
+  SESSION.userId = 'analyst-a'; SESSION.csrf = 'csrf-a';
+  await exportExhibit({ id: 'e1', title: 'x' }, msg, box);
+  process.stdout.write(JSON.stringify({ raw, ended, said: msg.textContent }));
+})();
+"""
+    got = _run(source)
+    assert got["raw"] == ["POST /api/v1/cases/c1/evidence/e1/export analyst-a"], got["raw"]
+    assert got["ended"] == [{"title": "Signed in as another account in this browser",
+                             "keepCookies": True}], got["ended"]
+    assert got["said"] == "Not exported: nothing was done", got["said"]

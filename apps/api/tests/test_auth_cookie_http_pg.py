@@ -160,9 +160,15 @@ def test_a_cookie_session_reads_freely_and_writes_only_with_the_csrf_header(conn
     authenticates a GET; an unsafe method with the cookie and no header is
     refused with 403 and leaves the session alive (a refused CSRF attempt
     must not log the victim out); the header that matches the readable
-    cookie lets the same request through."""
-    from noctornal_api.http.deps import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
-    _, email, secret = _make_user(conn)
+    cookie lets the same request through (naming the account it is for,
+    `test_a_request_sent_for_another_account_pg.py`)."""
+    from noctornal_api.http.deps import (
+        CSRF_COOKIE,
+        CSRF_HEADER,
+        EXPECTED_USER_HEADER,
+        SESSION_COOKIE,
+    )
+    uid, email, secret = _make_user(conn)
     cookies = _set_cookies(_login(client, email, secret))
     session, csrf = cookies[SESSION_COOKIE][0], cookies[CSRF_COOKIE][0]
 
@@ -186,7 +192,7 @@ def test_a_cookie_session_reads_freely_and_writes_only_with_the_csrf_header(conn
 
     r = client.post("/api/v1/auth/logout",
                     headers={"cookie": _cookie_header(session, csrf),
-                             CSRF_HEADER: csrf})
+                             CSRF_HEADER: csrf, EXPECTED_USER_HEADER: str(uid)})
     assert r.status_code == 204, r.text
     assert client.get("/api/v1/auth/me",
                       headers={"cookie": _cookie_header(session, csrf)}).status_code == 401
@@ -199,14 +205,19 @@ def test_logout_deletes_the_cookies_with_the_attributes_they_were_set_with(conn,
     Secure and matches a deletion against the attributes the cookie was stored with, so the dead token
     would ride along on every later request. The server returns 204 either way.
     """
-    from noctornal_api.http.deps import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
-    _, email, secret = _make_user(conn)
+    from noctornal_api.http.deps import (
+        CSRF_COOKIE,
+        CSRF_HEADER,
+        EXPECTED_USER_HEADER,
+        SESSION_COOKIE,
+    )
+    uid, email, secret = _make_user(conn)
     set_at_login = _set_cookies(_login(client, email, secret))
     session, csrf = set_at_login[SESSION_COOKIE][0], set_at_login[CSRF_COOKIE][0]
 
     r = client.post("/api/v1/auth/logout",
                     headers={"cookie": _cookie_header(session, csrf),
-                             CSRF_HEADER: csrf})
+                             CSRF_HEADER: csrf, EXPECTED_USER_HEADER: str(uid)})
     assert r.status_code == 204, r.text
     cleared = _set_cookies(r)
     assert {SESSION_COOKIE, CSRF_COOKIE} <= set(cleared), (
@@ -238,7 +249,12 @@ def test_a_bearer_session_can_be_adopted_as_the_cookie_pair(conn, client):
     ever being written to storage. The cookie set is the SAME session --
     no new row, no second AUTH_SUCCEEDED -- and it then works over both
     transports."""
-    from noctornal_api.http.deps import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE
+    from noctornal_api.http.deps import (
+        CSRF_COOKIE,
+        CSRF_HEADER,
+        EXPECTED_USER_HEADER,
+        SESSION_COOKIE,
+    )
     from noctornal_api.security.sessions import SessionService
     from noctornal_api.stores import PgSessionStore
     uid, _, _ = _make_user(conn)
@@ -267,7 +283,7 @@ def test_a_bearer_session_can_be_adopted_as_the_cookie_pair(conn, client):
     # And the pair carries a write.
     r = client.post("/api/v1/auth/logout",
                     headers={"cookie": _cookie_header(token, csrf),
-                             CSRF_HEADER: csrf})
+                             CSRF_HEADER: csrf, EXPECTED_USER_HEADER: str(uid)})
     assert r.status_code == 204, r.text
     revoked = conn.execute(
         "SELECT revoked_at FROM iam.session WHERE id = %s", (record.id,)).fetchone()
