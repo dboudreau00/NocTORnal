@@ -1214,14 +1214,14 @@ An independent review of Beta 1.6c (commit 14b6e5e4, 2026-12-03) reported 26
 findings. Each was traced through the code and the database, proved with a test
 that failed before its fix, and the fix was then checked by a second reader who
 was given the finding and the code and not the first one's reasoning. All 26
-held, several narrower than claimed: 8 high, 16 medium and 2 low by this round's
-own judgement. 25 are fixed, and one (data-05) is narrowed and stated under Known
+held, several narrower than claimed: 8 high, 16 medium and 2 low as judged
+here. 25 are fixed, and one (data-05) is narrowed and stated under Known
 residuals. Reproducing surface-05 found one more defect, listed last. Reproduction
 steps are not published.
 
 #### Data paths
 
-| Id | Severity | At this round |
+| Id | Severity | At Beta 1.6d |
 |---|---|---|
 | data-01 | high | Fixed (Alembic 0201): an approval request is decided only by the connection bound to the person who decides it; SQL as the request role could record a colleague's signature and spend a hold lift on it. Two sessions, or the owner's credential, remain the ceiling docs/05 states. |
 | data-02 | high | Fixed (0202): reparenting a selector to a lower entity no longer lowers its labels, and a retired entity's selector passes only to a twin that holds them. |
@@ -1236,7 +1236,7 @@ steps are not published.
 
 #### Security core
 
-| Id | Severity | At this round |
+| Id | Severity | At Beta 1.6d |
 |---|---|---|
 | security-01 | high | Fixed: a case edit is judged under the case row's lock, so a concurrent raise of its label or extension of its retention is not undone by an earlier read. |
 | security-02 | high | Fixed: a scheduled purge reads the case retention date again under its locks for every kind it destroys, and a preserving disposal holds the case row. |
@@ -1250,7 +1250,7 @@ steps are not published.
 
 #### The console, the installers and the deployment
 
-| Id | Severity | At this round |
+| Id | Severity | At Beta 1.6d |
 |---|---|---|
 | surface-01 | high | Fixed: on Windows the secrets helper makes every file and backup this account's alone before a byte is written, run by hand or by the installer, which now also locks `egress-proxy.env`. |
 | surface-02 | medium | Fixed: a console tab showing one analyst sends nothing, saves and exports included, once another tab signs the browser in as someone else. The API also refuses a request that names one analyst and carries another's session (decision 242). |

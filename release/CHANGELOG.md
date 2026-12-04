@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased: independent review round, 2026-12-03
+## Beta 1.6d: 2026-12-04
 
 Fixes for the 26 findings of an independent review of Beta 1.6c (2026-12-03), and for
-one more defect found while reproducing them. Each finding was traced, proved with a
-test that failed before its fix, and the fix checked by a second reader; docs/17 lists
-every finding and what became of it. Three migrations take the Alembic head from 0200
+one more defect found while reproducing them, on version 0.9.6. Each finding was traced,
+proved with a test that failed before its fix, and the fix checked by a second reader;
+docs/17 lists every finding and what became of it: 25 are fixed, and one is narrowed
+and stated. Three migrations take the Alembic head from 0200
 to 0203. There is no new dependency. It has not been audited, and it is still not
 lawful to operate against real material until docs/16 L1 to L5 are settled outside this
 codebase.

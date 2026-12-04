@@ -783,8 +783,10 @@ noctornal/
 
 **Beta. Unaudited. Not certified for evidential use. Not lawful to operate against real material until the five blocking items above are settled.** It is fit for other people to try on synthetic or published, non-personal data.
 
-This is Beta 1.6c, release 0.9.6, tag `v0.9.6c-beta`: Beta 1.6a with seven fixes from a
-review of 2026-11-16 (listed in release/CHANGELOG.md), and no migration. Beta 1.6a was Beta 1.6 with one optional
+This is Beta 1.6d, release 0.9.6, tag `v0.9.6d-beta`: Beta 1.6c with the fixes for the 26
+findings of an independent review of 2026-12-03 (listed in release/CHANGELOG.md and
+docs/17), and three migrations, 0201 to 0203. Beta 1.6c was Beta 1.6a with seven fixes
+from a review of 2026-11-16, and no migration. Beta 1.6a was Beta 1.6 with one optional
 integration and one fix, and no migration. A host switch, `NOCTORNAL_MAASSPEC`, off
 by default, lets the ingest parser recognise the JSON spectrum that MaaSSpec emits,
 check it strictly and file it in the ingest queue as an IOC feed record; nothing in
@@ -845,7 +847,7 @@ reads, selectors, search and the audit log hold at 100,000 entities and
 about 5,000 entities a case, and the ego network and the path search stop at
 5,000. That load was measured from a Windows host with Postgres in WSL2.
 
-Beyond what the tour shows, Beta 1.6c has entity merge under the two-person
+Beyond what the tour shows, Beta 1.6d has entity merge under the two-person
 policy; PGP verification and vendor keys; collection from feeds, forums and
 Telegram under a two-person authority (the operator's end-to-end Telegram
 check is `docs/17` F31); ingest; similarity search; Jira, the delivery
