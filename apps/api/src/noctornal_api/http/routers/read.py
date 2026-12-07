@@ -335,7 +335,7 @@ def node_evidence(
     if not _visible_node(conn, case_id, node_id, clearance, compartments):
         raise Problem(404, "Not found", "node does not exist in this case")
     return _element_evidence(conn, "node_id", node_id, case_id,
-                             clearance, compartments)[offset:offset + limit]
+                             clearance, compartments, limit=limit, offset=offset)
 
 
 @router.get("/nodes/{node_id}/selectors", response_model=list[dict])
@@ -450,7 +450,7 @@ def edge_evidence(
     if not _visible_edge(conn, case_id, edge_id, clearance, compartments):
         raise Problem(404, "Not found", "edge does not exist in this case")
     return _element_evidence(conn, "edge_id", edge_id, case_id,
-                             clearance, compartments)[offset:offset + limit]
+                             clearance, compartments, limit=limit, offset=offset)
 
 
 # --- evidence listing ---------------------------------------------------
@@ -627,7 +627,8 @@ def _assertions(conn, column: str, element_id: UUID,
 
 
 def _element_evidence(conn, column: str, element_id: UUID, case_id: UUID,
-                      clearance: str, compartments: list[str],
+                      clearance: str, compartments: list[str], *,
+                      limit: int | None = None, offset: int = 0,
                       ) -> list[ElementEvidenceOut]:
     """Every exhibit the reader may see behind one element, grouped, with
     the route(s) by which each is attached.
@@ -636,7 +637,12 @@ def _element_evidence(conn, column: str, element_id: UUID, case_id: UUID,
     projection's `has_evidence` uses, and filtered by the same ceiling, so
     this list is non-empty with a counting exhibit exactly when the canvas
     draws the element as evidenced. test_evidenced_pg.py holds the two to
-    that across every case the rule distinguishes."""
+    that across every case the rule distinguishes.
+
+    `limit` and `offset` page the DISTINCT visible exhibits, in SQL, and the backing rows are read
+    for those exhibits alone, so a page costs its own exhibits and each one still carries its whole
+    provenance. The page is cut after the same label gate the rows pass, so an exhibit the reader may
+    not see takes no slot. `limit=None` is every exhibit."""
     rows = conn.execute(
         f"""SELECT e.id, e.title, e.media_type, e.byte_size, e.sha256,
                    e.classification, e.acquisition_method, e.acquired_at,
@@ -652,8 +658,15 @@ def _element_evidence(conn, column: str, element_id: UUID, case_id: UUID,
               {NEWEST_LOCK_SQL.format(ev='e')}
              WHERE e.case_id = %s
                AND e.classification <= %s::core.tlp AND e.compartments <@ %s
+               AND e.id IN (SELECT x.id FROM core.evidence x
+                             WHERE x.id IN (SELECT pb.evidence_id
+                                              FROM ({evidence_backing_sql(column, '%s')}) pb)
+                               AND x.case_id = %s
+                               AND x.classification <= %s::core.tlp AND x.compartments <@ %s
+                             ORDER BY x.acquired_at DESC, x.id LIMIT %s OFFSET %s)
              ORDER BY e.acquired_at DESC, e.id, b.at""",
-        (element_id, element_id, case_id, clearance, compartments),
+        (element_id, element_id, case_id, clearance, compartments,
+         element_id, element_id, case_id, clearance, compartments, limit, offset),
     ).fetchall()
     now = datetime.now(timezone.utc)
     short_before, _ = case_lock_bounds(conn, case_id, now) if rows else (None, None)
