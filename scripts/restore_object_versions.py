@@ -38,7 +38,8 @@ in memory for the length of the hashes. It is put only into the bucket its row n
 restore account that may not list versions, and says what it risks.
 
 Exit 0 when the run did what it was asked; 1 when something is left (a mirror file missing, a digest that
-differs, a store that refused), so read the report and run again; 2 when it refused to run: a missing or
+differs, a store that refused) or the run's own RESTORE_RUN audit row could not be written, so read the
+report and run again; 2 when it refused to run: a missing or
 placeholder authority, no named account, a store that is not configured, another restore running, or under
 NOCTORNAL_ENV=production an environment every job refuses (`config.refuse_unsafe_job_environment`, dry run
 included). `--report FILE` writes the per-object outcomes as JSON, mode 0600, counts and words and no
@@ -201,7 +202,9 @@ def main(argv: list[str] | None = None, *, conn=None, evidence=_FROM_ENVIRONMENT
             print("dry run: nothing was changed. Run with --apply, --actor and --authority to "
                   "restore what verified.")
         return 1 if report.left else 0
-    return 1 if report.left else 0
+    # A run whose own audit row is missing is not on the record, so it does not exit 0, whatever
+    # became of each object. The report keeps those outcomes.
+    return 1 if report.left or report.audit_failed else 0
 
 
 if __name__ == "__main__":

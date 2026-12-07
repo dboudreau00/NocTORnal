@@ -264,6 +264,9 @@ class Report:
     warnings: list[str] = field(default_factory=list)
     #: Why the run stopped before it was done, if it did.
     stopped: str | None = None
+    #: The run's own RESTORE_RUN audit row could not be written, so the run is not on the record. Apart
+    #: from `outcomes`, which keep what happened to each object; the exit status reads both.
+    audit_failed: bool = False
 
     def add(self, outcome: Outcome) -> Outcome:
         self.outcomes.append(outcome)
@@ -287,7 +290,8 @@ class Report:
 
     def as_dict(self) -> dict:
         return {"run_id": self.run_id, "apply": self.apply, "counts": self.counts(),
-                "stopped": self.stopped, "warnings": self.warnings,
+                "stopped": self.stopped, "audit_failed": self.audit_failed,
+                "warnings": self.warnings,
                 "outcomes": [o.as_dict() for o in self.outcomes]}
 
 
@@ -1005,6 +1009,7 @@ class Restore:
             with self._c.transaction():
                 self._audit(EVENT_RUN, "restore_run", UUID(self.report.run_id), None, detail)
         except Exception as exc:  # noqa: BLE001
+            self.report.audit_failed = True
             self.report.warnings.append(
                 f"the run's summary could not be written to the audit log ({type(exc).__name__}).")
 
