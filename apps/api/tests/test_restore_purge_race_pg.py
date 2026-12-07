@@ -53,6 +53,20 @@ def world(conn, tmp_path):
     case_id = g.case(conn, boss)
     w = World(conn, boss, case_id, tmp_path / "mirror")
     yield w
+    # These tests commit across two connections, so their RESTORED custody row outlives them, and an
+    # alembic downgrade test later in the suite refuses to undo 0198 while any exhibit has one. The
+    # ledger refuses a delete, so the cleanup passes its triggers for its own statements.
+    c = s.owner_conn()
+    try:
+        with c.transaction():
+            c.execute("ALTER TABLE core.evidence_custody DISABLE TRIGGER USER")
+            c.execute("""DELETE FROM core.evidence_custody
+                          WHERE action = 'RESTORED'
+                            AND evidence_id IN (SELECT id FROM core.evidence WHERE case_id = %s)""",
+                      (case_id,))
+            c.execute("ALTER TABLE core.evidence_custody ENABLE TRIGGER USER")
+    finally:
+        c.close()
 
 
 def _exhibit_due_with_something_to_destroy(world):
