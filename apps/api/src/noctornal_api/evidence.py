@@ -35,6 +35,7 @@ import hashlib
 import hmac
 import logging
 import os
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID, uuid4
@@ -131,6 +132,40 @@ def lock_short_before(case_retention: date | None,
     if start <= now + LOCK_HORIZON:
         return start
     return now + LOCK_HORIZON - DEFAULT_RETENTION
+
+
+#: The advisory lock each exhibit's stored object has. A destruction (`retention._purge_evidence`) takes it
+#: before it asks the store to delete anything and a restore (`restore.py`) takes it before it puts anything,
+#: and each rereads the row's `purged_at` under it. Without it the two interleave around one key: the purge
+#: empties the key and marks the row, the restore then puts a copy under a COMPLIANCE lock, and the database
+#: says destroyed beside a store that holds bytes nobody can delete until the lock ends. Taken before any row
+#: lock on the exhibit, by both, so neither waits on a row the other holds while holding this.
+OBJECT_LOCK_PREFIX = "noctornal.exhibit_object:"
+
+
+def lock_exhibit_objects(conn: psycopg.Connection, evidence_ids) -> None:
+    """Take the object lock of each exhibit until the transaction ends, in id order so two callers never
+    take them in opposite orders. A lock the session already holds is taken again without waiting."""
+    for evidence_id in sorted({str(i) for i in evidence_ids}):
+        conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                     (OBJECT_LOCK_PREFIX + evidence_id,))
+
+
+@contextmanager
+def exhibit_object_lock(conn: psycopg.Connection, evidence_id: UUID):
+    """The object lock of one exhibit for the length of the block, for a caller whose store calls cannot sit
+    inside a transaction. Waits for whoever holds it."""
+    key = OBJECT_LOCK_PREFIX + str(evidence_id)
+    conn.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))
+    try:
+        yield
+    finally:
+        try:
+            conn.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+        except Exception as exc:  # noqa: BLE001 - the connection's end releases it
+            logging.getLogger("noctornal.evidence").warning(
+                "could not release the object lock of exhibit %s: %s", evidence_id, type(exc).__name__)
+
 
 # Classifications that must never cross the boundary via export (invariant
 # 8). Derived from egress.NEVER_EGRESS rather than restated: a second copy

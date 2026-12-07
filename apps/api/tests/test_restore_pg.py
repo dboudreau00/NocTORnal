@@ -576,23 +576,26 @@ def test_an_object_that_does_not_read_back_as_the_exhibit_is_named_and_nothing_r
     assert len(world.versions()) == 1 and put_ids == [again.detail["new_version_id"]]
 
 
-def test_an_exhibit_purged_while_the_restore_ran_is_named_with_its_orphan_and_nothing_records_it(world):
+def test_an_exhibit_purged_after_the_restore_read_it_is_never_written_to_the_store(world):
+    """The purge took the row between the restore's first read of it and its write. Nothing may be put:
+    a copy under a COMPLIANCE lock cannot be removed, so a database that says destroyed beside a store that
+    holds the bytes is the outcome to prevent, not to report."""
     ex = world.lodge()
-    real, purged = world.fresh.get_retention, []
+    real, purged = world.fresh.get, []
 
-    def purge_then_answer(bucket, key, version_id):
+    def purge_then_answer(bucket, key, *, version_id=None):
         if not purged:
             world.conn.execute("UPDATE core.evidence SET purged_at = now() WHERE id = %s", (ex.id,))
             purged.append(version_id)
-        return real(bucket, key, version_id)
-    world.fresh.get_retention = purge_then_answer
+        return real(bucket, key, version_id=version_id)
+    world.fresh.get = purge_then_answer
     report = world.restore()
     outcome = _only(report)
-    assert outcome.code == "PURGED" and outcome.detail["version_id"] == purged[0], outcome.as_dict()
-    assert outcome.detail["bucket"] == "evidence-b" and outcome.detail["key"]
-    assert any(str(ex.id) in w and purged[0] in w for w in report.warnings)
+    assert outcome.code == "PURGED", outcome.as_dict()
+    assert world.versions() == [], "an object was written for an exhibit the database records destroyed"
     assert world.restored_rows(ex.id) == []
     assert world.audit("EVIDENCE_RESTORED", ex.id) == []
+    assert report.left == 0
 
 
 # ---------------------------------------------------------------------------
@@ -674,8 +677,10 @@ def test_a_restore_without_a_named_active_account_and_an_authority_refuses_with_
     err = capsys.readouterr().err
     assert err.count("refused:") == 6
     assert "nobody@example.test" not in err and plain_email not in err
+    # This case's rows only: the race suite commits an exhibit of its own, and a custody row is for ever.
     assert world.versions() == [] and world.count(
-        "SELECT count(*) FROM core.evidence_custody WHERE action = 'RESTORED'") == 0
+        "SELECT count(*) FROM core.evidence_custody c JOIN core.evidence e ON e.id = c.evidence_id "
+        "WHERE c.action = 'RESTORED' AND e.case_id = %s", world.case_id) == 0
     assert run("--actor", email, "--authority", "TICKET-1234") == 0
     assert len(world.versions()) == 1
 

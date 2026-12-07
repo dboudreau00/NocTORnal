@@ -1987,7 +1987,9 @@ What each object ends as:
   thing to look at before running again. The report names the bucket, the key and the version id. Run again: the tool adopts
   the version it finds and records it. Nothing is deleted to put it right, because a COMPLIANCE lock and a
   legal hold cannot be removed by anyone.
-* `PURGED`: the exhibit was purged on purpose and is never restored. If the mirror still holds its bytes
+* `PURGED`: the exhibit was purged on purpose and is never restored, also when the purge finished while the
+  run was reading it (the run takes the exhibit's object lock before it writes, as a purge does before it
+  deletes, and puts nothing for a purged one). If the mirror still holds its bytes
   the run says so, and they are removed under the purge's authority. `UNPINNED`: recorded with no version,
   so reads take the latest and there is nothing to restore.
 
