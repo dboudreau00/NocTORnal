@@ -348,15 +348,64 @@ def test_a_purged_exhibit_is_never_restored_and_is_reported(world):
     assert world.versions() == [] and world.restored_rows(ex.id) == []
 
 
-def test_an_unpinned_exhibit_is_listed_not_restored(tmp_path):
+@pytest.fixture
+def legacy(tmp_path):
+    """An exhibit lodged with no version id (a store that gave none), a mirror holding its bytes, and a
+    store that never held it."""
     (tmp_path / "mirror").mkdir()
     with rolled_back() as conn:
         boss = s.user(conn, "AMBER", prefix=PREFIX)
-        w = World(conn, boss, s.case(conn, boss), tmp_path / "mirror", lost=FakeS3(no_version_id=True))
-        ex = w.lodge()
-        assert ex.version is None
-        outcome = _only(w.restore())
-        assert outcome.code == "UNPINNED" and w.versions() == []
+        yield World(conn, boss, s.case(conn, boss), tmp_path / "mirror", lost=FakeS3(no_version_id=True))
+
+
+def test_a_legacy_exhibit_missing_from_an_empty_store_is_restored_from_the_mirror(legacy):
+    """An exhibit with no recorded version reads the latest object under its key. A newly provisioned empty
+    bucket has none, so calling it "nothing to restore" ended a recovery with the evidence unreadable."""
+    ex = legacy.lodge()
+    assert ex.version is None
+    assert legacy.svc.verify_integrity(ex.id, legacy.boss) is False
+    report = legacy.restore()
+    outcome = _only(report)
+    assert outcome.code == "RESTORED", outcome.as_dict()
+    [(detail, *_)] = legacy.restored_rows(ex.id)
+    assert detail["old_version_id"] is None
+    assert [v.version_id for v in legacy.versions()] == [outcome.detail["new_version_id"]]
+    assert legacy.svc.verify_integrity(ex.id, legacy.boss) is True
+    assert report.left == 0
+
+
+def test_a_dry_run_says_a_legacy_exhibit_missing_from_the_store_would_be_restored(legacy):
+    legacy.lodge()
+    outcome = _only(legacy.restore(apply=False))
+    assert outcome.code == "WOULD_RESTORE" and legacy.versions() == []
+
+
+def test_a_legacy_exhibit_missing_from_the_store_and_the_mirror_is_left_for_the_operator(legacy):
+    ex = legacy.lodge(mirror=False)
+    report = legacy.restore()
+    outcome = _only(report)
+    assert (outcome.code, outcome.reason) == ("REFUSED", "mirror_missing")
+    assert report.left == 1, "the exit status is 1 while this stands"
+    assert legacy.restored_rows(ex.id) == [] and legacy.versions() == []
+
+
+def test_a_legacy_exhibit_whose_latest_object_verifies_is_left_alone(legacy):
+    soon_ = soon(600)
+    ex = legacy.lodge(retain_until=soon_)
+    legacy.fresh.put("evidence-b", ex.key, ex.data, retain_until=soon_)
+    outcome = _only(legacy.restore())
+    assert outcome.code == "UNPINNED"
+    assert len(legacy.versions()) == 1 and legacy.restored_rows(ex.id) == []
+
+
+def test_a_legacy_exhibit_whose_latest_object_does_not_verify_is_an_alarm_not_unpinned(legacy):
+    ex = legacy.lodge()
+    legacy.fresh.put("evidence-b", ex.key, b"not the exhibit", retain_until=soon())
+    report = legacy.restore()
+    outcome = _only(report)
+    assert (outcome.code, outcome.reason) == ("REFUSED", "current_version_fails")
+    assert len(legacy.versions()) == 1 and legacy.restored_rows(ex.id) == []
+    assert report.left == 1
 
 
 def test_the_case_filter_and_the_limit_choose_what_a_run_takes_up(world):
