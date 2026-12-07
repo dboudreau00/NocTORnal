@@ -419,13 +419,11 @@ class Restore:
                                               "cases": self.cases}).fetchall()
         live = []
         for row in rows:
-            eid, purged_at, lodged = row[0], row[10], row[9]
-            if purged_at is not None:
-                self._purged(eid, row[2])
-            elif lodged is None:
-                self.report.add(Outcome("exhibit", str(eid), UNPINNED, detail={
-                    "note": "recorded with no version: reads take the latest, nothing to restore"}))
+            if row[10] is not None:
+                self._purged(row[0], row[2])
             else:
+                # An exhibit recorded with no version reads the latest object under its key, which a store
+                # that never held it does not have: it is probed and restored like any other.
                 live.append(row)
         self._take("exhibit", live, self._exhibit)
 
@@ -496,7 +494,12 @@ class Restore:
         found = self._read_version(store, bucket, key, current)
         if found is not None:
             if self._differs(found, sha, blake, size) is None:
-                self.report.add(Outcome("exhibit", str(eid), ALREADY_PRESENT))
+                if lodged_version is None:
+                    self.report.add(Outcome("exhibit", str(eid), UNPINNED, detail={
+                        "note": "recorded with no version: the latest object under its key verifies, "
+                                "and reads take it"}))
+                else:
+                    self.report.add(Outcome("exhibit", str(eid), ALREADY_PRESENT))
                 return
             self._refuse("exhibit", eid, case_id, CURRENT_FAILS,
                          note="the version reads are asking for is in the store and its bytes do not "

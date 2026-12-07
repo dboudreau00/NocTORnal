@@ -1991,7 +1991,9 @@ What each object ends as:
   run was reading it (the run takes the exhibit's object lock before it writes, as a purge does before it
   deletes, and puts nothing for a purged one). If the mirror still holds its bytes
   the run says so, and they are removed under the purge's authority. `UNPINNED`: recorded with no version,
-  so reads take the latest and there is nothing to restore.
+  and the latest object under its key verifies, so reads take it and there is nothing to restore. An
+  exhibit recorded with no version whose key holds nothing is restored from the mirror like any other,
+  and one whose latest object does not verify is `REFUSED` as `current_version_fails`.
 
 An exhibit is locked for at least as long as its custody rows say it was, and otherwise for what a
 lodging would be given now (a recorded lock that had already ended is replaced by a fresh default period,
