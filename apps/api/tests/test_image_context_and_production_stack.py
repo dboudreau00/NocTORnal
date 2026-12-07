@@ -968,6 +968,71 @@ def test_the_modes_the_containers_need_hold_under_either_umask(tmp_path, operato
     assert len(dumps) == 1 and _mode(dumps[0]) == 0o600
 
 
+def _run_backup_block(tmp_path: Path, *, dump_fails: bool = False, age_fails: bool = False,
+                      mirror_fails: bool = False):
+    """Run the README's backup block under bash with `docker` and `age` stubbed. The stub's `exec` is the
+    `pg_dump` call and its `run` is the object mirror, so a failed dump can be paired with a mirror that
+    would succeed. Returns the exit status, the backup directory and whether the mirror ran."""
+    bash = _bash_for_syntax()
+    if bash is None:
+        pytest.skip("no bash")
+    backup = tmp_path / "backup"
+    marker = tmp_path / "mirror-ran"
+    block = _readme_block("set -o pipefail").replace("/srv/noctornal-backup", backup.as_posix())
+    script = "\n".join([
+        'cd "$1"',
+        'sudo() { "$@"; }',
+        # NTFS refuses the chmod `install -m 0700` makes; the modes are held by the POSIX tests above.
+        *(['install() { mkdir -p "${@: -1}"; }'] if os.name == "nt" else []),
+        'docker() {',
+        '  for arg in "$@"; do',
+        f'    if [ "$arg" = exec ]; then echo stub-dump; return {3 if dump_fails else 0}; fi',
+        f'    if [ "$arg" = run ]; then echo ran >> "{marker.as_posix()}"; return {5 if mirror_fails else 0}; fi',
+        '  done',
+        '}',
+        f'age() {{ cat; return {4 if age_fails else 0}; }}',
+        "BACKUP_RECIPIENT=age1stub",
+        block,
+        'echo "status=$?"',
+    ]) + "\n"
+    path = tmp_path / "backup.sh"
+    path.write_text(script, encoding="utf-8", newline="\n")
+    done = subprocess.run([bash, path.as_posix(), tmp_path.as_posix()], capture_output=True, text=True,
+                          timeout=60)
+    status = int(re.search(r"status=(\d+)", done.stdout).group(1))
+    return status, backup, marker.exists()
+
+
+def test_a_failed_dump_fails_the_backup_whatever_the_object_mirror_does(tmp_path):
+    """The block used to set `pipefail` and carry on: a failed `pg_dump` left a short file under its final
+    name, the mirror then succeeded and the subshell exited 0, so the operator was told the backup worked.
+    Nothing is published and nothing else runs once the dump has failed."""
+    status, backup, mirrored = _run_backup_block(tmp_path, dump_fails=True)
+    assert status != 0
+    assert list(backup.glob("noctornal-*")) == [], "a dump, or what is left of one, stayed behind"
+    assert not mirrored, "the object mirror ran after the dump failed"
+
+
+def test_a_failed_age_fails_the_backup_and_publishes_no_dump(tmp_path):
+    status, backup, mirrored = _run_backup_block(tmp_path, age_fails=True)
+    assert status != 0
+    assert list(backup.glob("noctornal-*")) == []
+    assert not mirrored
+
+
+def test_a_failed_mirror_fails_the_backup(tmp_path):
+    status, _backup, mirrored = _run_backup_block(tmp_path, mirror_fails=True)
+    assert mirrored and status != 0
+
+
+def test_a_good_backup_publishes_one_complete_dump_under_its_final_name(tmp_path):
+    status, backup, mirrored = _run_backup_block(tmp_path)
+    assert status == 0 and mirrored
+    names = sorted(p.name for p in backup.glob("noctornal-*"))
+    assert len(names) == 1 and names[0].endswith(".dump.age"), names
+    assert (backup / names[0]).read_text(encoding="utf-8").strip() == "stub-dump"
+
+
 @_POSIX_ONLY
 def test_the_mode_check_names_what_a_container_could_not_read(tmp_path):
     bash = shutil.which("bash")
