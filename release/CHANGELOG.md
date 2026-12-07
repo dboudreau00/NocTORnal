@@ -1,5 +1,49 @@
 # Changelog
 
+## Beta 1.6e: 2026-12-06
+
+Fixes for the eight findings of a review of Beta 1.6d (four High, four Medium), on
+version 0.9.6. Each was proved with a test that failed before its fix. There is no
+migration, so the Alembic head stays 0203, and no new dependency. It has not been
+audited, and it is still not lawful to operate against real material until docs/16 L1
+to L5 are settled outside this codebase.
+
+### Backup and restore
+
+- **The production backup stops on a failed dump.** The example in
+  `infra/production/README.md` ran with `pipefail` alone and carried on, so a mirror that
+  succeeded after a failed `pg_dump` made the whole command report success and left a
+  partial dump under its final name. It now stops on the first failure, writes the dump
+  to a `.partial` file and renames it only after `pg_dump` and `age` both succeed.
+  **Upgrading:** replace any copy of the old command in your own backup job.
+- **A purge and a restore of one exhibit take turns.** Restore wrote the locked object
+  before it locked the exhibit and read `purged_at`, so a purge could finish in between
+  and leave a copy nobody can delete until its lock ends. Both now take one per-exhibit
+  lock before they touch the store; a restore that finds the exhibit purged writes
+  nothing.
+- **An exhibit recorded with no storage version is checked, not assumed.** Restore now
+  reads the latest object and verifies it; a missing one is restored from the verified
+  mirror, and one the mirror lacks is refused and makes the run exit nonzero.
+- **An exhibit already in place is checked for its retention lock.** Matching bytes
+  were reported `ALREADY_PRESENT` even with no COMPLIANCE lock or a shorter one than the
+  custody record owes. Restore now reads the exact version's lock and refuses
+  `lock_missing` or `lock_short`, in a dry run as well.
+- **A restore whose audit summary cannot be written exits nonzero.** The report keeps
+  every object's outcome and says `audit_failed`.
+
+### Reading a case
+
+- **Retracting a claim counts the element's live claims on the server.** The inspector
+  read one page of 1,000 assertions and could predict wrongly that the element would
+  leave the graph. Assertion rows carry `live_total` and `live_corrections`; the
+  inspector offers older assertions page by page, and the hypothesis scorer reads every
+  page.
+- **Paged lists are stable.** Selectors, an element's assertions and a set's members
+  end their ordering in the row id, so ties across a page boundary are neither skipped
+  nor repeated.
+- **A page of an element's exhibits fetches only that page.** The page is cut in SQL
+  before any backing row is read or built.
+
 ## Beta 1.6d: 2026-12-04
 
 Fixes for the 26 findings of an independent review of Beta 1.6c (2026-12-03), and for
