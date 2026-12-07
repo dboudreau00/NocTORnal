@@ -107,6 +107,8 @@ CUSTODY_UNDECLARED = "custody_undeclared"
 CURRENT_FAILS = "current_version_fails"
 BUCKET_DIFFERS = "bucket_differs"
 HOLD_MISSING = "hold_missing"
+LOCK_MISSING = "lock_missing"
+LOCK_SHORT = "lock_short"
 KEY_UNAVAILABLE = "data_key_unavailable"
 
 RUN_LOCK = "noctornal.restore_object_versions"
@@ -494,6 +496,10 @@ class Restore:
         found = self._read_version(store, bucket, key, current)
         if found is not None:
             if self._differs(found, sha, blake, size) is None:
+                # Matching bytes are not yet a recovery: the lock the custody record promises has to be on
+                # that exact version, or the exhibit is deletable before its deadline.
+                if self._lock_refused(eid, case_id, store, bucket, key, current):
+                    return
                 if lodged_version is None:
                     self.report.add(Outcome("exhibit", str(eid), UNPINNED, detail={
                         "note": "recorded with no version: the latest object under its key verifies, "
@@ -894,6 +900,45 @@ class Restore:
             return None
         return until.astimezone(timezone.utc)
 
+    def _recorded_locks(self, evidence_id: UUID) -> list[datetime]:
+        """Every lock end the exhibit's custody rows record: its acquisition, each extension, each restore."""
+        return [t for t in (
+            _parse_time(r[0]) for r in self._c.execute(
+                """SELECT detail ->> 'lock_ends_at' FROM core.evidence_custody
+                    WHERE evidence_id = %s AND action IN ('ACQUIRED', 'LOCK_EXTENDED', 'RESTORED')
+                      AND detail ? 'lock_ends_at'""", (evidence_id,)).fetchall()) if t is not None]
+
+    def _lock_refused(self, evidence_id: UUID, case_id: UUID, store, bucket: str, key: str,
+                      version: str | None) -> bool:
+        """Whether the exact version the exhibit is read from lacks the lock its custody rows still owe, said
+        as a refusal. The longest recorded lock that has not ended is owed, in whole seconds as the store
+        holds it; a version with no COMPLIANCE lock, or one that ends sooner, can be deleted before the
+        deadline the record promises. A lock that had already ended is owed nothing. The restore does not
+        lengthen a lock on an object it did not put: it says so, and the operator does."""
+        now = self.now()
+        owed = [t for t in self._recorded_locks(evidence_id) if t > now]
+        if not owed:
+            return False
+        recorded = max(owed)
+        held = store.get_retention(bucket, key, version)
+        until = _aware(held.until) if held is not None and held.until is not None else None
+        if held is None or held.mode != COMPLIANCE or until is None:
+            reason = LOCK_MISSING
+        elif until < recorded.replace(microsecond=0):
+            reason = LOCK_SHORT
+        else:
+            return False
+        self._refuse("exhibit", evidence_id, case_id, reason,
+                     recorded_until=recorded.isoformat(),
+                     store_mode=held.mode if held is not None else None,
+                     store_until=until.isoformat() if until is not None else None,
+                     note="the version reads ask for is in the store and its bytes verify, and it does "
+                          "not carry the COMPLIANCE lock the custody record says it has. Lengthen the "
+                          "lock at the store (the Evidence pane's Lengthen, or the store's own retention "
+                          "setting) and run again: the restore does not change a lock on an object it "
+                          "did not put")
+        return True
+
     def _lock_target(self, evidence_id: UUID, case_id: UUID) -> tuple[datetime, str]:
         """The instant the new object's lock ends: the later of the longest lock the exhibit's custody
         records (acquisition, extensions, an earlier restore) and what a lodging would be given now, in whole
@@ -902,11 +947,7 @@ class Restore:
         from noctornal_api.evidence import EvidenceService
 
         now = self.now()
-        recorded = [t for t in (
-            _parse_time(r[0]) for r in self._c.execute(
-                """SELECT detail ->> 'lock_ends_at' FROM core.evidence_custody
-                    WHERE evidence_id = %s AND action IN ('ACQUIRED', 'LOCK_EXTENDED', 'RESTORED')
-                      AND detail ? 'lock_ends_at'""", (evidence_id,)).fetchall()) if t is not None]
+        recorded = self._recorded_locks(evidence_id)
         if self.lock_until is not None:
             instant, reason = self.lock_until(case_id, recorded, now)
             return _whole_seconds(_aware(instant)), reason
