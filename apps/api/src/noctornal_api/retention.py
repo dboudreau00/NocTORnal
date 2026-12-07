@@ -49,7 +49,7 @@ from uuid import UUID
 import psycopg
 from psycopg.types.json import Json
 
-from noctornal_api.evidence import is_retention_refusal
+from noctornal_api.evidence import is_retention_refusal, lock_exhibit_objects
 from noctornal_api.wording import agree, count_of
 
 log = logging.getLogger("noctornal.retention")
@@ -1473,8 +1473,10 @@ class RetentionService:
     def _exhibit_labels_locked(self, ids: list[UUID]) -> list[tuple[str, list[str]]]:
         """(classification, compartments) of each exhibit, read with its case row held FOR SHARE and its own
         row FOR UPDATE, in the order `_claim_for_destruction` takes them, so the labels cannot move before
-        the caller's transaction ends."""
+        the caller's transaction ends. The exhibits' object locks come first, before any row lock (see
+        `_claim_for_destruction`)."""
         wanted = sorted(set(ids))
+        lock_exhibit_objects(self._c, wanted)
         self._c.execute(
             """SELECT c.id FROM core."case" c
                 WHERE c.id IN (SELECT e.case_id FROM core.evidence e WHERE e.id = ANY(%s))
@@ -1935,6 +1937,12 @@ class RetentionService:
         wanted = sorted(set(ids))
         batches = [wanted] if refuse_held else [[i] for i in wanted]
         for batch in batches:
+            # The object lock before any row lock: a restore holds it while it writes the store and then takes
+            # the row, so a destruction that held the row and waited for the lock would wait on the restore
+            # while the restore waited on it. Once the lock is ours no restore is between its read of the row
+            # and its put, and one that starts waits until this transaction ends and then finds the exhibit
+            # purged, or still held by the store's lock.
+            lock_exhibit_objects(self._c, batch)
             self._c.execute(
                 """SELECT c.id FROM core."case" c
                     WHERE c.id IN (SELECT e.case_id FROM core.evidence e

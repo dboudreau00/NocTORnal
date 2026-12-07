@@ -32,7 +32,10 @@ What it never does, because a lock cannot be taken back:
 - restore a preserved sample into a bucket other than the one its row names: moving a sample between buckets
   is a separate decision, so it is refused and said;
 - restore an exhibit that was purged. The mirror may still hold bytes the product destroyed on purpose; they
-  are counted and named, never written back;
+  are counted and named, never written back. A purge that finishes while a run is between reading the row and
+  writing the store is held off by the exhibit's object lock, which the run takes before its first write and
+  keeps to the end of the record, and which a purge takes before its first delete: the run rereads the row
+  under it and puts nothing for a purged one;
 - delete, lift or place a hold on an object it did not put, or shorten a lock. There is no method for any of
   them here, and the restore account's policy (infra/production/README.md) grants none.
 
@@ -58,6 +61,7 @@ import blake3 as _blake3
 import psycopg
 from psycopg.types.json import Json
 
+from noctornal_api.evidence import exhibit_object_lock
 from noctornal_api.objectstore.custody import restricted_refusal
 from noctornal_api.objectstore.errors import (
     ObjectMissing,
@@ -546,6 +550,29 @@ class Restore:
                 "lock_ends_at": target.isoformat(), "lock_reason": lock_reason}))
             return
 
+        # 5. From here the store is written, so the exhibit's object lock is taken first and held to the end
+        #    of the record. A purge takes the same lock before it deletes anything, so the two cannot
+        #    interleave around the key.
+        with exhibit_object_lock(self._c, eid):
+            self._write_exhibit(row, data, target, lock_reason)
+
+    def _write_exhibit(self, row, data: bytes, target: datetime, lock_reason: str) -> None:
+        """Steps 5 and 6 of `_exhibit`, run under the exhibit's object lock: the row is read again, and
+        nothing is put for an exhibit a purge finished with since the first read. A copy put under a
+        COMPLIANCE lock after that could not be removed, and the database would record the exhibit destroyed
+        beside a store that holds its bytes."""
+        (eid, case_id, key, lodged_bucket, sha, blake, size, media_type, _classification,
+         _lodged_version, _purged_at, current) = row
+        store, bucket = self.evidence.store, self.evidence.bucket
+        sha, blake = bytes(sha), bytes(blake) if blake is not None else None
+        gone = self._c.execute("SELECT purged_at FROM core.evidence WHERE id = %s", (eid,)).fetchone()
+        if gone is None or gone[0] is not None:
+            self.report.warnings.append(
+                f"exhibit {eid} was purged while the restore ran. Nothing was written to the store for it.")
+            self.report.add(Outcome("exhibit", str(eid), PURGED, detail={
+                "note": "purged after the run read it and before it wrote; nothing was put"}))
+            return
+
         # 5. Adopt a version of the key that already verifies, else put one; read it back by its own
         #    version id and recompute both digests before the database hears of it.
         new_version = self._adopt(store, bucket, key,
@@ -590,10 +617,6 @@ class Restore:
             detail["lodged_bucket"] = lodged_bucket
         try:
             with self._c.transaction():
-                gone = self._c.execute(
-                    "SELECT purged_at FROM core.evidence WHERE id = %s FOR SHARE", (eid,)).fetchone()
-                if gone is None or gone[0] is not None:
-                    raise _PurgedMeanwhile
                 self._c.execute(
                     """INSERT INTO core.evidence_custody
                            (evidence_id, action, actor_id, detail, hash_verified)
@@ -608,12 +631,6 @@ class Restore:
                 self._audit(EVENT_EXHIBIT, "evidence", eid, case_id,
                             {"run_id": self.report.run_id, "adopted": adopted,
                              "authority": self.authority, **self.where})
-        except _PurgedMeanwhile:
-            self.report.warnings.append(
-                f"exhibit {eid} was purged while the restore ran; its restored object is locked in "
-                f"{bucket} as version {new_version} and nothing records it.")
-            self.report.add(Outcome("exhibit", str(eid), PURGED, detail=orphan))
-            return
         except Exception as exc:  # noqa: BLE001 - the object exists whatever the database said
             log.warning("restore of exhibit %s wrote its object and not its record: %s", eid,
                         type(exc).__name__)
@@ -946,10 +963,6 @@ class Restore:
         except Exception as exc:  # noqa: BLE001
             self.report.warnings.append(
                 f"the run's summary could not be written to the audit log ({type(exc).__name__}).")
-
-
-class _PurgedMeanwhile(Exception):
-    """The exhibit was purged between the first read of its row and the record."""
 
 
 class _ListingRefused(Exception):
