@@ -355,7 +355,7 @@ def node_selectors(
         """SELECT selector_type, raw_value, norm_value, observation_cnt,
                   first_seen, last_seen, id
              FROM core.selector WHERE node_id = %s AND case_id = %s
-            ORDER BY selector_type LIMIT %s OFFSET %s""",
+            ORDER BY selector_type, id LIMIT %s OFFSET %s""",
         (node_id, case_id, limit, offset),
     ).fetchall()
     return [{"selector_type": r[0], "raw_value": r[1], "norm_value": r[2],
@@ -592,7 +592,9 @@ def _assertions(conn, column: str, element_id: UUID,
                WHERE a.{column} = %s"""
     if not include_retracted:
         sql += " AND a.retracted_at IS NULL AND a.superseded_at IS NULL"
-    sql += " ORDER BY a.recorded_at DESC LIMIT %s OFFSET %s"
+    # The id ends the order: recording times tie (one request or one import writes many claims at
+    # one instant), and a page boundary inside a run of ties would otherwise skip or repeat a claim.
+    sql += " ORDER BY a.recorded_at DESC, a.id LIMIT %s OFFSET %s"
     # The source's own compartments, on both legs, are held to the reader's as the document's are.
     rows = conn.execute(sql, (
         may_see_exhibits, clearance, compartments,
