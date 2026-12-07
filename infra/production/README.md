@@ -1779,18 +1779,26 @@ So a backup is the most sensitive file on this host, and three rules hold:
   directory on an encrypted volume.
 
 ```sh
-(   # a subshell, so the umask and pipefail end with it and never reach the
+(   # a subshell, so the umask, -e and pipefail end with it and never reach the
     # shell you build, pull and edit files in afterwards
-  set -o pipefail    # bash: a failed pg_dump must fail the pipe, not leave a short file
+  set -e             # a failed dump stops here: the mirror below must not turn it into a zero exit
+  set -o pipefail    # bash: a failed pg_dump or age must fail the pipe, not leave a short file
   umask 077
   install -d -m 0700 /srv/noctornal-backup
 
   # The database: custom format, encrypted in the pipe, never plaintext on disk.
   # BACKUP_RECIPIENT is the age public key (age1...) of whoever will restore.
+  # It is written under a .partial name and renamed only once pg_dump and age
+  # have both succeeded, so a file under its final name is a whole dump; a
+  # failed run removes what it wrote.
+  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+  trap 'rm -f /srv/noctornal-backup/noctornal-$stamp.dump.age.partial' EXIT
   sudo docker compose -p noctornal-prod -f infra/production/compose.yml exec -T postgres \
     sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -Fc -h 127.0.0.1 -U noctornal noctornal' \
     | age -r "$BACKUP_RECIPIENT" \
-    > /srv/noctornal-backup/noctornal-$(date -u +%Y%m%dT%H%M%SZ).dump.age
+    > /srv/noctornal-backup/noctornal-$stamp.dump.age.partial
+  mv /srv/noctornal-backup/noctornal-$stamp.dump.age.partial \
+     /srv/noctornal-backup/noctornal-$stamp.dump.age
 
   # The object store. Evidence AND raw captures: an exhibit restored
   # without the capture it was derived from has lost half of what makes it
