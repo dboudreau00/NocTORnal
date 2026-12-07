@@ -156,12 +156,16 @@ def exhibit_object_lock(conn: psycopg.Connection, evidence_id: UUID):
     """The object lock of one exhibit for the length of the block, for a caller whose store calls cannot sit
     inside a transaction. Waits for whoever holds it."""
     key = OBJECT_LOCK_PREFIX + str(evidence_id)
-    conn.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))
+    acquired = False
     try:
+        # Inside the try: an interrupt that lands after the server grants the lock still reaches the unlock.
+        acquired = True
+        conn.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))
         yield
     finally:
         try:
-            conn.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+            if acquired:
+                conn.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
         except Exception as exc:  # noqa: BLE001 - the connection's end releases it
             logging.getLogger("noctornal.evidence").warning(
                 "could not release the object lock of exhibit %s: %s", evidence_id, type(exc).__name__)

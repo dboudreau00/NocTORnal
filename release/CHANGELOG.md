@@ -41,8 +41,8 @@ to L5 are settled outside this codebase.
 - **Paged lists are stable.** Selectors, an element's assertions and a set's members
   end their ordering in the row id, so ties across a page boundary are neither skipped
   nor repeated.
-- **A page of an element's exhibits fetches only that page.** The page is cut in SQL
-  before any backing row is read or built.
+- **A page of an element's exhibits fetches only that page.** The page of exhibits is
+  cut in SQL, and only that page's backing rows are fetched and built.
 
 ## Beta 1.6d: 2026-12-04
 
