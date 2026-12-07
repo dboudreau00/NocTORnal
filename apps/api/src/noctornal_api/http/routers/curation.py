@@ -602,7 +602,7 @@ def list_members(
               AND n.merged_into_id IS NULL
               AND n.classification <= %s::core.tlp
               AND n.compartments <@ %s
-            ORDER BY n.label LIMIT %s OFFSET %s""",
+            ORDER BY n.label, n.id LIMIT %s OFFSET %s""",
         (set_id, case_id, clearance, compartments, limit, offset),
     ).fetchall()
     # Merged-away members are listed apart: they are not hidden from the caller, so not `withheld`,
