@@ -129,18 +129,35 @@ def test_no_custody_chip_decides_on_truthiness():
 # Retract: count what the projection counts, promise nothing it does not do
 # ---------------------------------------------------------------------------
 
-def test_the_retract_prompt_counts_unretracted_rows_not_the_rendered_list():
-    """Counted as the projection counts live support: neither retracted nor superseded."""
+def test_the_retract_prompt_counts_live_claims_on_the_server_not_the_page_or_the_list():
+    """Counted as the projection counts live support (neither retracted nor superseded), by the
+    server over every page: the inspector lists one page, so a count taken from it misses an older
+    live claim on the next, and the prompt would say "the last live assertion" wrongly."""
     render = _function("renderAssertions")
     assert "retractAssertion(a.id, list.length)" not in render
-    assert re.search(
-        r"all\.filter\(\s*\(x\) => !x\.retracted_at && !x\.superseded_at"
-        r" && x\.id !== a\.id\)", render), (
-        "the prompt must count every row the projection counts as live")
+    assert "all.filter(" not in render.split("const others")[1].split("btn.addEventListener")[0]
+    assert "retractionOthers(a)" in render, (
+        "the prompt must take the server's count of every live claim")
     inspector = _function("renderInspector")
-    assert "/assertions?include_retracted=true'" in inspector, (
-        "the inspector must fetch the retracted rows so the count is right "
-        "whatever the checkbox shows")
+    assert "/assertions?include_retracted=true&limit=' + ASSERT_PAGE" in inspector, (
+        "the inspector must fetch the retracted rows so the list is whole whatever the checkbox "
+        "shows")
+    others = _function("retractionOthers")
+    assert "a.live_total" in others and "a.live_corrections" in others
+
+
+@needs_node
+def test_the_other_live_claims_are_the_servers_count_less_the_one_retracted(tmp_path):
+    got = _run([_function("retractionOthers")], """
+console.log(JSON.stringify([
+  retractionOthers({live_total: 1, live_corrections: 0, is_correction: false}),
+  retractionOthers({live_total: 1002, live_corrections: 0, is_correction: false}),
+  retractionOthers({live_total: 3, live_corrections: 3, is_correction: true}),
+  retractionOthers({live_total: 3, live_corrections: 2, is_correction: false}),
+]));
+""", tmp_path)
+    assert got == [{"count": 0, "edits": 0}, {"count": 1001, "edits": 0},
+                   {"count": 2, "edits": 2}, {"count": 2, "edits": 2}]
 
 
 def test_no_string_promises_the_scrubber_brings_a_retracted_element_back():
@@ -155,13 +172,14 @@ def test_no_string_promises_the_scrubber_brings_a_retracted_element_back():
 def test_the_retract_prompt_says_what_will_happen_in_each_case(tmp_path):
     got = _run([_function("retractionWords")], """
 console.log(JSON.stringify([
-  retractionWords([], 'node', 3),
-  retractionWords([], 'edge', 0),
-  retractionWords([{is_correction: true}], 'node', 0),
-  retractionWords([{is_correction: false}, {is_correction: true}], 'edge', 0),
+  retractionWords({count: 0, edits: 0}, 'node', 3),
+  retractionWords({count: 0, edits: 0}, 'edge', 0),
+  retractionWords({count: 1, edits: 1}, 'node', 0),
+  retractionWords({count: 2, edits: 1}, 'edge', 0),
+  retractionWords({count: 1001, edits: 0}, 'node', 0),
 ]));
 """, tmp_path)
-    last_node, last_edge, only_edits, others = got
+    last_node, last_edge, only_edits, others, beyond_the_page = got
     assert last_node["last"] is True
     assert "LAST live assertion behind this entity" in last_node["prompt"]
     assert "3 ties drawn at it leave the canvas" in last_node["prompt"]
@@ -174,6 +192,8 @@ console.log(JSON.stringify([
             "assertion behind it") in only_edits["prompt"]
     assert others["prompt"].startswith("2 other live assertions remain")
     assert "stays in the graph" in others["prompt"]
+    assert beyond_the_page["prompt"].startswith("1001 other live assertions remain")
+    assert beyond_the_page["last"] is False
 
 
 # ---------------------------------------------------------------------------

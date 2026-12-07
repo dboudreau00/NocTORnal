@@ -135,6 +135,13 @@ class AssertionOut(BaseModel):
     #: the same entity or tie, so it is no wider a disclosure than this row.
     supersedes_id: str | None = None
     superseded_by: str | None = None
+    #: How many claims behind this row's element are live (neither retracted nor superseded, the
+    #: projection's own rule), and how many of those are corrections, counted over every page and
+    #: whatever `include_retracted` says. The Retract confirmation reads them, so it never mistakes
+    #: one page of a long history for all of it. The element is the one this list was read for, and
+    #: this list already returns every one of its claims, so no row is disclosed by the count.
+    live_total: int | None = None
+    live_corrections: int | None = None
 
     @property
     def is_live(self) -> bool:
@@ -538,6 +545,30 @@ def _document_ceiling(conn, user: CurrentUser) -> tuple[str, list[str]]:
     return clearance.name, sorted(held)
 
 
+def _live_claim_counts(conn, column: str, element_id: UUID) -> tuple[int, int]:
+    """(live claims, live corrections) behind one element, by `is_correction`'s own rule: a claim
+    names one correction field in `claim_path`, or leaves it empty and carries only correction
+    fields in `claim_value`. `column` is a literal chosen by the caller, never client input."""
+    if column not in ("node_id", "edge_id"):  # not `assert`: stripped under python -O, and this guards SQL text
+        raise ValueError("refused identifier outside the allow-list")
+    keys = sorted(CORRECTION_FIELDS)
+    live, corrections = conn.execute(
+        f"""SELECT count(*),
+                   count(*) FILTER (WHERE
+                        a.claim_path = ANY(%s::text[])
+                        OR (a.claim_path IS NULL
+                            AND jsonb_typeof(a.claim_value) = 'object'
+                            AND a.claim_value <> '{{}}'::jsonb
+                            AND NOT EXISTS (
+                                SELECT 1 FROM jsonb_object_keys(a.claim_value) k
+                                 WHERE k <> ALL(%s::text[]))))
+              FROM core.assertion a
+             WHERE a.{column} = %s
+               AND a.retracted_at IS NULL AND a.superseded_at IS NULL""",
+        (keys, keys, element_id)).fetchone()
+    return live, corrections
+
+
 def _assertions(conn, column: str, element_id: UUID,
                 include_retracted: bool, clearance: str,
                 compartments: list[str], *, doc_clearance: str,
@@ -602,6 +633,8 @@ def _assertions(conn, column: str, element_id: UUID,
         doc_compartments,
         may_see_documents, doc_clearance, doc_compartments,
         element_id, limit, offset)).fetchall()
+    live_total, live_corrections = (
+        _live_claim_counts(conn, column, element_id) if rows else (None, None))
 
     return [
         AssertionOut(
@@ -621,6 +654,7 @@ def _assertions(conn, column: str, element_id: UUID,
             is_correction=is_correction(r[14], r[15]),
             supersedes_id=str(r[23]) if r[23] else None,
             superseded_by=str(r[24]) if r[24] else None,
+            live_total=live_total, live_corrections=live_corrections,
         )
         for r in rows
     ]
