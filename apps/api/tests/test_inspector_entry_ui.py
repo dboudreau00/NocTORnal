@@ -174,7 +174,8 @@ console.log(JSON.stringify({
 def test_the_sub_line_is_repainted_when_the_claims_arrive():
     body = _fn("renderInspector")
     assert "sub.textContent = nodeSubLine(n, null);" in body
-    assert "if (sel.kind === 'node') paintSeen(sel.id, all);" in body
+    assert "paintAssertions(box, load, sel, seq)" in body
+    assert "if (sel.kind === 'node') paintSeen(sel.id, load.all);" in _fn("paintAssertions")
     assert "first seen ' + fmtWhen(n.first_seen)\n" not in body
     assert "selectorSeenWords(s)" in _fn("renderSelectors")
 

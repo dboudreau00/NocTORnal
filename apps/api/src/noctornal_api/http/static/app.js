@@ -8596,23 +8596,23 @@ function renderInspector() {
   renderRelationships(sel, seq);
   const base = cpath((sel.kind === 'node' ? '/nodes/' : '/edges/') + sel.id);
   /* Always with the retracted rows; the checkbox decides only what renderAssertions shows. The
-     Retract confirmation must count what actually holds the element up, by the projection's
-     live-provenance rule (`retracted_at IS NULL AND superseded_at IS NULL`), not the rendered
-     list. */
+     Retract confirmation counts what actually holds the element up, by the projection's
+     live-provenance rule (`retracted_at IS NULL AND superseded_at IS NULL`), from the server's own
+     count on each row (`live_total`), not from the rendered list or from the page read: an older
+     live claim can sit on a page not loaded yet. */
   /* What the section holds, and whether it is still loading or failed,
      so the Evidence section's "Show assertion" can say WHY a card is
      missing instead of always blaming the checkbox. */
-  const load = assertLoad = { key: sel.kind + ':' + sel.id, all: null, failed: false };
+  const load = assertLoad = { key: sel.kind + ':' + sel.id, all: null, failed: false,
+    base: base, more: false, busy: false };
   loadInto($('insp-assertions'), seq, async () => {
     try {
-      const all = await api(base + '/assertions?include_retracted=true');
+      const all = await api(base + '/assertions?include_retracted=true&limit=' + ASSERT_PAGE);
       load.all = all;
+      load.more = all.length >= ASSERT_PAGE;
       return all;
     } catch (err) { load.failed = true; throw err; }
-  }, (box, all) => {
-    renderAssertions(box, all);
-    if (sel.kind === 'node') paintSeen(sel.id, all);
-  });
+  }, (box) => paintAssertions(box, load, sel, seq));
   loadInto($('insp-evidence'), seq, () => api(base + '/evidence'),
     renderLinkedEvidence);
   /* Tags are node-only for now: `core.tag_assignment` can carry an edge or
@@ -10544,6 +10544,47 @@ function gradeWords(reliability, credibility) {
   return source + ', ' + info;
 }
 
+/** One page of an element's assertions, newest first: the server's own cap (`le=1000`). */
+const ASSERT_PAGE = 1000;
+
+/** The Assertions section for what is read so far, with the way to read the next page when the
+ *  last page came back full. */
+function paintAssertions(box, load, sel, seq) {
+  renderAssertions(box, load.all);
+  if (sel.kind === 'node') paintSeen(sel.id, load.all);
+  if (load.more) box.appendChild(olderAssertionsControl(box, load, sel, seq));
+}
+
+/** "Load older assertions": the next page, appended to what is listed. A reply for a selection or
+ *  a case that has moved on is dropped. */
+function olderAssertionsControl(box, load, sel, seq) {
+  const wrap = el('div', 'assert-more');
+  wrap.appendChild(el('p', 'help', 'The newest ' + load.all.length + ' assertions are listed. '
+    + 'There are more.'));
+  const btn = el('button', 'btn small', 'Load older assertions');
+  btn.type = 'button';
+  btn.addEventListener('click', async () => {
+    if (load.busy) return;
+    load.busy = true;
+    btn.disabled = true;
+    const token = caseToken();
+    try {
+      const page = await api(load.base + '/assertions?include_retracted=true&limit='
+        + ASSERT_PAGE + '&offset=' + load.all.length);
+      if (seq !== state.inspSeq || caseChanged(token) || assertLoad !== load) return;
+      load.all = load.all.concat(page);
+      load.more = page.length >= ASSERT_PAGE;
+      clear(box);
+      paintAssertions(box, load, sel, seq);
+    } catch (err) {
+      btn.disabled = false;
+      fail(err);
+    } finally { load.busy = false; }
+  });
+  wrap.appendChild(btn);
+  return wrap;
+}
+
 function renderAssertions(box, all) {
   /* `all` includes retracted rows (see renderInspector); the checkbox
      decides only what is shown here. */
@@ -10666,10 +10707,9 @@ function renderAssertions(box, all) {
       btn.title = 'Withdraw this claim. Nothing is deleted: the row is ' +
         'stamped and kept. But if this is the last live assertion behind ' +
         'the element, the element leaves the graph.';
-      /* What else holds the element up, counted the way the projection counts: every row neither
-         retracted nor superseded, whatever the checkbox shows. */
-      const others = all.filter(
-        (x) => !x.retracted_at && !x.superseded_at && x.id !== a.id);
+      /* What else holds the element up, counted the way the projection counts, by the server over
+         every page and whatever the checkbox shows. */
+      const others = retractionOthers(a);
       btn.addEventListener('click',
         () => retractAssertion(a.id, others, a.is_correction));
       actions.appendChild(btn);
@@ -10696,18 +10736,26 @@ function renderAssertions(box, all) {
   }
 }
 
+/** What else holds an element up besides one live assertion, from the server's counts on that row:
+ *  every live claim of the element, over every page, less this one. Pure. */
+function retractionOthers(a) {
+  return { count: Math.max(0, a.live_total - 1),
+           edits: Math.max(0, a.live_corrections - (a.is_correction ? 1 : 0)) };
+}
+
 /** What retracting one assertion will do, in the words of what the code actually does. Pure, so
  *  test_inspector_evidence_ui.py can hold it to that. The projection's live-provenance leg is
  *  `retracted_at IS NULL` with no as-of term, so an element whose last support is retracted is
  *  gone at every as-of position.
  *
- *  `others`: the element's other unretracted assertions. `kind`: 'node' or 'edge'. `ties`: for an
- *  entity, how many ties the canvas draws at it. Returns {last, prompt, done}. */
+ *  `others`: {count, edits}, how many other live assertions the element has and how many of those
+ *  are corrections (`retractionOthers`). `kind`: 'node' or 'edge'. `ties`: for an entity, how many
+ *  ties the canvas draws at it. Returns {last, prompt, done}. */
 function retractionWords(others, kind, ties, isCorrection) {
   const what = kind === 'edge' ? 'tie' : 'entity';
-  const last = others.length === 0;
-  const onlyEdits = !last && others.every((x) => x.is_correction);
-  const n = others.length;
+  const n = others.count;
+  const last = n === 0;
+  const onlyEdits = !last && others.edits === n;
   let prompt, done;
   if (last) {
     prompt = 'This is the LAST live assertion behind this ' + what + '. '
@@ -26573,6 +26621,9 @@ function updateAchScoreControls() {
     !($('ach-evidence-pick').value && $('ach-evidence-hyp').value);
 }
 
+/** The most pages the scorer reads for one element: 20,000 live claims, past which it says so. */
+const ACH_PICK_MAX_PAGES = 20;
+
 async function loadAchEvidenceOfSelection() {
   const msg = $('ach-evidence-msg');
   setMsg(msg, '');
@@ -26587,9 +26638,16 @@ async function loadAchEvidenceOfSelection() {
   /* One case's assertions, offered only in that case: a reply landing after a switch would
      fill the picker with the case left behind. */
   const token = caseToken();
-  let list;
+  /* Every page, so a live claim past the first 1000 can be scored; capped, and said when it is. */
+  let list = [];
   try {
-    list = await api(base + '/assertions?include_retracted=false');
+    for (let page = 0; page < ACH_PICK_MAX_PAGES; page++) {
+      const rows = await api(base + '/assertions?include_retracted=false&limit=' + ASSERT_PAGE
+        + '&offset=' + list.length);
+      if (caseChanged(token)) return;
+      list = list.concat(rows || []);
+      if (!rows || rows.length < ASSERT_PAGE) break;
+    }
   } catch (err) {
     if (caseChanged(token)) return;
     inlineProblem(msg, err);
@@ -26597,11 +26655,13 @@ async function loadAchEvidenceOfSelection() {
   }
   if (caseChanged(token)) return;
   const owner = selectionLabel();
-  const live = (list || []).filter((a) => !a.retracted_at && !a.superseded_at);
+  const live = list.filter((a) => !a.retracted_at && !a.superseded_at);
   for (const a of live) rememberAssertion(a, owner);
   state.achPick = live;
+  const total = live.length && Number.isFinite(live[0].live_total) ? live[0].live_total : live.length;
   $('ach-evidence-of').textContent = owner + ' · ' + live.length
-    + ' live assertion' + (live.length === 1 ? '' : 's');
+    + ' live assertion' + (live.length === 1 ? '' : 's')
+    + (live.length < total ? ' (' + total + ' in all, the newest are listed)' : '');
   opts(pick, live.length
     ? live.map((a) => [a.id, assertionOptionLabel(a)])
     : [['', 'No live assertions on this element']],

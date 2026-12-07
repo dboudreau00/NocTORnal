@@ -244,8 +244,10 @@ def test_live_support_means_one_thing_in_the_projection_and_the_prompt():
         r" NULL)?\)", src)
     assert len(legs) == 4, "two legs in project(), two in withheld()"
     assert all(legs), "a live-provenance leg still counts superseded rows"
-    assert "!x.retracted_at && !x.superseded_at && x.id !== a.id" in (
-        _function("renderAssertions"))
+    # Counted by the server by the same rule, over every page (test_retraction_live_count_pg.py), and read here.
+    assert "retractionOthers(a)" in _function("renderAssertions")
+    read = (API / "http" / "routers" / "read.py").read_text(encoding="utf-8")
+    assert "a.retracted_at IS NULL AND a.superseded_at IS NULL" in read
 
 
 def test_what_this_group_wrote_carries_no_em_or_en_dash():

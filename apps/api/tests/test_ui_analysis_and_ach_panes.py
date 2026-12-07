@@ -188,7 +188,7 @@ const BASES = [['DIRECT_OBSERVATION', 'Direct observation']];
 function selectionLabel() { return 'umbra_shrike'; }
 function rememberAssertion() {}
 function inlineProblem(box, err) { box.textContent = String(err); }
-""" + "\n".join(_fn(n) for n in ("assertionOptionLabel", "updateAchScoreControls",
+""" + _const("ASSERT_PAGE") + _const("ACH_PICK_MAX_PAGES") + "\n".join(_fn(n) for n in ("assertionOptionLabel", "updateAchScoreControls",
                                  "loadAchEvidenceOfSelection")) + "\n"
 
 
@@ -208,6 +208,114 @@ def test_a_scorer_load_answered_after_a_switch_is_not_offered_in_the_new_case():
 })();
 """)
     assert got["options"] == 0 and got["of"] == "", got
+
+
+def _rows(n, total, start=0):
+    return ",".join(
+        "{ id: 'a%d', basis: 'DIRECT_OBSERVATION', reliability: 'C', credibility: '3', "
+        "rationale: 'r%d', live_total: %d }" % (i, i, total) for i in range(start, start + n))
+
+
+def test_the_scorer_reads_every_page_of_an_elements_live_assertions():
+    """The first 1000 are not the element's whole history: a live claim past them is offered too."""
+    got = _run(_ach_pick_harness() + r"""
+(async () => {
+  state.selection = { kind: 'node', id: 'n1' };
+  loadAchEvidenceOfSelection(); await tick();
+  const first = take('/nodes/n1/assertions');
+  out.firstPath = first.path;
+  first.resolve([""" + _rows(1000, 1001) + r"""]);
+  await tick();
+  const second = take('/nodes/n1/assertions');
+  out.secondPath = second.path;
+  second.resolve([""" + _rows(1, 1001, start=1000) + r"""]);
+  await tick(); await tick();
+  out.options = $('ach-evidence-pick').children.length;
+  out.picked = state.achPick.length;
+  out.of = $('ach-evidence-of').textContent;
+  out.left = calls.length;
+  console.log(JSON.stringify(out));
+})();
+""")
+    assert "offset=0" in got["firstPath"] and "limit=1000" in got["firstPath"], got
+    assert "offset=1000" in got["secondPath"], got
+    assert got["options"] == 1001 and got["picked"] == 1001, got
+    assert got["of"].endswith("1001 live assertions"), got
+    assert got["left"] == 0, "a short page ends the read"
+
+
+def test_the_scorer_says_when_it_stopped_before_the_last_page():
+    got = _run(_ach_pick_harness().replace(
+        "const ACH_PICK_MAX_PAGES = 20;", "const ACH_PICK_MAX_PAGES = 1;") + r"""
+(async () => {
+  state.selection = { kind: 'node', id: 'n1' };
+  loadAchEvidenceOfSelection(); await tick();
+  take('/nodes/n1/assertions').resolve([""" + _rows(1000, 1500) + r"""]);
+  await tick(); await tick();
+  out.of = $('ach-evidence-of').textContent;
+  out.left = calls.length;
+  console.log(JSON.stringify(out));
+})();
+""")
+    assert got["of"].endswith("1000 live assertions (1500 in all, the newest are listed)"), got
+    assert got["left"] == 0
+
+
+def _older_harness() -> str:
+    return _PRELUDE + _const("ASSERT_PAGE") + r"""
+let assertLoad = null;
+function renderAssertions(box, all) { box.appendChild(el('p', null, 'cards ' + all.length)); }
+function paintSeen() {}
+""" + "\n".join(_fn(n) for n in ("paintAssertions", "olderAssertionsControl")) + "\n"
+
+
+def test_the_inspector_offers_the_next_page_of_assertions_and_appends_it():
+    got = _run(_older_harness() + r"""
+(async () => {
+  const sel = { kind: 'node', id: 'n1' };
+  state.inspSeq = 4;
+  const load = assertLoad = { key: 'node:n1', all: [""" + _rows(1000, 1001) + r"""], failed: false,
+    base: '/cases/case-a/nodes/n1', more: true, busy: false };
+  const box = el('div');
+  paintAssertions(box, load, sel, 4);
+  out.before = text(box);
+  box.querySelector('button').click(); await tick();
+  const next = take('/nodes/n1/assertions');
+  out.path = next.path;
+  next.resolve([""" + _rows(1, 1001, start=1000) + r"""]);
+  await tick(); await tick();
+  out.after = text(box);
+  out.buttons = box.querySelectorAll('button').length;
+  out.listed = load.all.length;
+  console.log(JSON.stringify(out));
+})();
+""")
+    assert "cards 1000" in got["before"] and "There are more." in got["before"], got
+    assert "offset=1000" in got["path"] and "include_retracted=true" in got["path"], got
+    assert "cards 1001" in got["after"] and got["buttons"] == 0 and got["listed"] == 1001, got
+
+
+def test_a_next_page_that_lands_after_the_selection_moved_is_dropped():
+    got = _run(_older_harness() + r"""
+(async () => {
+  const sel = { kind: 'node', id: 'n1' };
+  state.inspSeq = 4;
+  const load = assertLoad = { key: 'node:n1', all: [""" + _rows(1000, 1001) + r"""], failed: false,
+    base: '/cases/case-a/nodes/n1', more: true, busy: false };
+  const box = el('div');
+  paintAssertions(box, load, sel, 4);
+  box.querySelector('button').click(); await tick();
+  const next = take('/nodes/n1/assertions');
+  state.inspSeq = 5;                                   // another element was selected
+  next.resolve([""" + _rows(1, 1001, start=1000) + r"""]);
+  await tick(); await tick();
+  out.after = text(box);
+  out.listed = load.all.length;
+  console.log(JSON.stringify(out));
+})();
+""")
+    assert "cards 1000" in got["after"] and "cards 1001" not in got["after"], got
+    assert got["listed"] == 1000, got
 
 
 def test_the_case_switch_empties_the_scorer():

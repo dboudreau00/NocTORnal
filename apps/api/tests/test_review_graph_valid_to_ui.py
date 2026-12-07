@@ -135,10 +135,10 @@ console.log(JSON.stringify({
 def test_the_retract_prompt_says_a_correction_gives_its_value_back(tmp_path):
     got = _run([_function("retractionWords")], """
 console.log(JSON.stringify([
-  retractionWords([{is_correction: false}], 'node', 0, true),
-  retractionWords([{is_correction: false}], 'node', 0, false),
-  retractionWords([{is_correction: false}], 'edge', 0),
-  retractionWords([], 'node', 2, true),
+  retractionWords({count: 1, edits: 0}, 'node', 0, true),
+  retractionWords({count: 1, edits: 0}, 'node', 0, false),
+  retractionWords({count: 1, edits: 0}, 'edge', 0),
+  retractionWords({count: 0, edits: 0}, 'node', 2, true),
 ]));
 """, tmp_path)
     correction, plain, unspecified, last = got
