@@ -1965,7 +1965,7 @@ What each object ends as:
 
 * `RESTORED`: the bytes verified, were put (or an earlier run's copy was found and adopted), read back by
   their own version id and proved again, and the `RESTORED` row was written. `ALREADY_PRESENT`: the version
-  reads ask for is in the store and verifies, so nothing was written; a run that finished says this on the
+  reads ask for is in the store, verifies and carries the lock its custody rows owe, so nothing was written; a run that finished says this on the
   next run.
 * `REFUSED`, with a reason, and nothing written to the store or the ledger for that object (the refusal is
   an audit row, outcome DENIED): `mirror_missing`; `size_mismatch`, `hash_mismatch` or `anchor_mismatch`
@@ -1979,7 +1979,10 @@ What each object ends as:
   did not put); `custody_undeclared` (the store is outside the deployment and counsel has not declared it
   for AMBER_STRICT or RED); `store_refused` (the store answered no: the code is in the report, and a store
   that will not list versions needs `--no-adopt`, which risks a second locked version after an interrupted
-  run).
+  run); `lock_missing` or `lock_short` (an exhibit's version is in the store and verifies, and it has no
+  COMPLIANCE lock, or one ending before the longest lock its custody rows still owe: the exhibit could be
+  deleted early. The report names both instants. Lengthen the lock at the store, which the tool does not do
+  for an object it did not put, and run again).
 * `FAILED` with `data_key_unavailable`: the key ring in this container is not the one that sealed the
   sample's data key, so nothing could be proved and nothing was written; run where the key ring is the
   deployment's own.

@@ -558,6 +558,55 @@ def test_a_missing_mirror_file_is_a_refusal_the_run_exits_one_on(world):
 # The lock
 # ---------------------------------------------------------------------------
 
+def _set_lock(store, key, retention):
+    """Doctor the lock on the only version of `key` the store holds, as a store that lost or shortened it."""
+    [version] = store.buckets["evidence-b"].objects[key]
+    version.retention = retention
+
+
+def test_matching_bytes_with_no_lock_are_not_reported_present(world):
+    """The requested version's bytes verify and the custody row says it is locked for a year: an object with no
+    lock can be deleted tomorrow, so "already present" would end a recovery with the exhibit deletable."""
+    ex = world.lodge()
+    _set_lock(world.lost, ex.key, None)
+    for apply in (False, True):
+        report = world.restore(evidence=world.lost_storage, apply=apply)
+        outcome = _only(report)
+        assert (outcome.code, outcome.reason) == ("REFUSED", "lock_missing"), (apply, outcome.as_dict())
+        assert outcome.detail["recorded_until"] and outcome.detail["store_until"] is None
+        assert report.left == 1
+    assert world.restored_rows(ex.id) == []
+    refused = world.audit("EVIDENCE_RESTORE_REFUSED", ex.id)
+    assert [(r[0], r[1]["reason"]) for r in refused] == [("DENIED", "lock_missing")]
+
+
+def test_a_governance_lock_is_not_the_compliance_lock_the_custody_row_promises(world):
+    from noctornal_api.objectstore.types import GOVERNANCE, RetentionInfo
+    ex = world.lodge()
+    _set_lock(world.lost, ex.key, RetentionInfo(GOVERNANCE, datetime.now(timezone.utc) + timedelta(days=900)))
+    outcome = _only(world.restore(evidence=world.lost_storage, apply=False))
+    assert (outcome.code, outcome.reason) == ("REFUSED", "lock_missing")
+    assert outcome.detail["store_mode"] == GOVERNANCE
+
+
+def test_matching_bytes_under_a_shorter_lock_than_the_custody_row_records_are_not_reported_present(world):
+    from noctornal_api.objectstore.types import COMPLIANCE, RetentionInfo
+    ex = world.lodge(retain_until=datetime.now(timezone.utc) + timedelta(days=5))
+    _set_lock(world.lost, ex.key,
+              RetentionInfo(COMPLIANCE, datetime.now(timezone.utc) + timedelta(days=1)))
+    for apply in (False, True):
+        outcome = _only(world.restore(evidence=world.lost_storage, apply=apply))
+        assert (outcome.code, outcome.reason) == ("REFUSED", "lock_short"), (apply, outcome.as_dict())
+        assert outcome.detail["store_until"] < outcome.detail["recorded_until"]
+    assert world.restored_rows(ex.id) == []
+
+
+def test_a_recorded_lock_that_has_ended_leaves_nothing_to_hold_the_object_to(world):
+    ex = world.lodge(retain_until=datetime.now(timezone.utc) - timedelta(hours=1))
+    _set_lock(world.lost, ex.key, None)
+    assert _only(world.restore(evidence=world.lost_storage)).code == "ALREADY_PRESENT"
+
+
 def test_the_restore_lock_is_never_shorter_than_the_recorded_lock(world):
     from noctornal_api.objectstore.types import COMPLIANCE
     recorded = datetime.now(timezone.utc) + timedelta(days=5)
