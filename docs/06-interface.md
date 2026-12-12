@@ -439,3 +439,12 @@ also conveyed by a `+` / `-` mark on the tie, confidence also by its word
 (LOW, MODERATE, HIGH) in the inspector, evidence by shape. Dense information design still
 has to be operable at 200% zoom, and at 1366x768 the whole flagship case
 still fits on the canvas.
+
+The console lays out at every width from 320 to 1920 px from one scale of size
+queries, written as a table at the head of the breakpoint section at the end of
+`app.css` (wide 1500, laptop 1320, compact 1180, tablet 900, phone 700; short
+height 820, tiny height 620; coarse pointer). No query uses a value off the scale
+(`test_console_breakpoints`). Below the tablet width the inspector stacks under
+the canvas, at phone width the rail is icons and forms stack one control to a line,
+and a touch screen gets 44 px targets whatever the width. A pane never scrolls
+sideways: a wide table scrolls inside its own `.scroll-x` box.

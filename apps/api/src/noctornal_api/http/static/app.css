@@ -2886,6 +2886,10 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   .field.inline { flex-wrap: wrap; }
   .field.inline .label { white-space: normal; }
   .check { white-space: normal; }
+  .field.inline > select.select { min-width: 8em; }
+  /* The canvas carries its own controls and notes over it; on a phone they need more room than
+     the 200px floor, and the pane scrolls (the tablet query), so the floor rises. */
+  .pane.pane-graph { grid-template-rows: auto minmax(320px, 1fr) auto auto; }
   .tour-map { grid-template-columns: minmax(0, 1fr); }
   .tour-map dd { margin-bottom: var(--s-1); }
 }
