@@ -414,6 +414,8 @@ const debounce = (fn) => fn;
 const state = { caseId: 'c1' };
 let signed = false;
 function signedIn() { return signed; }
+// A live refetch ends the shared reads first (js/flights.js); nothing is shared here.
+function dropFlights() {}
 async function loadCaseGraph() { log.push('graph'); }
 async function refreshSociogram() { log.push('sociogram'); }
 function refreshInboxBadge() { log.push('badge'); }
