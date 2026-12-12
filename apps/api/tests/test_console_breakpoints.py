@@ -177,3 +177,11 @@ def test_one_pane_head_rule_not_three():
     css = _css()
     assert "#pane-feeds .pane-head {" not in css
     assert "#pane-analytics .pane-head {" not in css
+
+
+def test_a_phone_gives_the_graph_canvas_room_for_its_own_controls():
+    """At 320px the 44px touch buttons and the names note covered a 200px canvas, and Reload drew
+    under the note."""
+    phone = _block(_css(), "(max-width: 700px)")
+    assert "grid-template-rows: auto minmax(320px, 1fr) auto auto" in phone
+    assert ".field.inline > select.select { min-width: 8em; }" in phone
