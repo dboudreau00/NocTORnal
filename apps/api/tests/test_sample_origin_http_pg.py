@@ -378,7 +378,7 @@ def test_the_lab_pane_downloads_from_the_policys_sample_origin():
     """
     js = console_source()
     body = js[js.index("async function downloadSample("):]
-    body = body[:body.index("\nasync function loadSamplePolicy(")]
+    body = body[:body.index("\n}\n") + 3]
 
     # The policy's origin is still consulted, for the refusal the
     # analyst gets without a round trip when the split is unusable.

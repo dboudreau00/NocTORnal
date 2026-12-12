@@ -22,10 +22,10 @@ from __future__ import annotations
 
 import os
 from datetime import date
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from console_source import console_source
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(
@@ -309,8 +309,7 @@ def test_the_console_and_the_endpoint_agree_on_the_contract(conn, client):
     keep answering a holder of neither verb with a 403 -- and a holder of
     `ingest.read` with no case gets an EMPTY 200, not a refusal, because
     the console treats a refusal as a permission fact."""
-    app_js = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
-              / "http" / "static" / "app.js").read_text(encoding="utf-8")
+    app_js = console_source()
     start = app_js.index("async function loadDeadLetters()")
     # The whole function, not its first 900 characters: the refusal branch comes after a case scope and a
     # feed filter.

@@ -26,6 +26,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 from rolled_back import empty_ledgers
+from console_source import console_source
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("DATABASE_URL"), reason="needs a migrated database")
@@ -364,10 +365,8 @@ def test_the_console_shows_the_caveat_and_the_tail_to_record():
     """The green tick and the sentence that qualifies it are drawn together
     (the custody panel always did), and both panels print the newest row an
     operator would record. Pure: reads the shipped asset."""
-    from pathlib import Path
 
-    js = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http"
-          / "static" / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     assert "if (r.windowed && r.caveat)" not in js, \
         "the audit panel still shows its caveat only for a windowed run"
     assert "Newest row to record: seq " in js
