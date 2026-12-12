@@ -35,6 +35,7 @@ from noctornal_api.http.element_gate import (
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.body_ceiling import raise_body_ceiling
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.http.routers.graph import _node_visible
 from noctornal_api.proposals import (
     KIND_ATTRIBUTE,
@@ -423,7 +424,7 @@ def capture(
 def queue(
     case_id: UUID,
     state: str = Query(STATE_PROPOSED),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

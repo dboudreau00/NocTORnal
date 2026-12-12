@@ -27,6 +27,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.notifications import (
     KINDS,
     Notification,
@@ -80,7 +81,7 @@ def inbox(
     unread_only: bool = Query(False),
     needs_action: bool = Query(False),
     case_id: UUID | None = Query(None),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(current_user),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -409,7 +410,7 @@ def deliveries(
     cause: list[str] | None = Query(None),
     recipient_id: UUID | None = Query(None),
     before: str | None = Query(None),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     _: CurrentUser = Depends(require_global("integration.manage")),
     # The ledger spans every recipient: as the request role it would list only the administrator's
     # own deliveries.

@@ -34,6 +34,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem
 from noctornal_api.http.limits import enforce
+from noctornal_api.http.paging import page_limit
 from noctornal_api.http.routers.search import _holds_global
 
 router = APIRouter(tags=["embeddings"])
@@ -100,7 +101,7 @@ def admin_embedding_gaps(
     space_id: UUID,
     status: Literal["EMPTY", "EXCLUDED", "WITHHELD", "FAILED"] | None = None,
     reason: str | None = Query(None, max_length=64),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     after_at: datetime | None = None,
     after_id: UUID | None = None,
     user: CurrentUser = Depends(require_global("embedding.manage")),

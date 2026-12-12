@@ -34,6 +34,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import enforce, rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.projections import (
     Projection,
     ProjectionError,
@@ -411,7 +412,7 @@ def history(
     case_id: UUID,
     node_id: UUID,
     metric: str = Query("betweenness"),
-    limit: int = Query(50, ge=1, le=500),
+    limit: int = page_limit(50, 500),
     user: CurrentUser = Depends(require("analytics.run")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

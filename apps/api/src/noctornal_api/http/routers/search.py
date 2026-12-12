@@ -28,6 +28,7 @@ from noctornal_api.http.deps import (
 from noctornal_api.http.element_gate import gate_element
 from noctornal_api.http.errors import Problem
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.security.access import AccessResolutionError, evaluate
 from noctornal_api.selectors import SelectorStore
 from noctornal_api.stores import PgAccessResolver
@@ -153,7 +154,7 @@ def _holds_global(conn, user: CurrentUser, permission_key: str) -> bool:
 def search_all(
     case_id: UUID,
     q: str = Query(..., min_length=1, max_length=MAX_QUERY),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -200,7 +201,7 @@ def search_all(
 def search_nodes(
     case_id: UUID,
     q: str = Query(..., min_length=1, max_length=MAX_QUERY),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     with_total: bool = _WITH_TOTAL,
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
@@ -222,7 +223,7 @@ def search_nodes(
 def search_selectors(
     case_id: UUID,
     q: str = Query(..., min_length=1, max_length=MAX_QUERY),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     with_total: bool = _WITH_TOTAL,
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
@@ -247,7 +248,7 @@ def search_selectors(
 def search_evidence(
     case_id: UUID,
     q: str = Query(..., min_length=1, max_length=MAX_QUERY),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     with_total: bool = _WITH_TOTAL,
     user: CurrentUser = Depends(require("evidence.read")),
     conn: psycopg.Connection = Depends(get_conn),
@@ -307,7 +308,7 @@ class DocumentPage(BaseModel):
 def search_documents(
     case_id: UUID,
     q: str = Query(..., min_length=1, max_length=MAX_QUERY),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> DocumentPage:
@@ -374,7 +375,7 @@ class AssertionPage(BaseModel):
 def search_assertions(
     case_id: UUID,
     q: str = Query(..., min_length=1, max_length=MAX_QUERY),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> AssertionPage:

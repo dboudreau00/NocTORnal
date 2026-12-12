@@ -86,3 +86,52 @@ def test_set_members_page_without_a_skip_or_a_repeat_among_equal_labels(conn, wo
     assert len(ids) == 60 and len(set(ids)) == 60, "each member exactly once"
 
 
+def test_tags_on_a_node_page_without_a_skip_or_a_repeat_among_equal_names(conn, world):
+    """A case's tag and a global tag may share a namespace and a name, so the pair ties."""
+    from noctornal_api.http.routers.curation import tags_on_node
+    case_id, uid, n1, _n2, _edge = world
+    conn.execute(
+        """INSERT INTO core.tag (case_id, namespace, name)
+           SELECT %s, 'tie', 'same' || g FROM generate_series(1, 30) g""", (case_id,))
+    conn.execute(
+        """INSERT INTO core.tag (case_id, namespace, name)
+           SELECT NULL, 'tie', 'same' || g FROM generate_series(1, 30) g""")
+    conn.execute(
+        """INSERT INTO core.tag_assignment (tag_id, node_id, assigned_by)
+           SELECT id, %s, %s FROM core.tag WHERE namespace = 'tie'""", (n1, uid))
+    rows = _walk(lambda limit, offset: tags_on_node(
+        case_id, n1, limit=limit, offset=offset, user=_who(uid), conn=conn), 7)
+    ids = [r["id"] for r in rows]
+    assert len(ids) == 60 and len(set(ids)) == 60, "each tag exactly once"
+
+
+def test_tags_page_without_a_skip_or_a_repeat(conn, world):
+    from noctornal_api.http.routers.curation import list_tags
+    case_id, uid, _n1, _n2, _edge = world
+    conn.execute(
+        """INSERT INTO core.tag (case_id, namespace, name)
+           SELECT %s, 'tie', 'same' || g FROM generate_series(1, 30) g""", (case_id,))
+    conn.execute(
+        """INSERT INTO core.tag (case_id, namespace, name)
+           SELECT NULL, 'tie', 'same' || g FROM generate_series(1, 30) g""")
+    expected = {str(r[0]) for r in conn.execute(
+        "SELECT id FROM core.tag WHERE case_id = %s OR case_id IS NULL", (case_id,)).fetchall()}
+    rows = _walk(lambda limit, offset: list_tags(
+        case_id, include_global=True, limit=limit, offset=offset, user=_who(uid), conn=conn), 7)
+    ids = [r["id"] for r in rows]
+    assert len(ids) == len(set(ids)) and set(ids) == expected, "each tag exactly once"
+
+
+def test_sets_page_without_a_skip_or_a_repeat_among_equal_creation_times(conn, world):
+    """One transaction's now() is every set's `created_at`, and none is pinned."""
+    from noctornal_api.http.routers.curation import list_sets
+    case_id, uid, _n1, _n2, _edge = world
+    conn.execute(
+        """INSERT INTO core.node_set (case_id, name, created_by)
+           SELECT %s, 'set ' || g, %s FROM generate_series(1, 60) g""", (case_id, uid))
+    assert conn.execute("SELECT count(DISTINCT created_at) FROM core.node_set WHERE case_id = %s",
+                        (case_id,)).fetchone()[0] == 1
+    rows = _walk(lambda limit, offset: list_sets(
+        case_id, limit=limit, offset=offset, user=_who(uid), conn=conn), 7)
+    ids = [r["id"] for r in rows]
+    assert len(ids) == 60 and len(set(ids)) == 60, "each set exactly once"

@@ -36,6 +36,7 @@ from noctornal_api.http.element_gate import ElementFacts, phantom
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.body_ceiling import own_body_cap
 from noctornal_api.http.limits import authorised_client_ip, rate_limit, read_body_capped
+from noctornal_api.http.paging import page_limit
 from noctornal_api import maasspec
 from noctornal_api.ingest import (
     CATEGORIES,
@@ -506,7 +507,7 @@ def parse_batch(
 def dead_letters(
     api_key_id: UUID | None = Query(None),
     case_id: UUID | None = Query(None),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(current_user),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -1083,7 +1084,7 @@ def records(
     category: str | None = Query(None),
     include_duplicates: bool = Query(False),
     triage_state: str | None = Query(None),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(require_global("ingest.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -1136,7 +1137,7 @@ def records(
 @router.get("/quarantine", response_model=dict,
             dependencies=[Depends(rate_limit("search"))])
 def quarantine(
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(require_global("ingest.manage")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

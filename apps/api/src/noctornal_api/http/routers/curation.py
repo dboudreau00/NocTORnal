@@ -31,6 +31,7 @@ from noctornal_api.http.element_gate import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit, page_offset
 from noctornal_api.projections import DISCLOSURE_COUNT, DISCLOSURE_NONE
 
 router = APIRouter(prefix="/cases/{case_id}/curation", tags=["curation"])
@@ -267,8 +268,8 @@ def list_tags(
     case_id: UUID,
     include_global: bool = Query(
         True, description="Include the shared global taxonomy (case_id IS NULL)"),
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[dict]:
@@ -297,7 +298,7 @@ def list_tags(
             WHERE t.case_id = %(case_id)s
                OR (%(include_global)s AND t.case_id IS NULL)
             GROUP BY t.id
-            ORDER BY t.case_id NULLS LAST, t.namespace, t.name
+            ORDER BY t.case_id NULLS LAST, t.namespace, t.name, t.id
             LIMIT %(limit)s OFFSET %(offset)s""",
         # Named parameters: `case_id` appears twice with different meanings
         # (the count's scope and the row filter) and positional placeholders
@@ -387,8 +388,8 @@ def unassign_tag(
             dependencies=[Depends(rate_limit("graph.view"))])
 def tags_on_node(
     case_id: UUID, node_id: UUID,
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[dict]:
@@ -412,7 +413,7 @@ def tags_on_node(
               -- would be a data defect, but rendering its namespace and
               -- name would make that defect a cross-case disclosure.
               AND (t.case_id = %s OR t.case_id IS NULL)
-            ORDER BY t.namespace, t.name LIMIT %s OFFSET %s""",
+            ORDER BY t.namespace, t.name, t.id LIMIT %s OFFSET %s""",
         (node_id, case_id, limit, offset),
     ).fetchall()
     return [
@@ -463,8 +464,8 @@ def create_set(
             dependencies=[Depends(rate_limit("graph.view"))])
 def list_sets(
     case_id: UUID,
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[dict]:
@@ -496,7 +497,7 @@ def list_sets(
                                   AND n.compartments <@ %(compartments)s)
             WHERE s.case_id = %(case_id)s
             GROUP BY s.id
-            ORDER BY s.is_pinned DESC, s.created_at DESC
+            ORDER BY s.is_pinned DESC, s.created_at DESC, s.id
             LIMIT %(limit)s OFFSET %(offset)s""",
         {"case_id": case_id, "clearance": clearance,
          "compartments": compartments, "limit": limit, "offset": offset},
@@ -579,8 +580,8 @@ def list_members(
     case_id: UUID, set_id: UUID,
     # Paged like every list: `members_total` and `truncated` say when a page is not the whole set,
     # and `withheld` stays exact.
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

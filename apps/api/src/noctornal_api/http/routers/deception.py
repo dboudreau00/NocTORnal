@@ -42,6 +42,7 @@ from noctornal_api.http.deps import (
 from noctornal_api.http.element_gate import gate_element, withhold_cited
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import BodyCappedRoute, body_cap, rate_limit
+from noctornal_api.http.paging import page_limit
 
 # `route_class=BodyCappedRoute` gives the `@body_cap` marker on
 # `upload_email` its effect (routers/evidence.py explains the mechanism);
@@ -308,7 +309,7 @@ def create_capture(
 
 @router.get("/captures")
 def list_captures(
-    case_id: UUID, limit: int = 100,
+    case_id: UUID, limit: int = page_limit(100),
     user: CurrentUser = Depends(current_user),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -495,7 +496,7 @@ async def upload_email(
 
 @router.get("/emails")
 def list_emails(
-    case_id: UUID, divergent_only: bool = False, limit: int = 100,
+    case_id: UUID, divergent_only: bool = False, limit: int = page_limit(100),
     user: CurrentUser = Depends(current_user),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -617,7 +618,7 @@ def create_call(
 
 @router.get("/calls")
 def list_calls(
-    case_id: UUID, limit: int = 100,
+    case_id: UUID, limit: int = page_limit(100),
     user: CurrentUser = Depends(current_user),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -697,7 +698,7 @@ def propose_from_record(
 def search_records(
     case_id: UUID,
     q: str = Query(..., min_length=1, max_length=1024),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(current_user),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
