@@ -76,7 +76,7 @@ def test_the_seam_is_private():
                pinned_http.open_connection):
         params = inspect.signature(fn).parameters
         assert not any("block" in p or "classif" in p for p in params), fn
-    allowed = {"collection.py", "pinned_http.py", "egress_policy.py"}
+    allowed = {"http_core.py", "pinned_http.py", "egress_policy.py"}
     holders = set()
     for base in (SRC, ROOT / "scripts"):
         for path in base.rglob("*.py"):

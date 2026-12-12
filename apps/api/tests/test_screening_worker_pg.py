@@ -9,6 +9,7 @@ Email prefix `scrw-`. Env-gated on DATABASE_URL.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import importlib.util
 import os
 from pathlib import Path
@@ -138,13 +139,13 @@ def test_the_pass_exits_one_while_bytes_await_preservation(conn, tmp_path, monke
     from screening_fixtures import import_list
     import_list(conn, officer, listed(blob), samples=service(conn, store))
     refusing = MemoryPreservation(fail=True)
-    monkeypatch.setattr(samples, "SampleStorage", lambda: store)
-    monkeypatch.setattr(samples, "PreservationStorage", lambda: refusing)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: store)
+    patch_names(monkeypatch, samples, "PreservationStorage", lambda: refusing)
     module = _script("sample_screen")
     assert module.main([]) == 1
     assert "pending=" in capsys.readouterr().out
     working = MemoryPreservation()
-    monkeypatch.setattr(samples, "PreservationStorage", lambda: working)
+    patch_names(monkeypatch, samples, "PreservationStorage", lambda: working)
     code = module.main([])
     out = capsys.readouterr().out
     assert "preserved=1" in out
@@ -165,7 +166,7 @@ def test_the_dispatch_exits_zero_with_no_sandbox_and_one_when_the_preflight_refu
         stub.web_open = True
         import noctornal_api.samples as samples
         store = MemoryStore()
-        monkeypatch.setattr(samples, "SampleStorage", lambda: store)
+        patch_names(monkeypatch, samples, "SampleStorage", lambda: store)
         role = "SCRWTEST_DETONATOR"
         conn.execute("INSERT INTO iam.role (key, display_name) VALUES (%s, 't') "
                      "ON CONFLICT DO NOTHING", (role,))

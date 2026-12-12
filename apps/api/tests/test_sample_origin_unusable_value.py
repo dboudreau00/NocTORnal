@@ -11,6 +11,7 @@ Pure: environment variables only, no database. The HTTP side is in `test_sample_
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import logging
 
 import pytest
@@ -37,7 +38,7 @@ def clean(monkeypatch):
     for var in ("NOCTORNAL_SAMPLE_ORIGIN", "NOCTORNAL_PUBLIC_ORIGIN", "NOCTORNAL_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("NOCTORNAL_BASE_URL", APP)
-    monkeypatch.setattr(samples, "_NOTED_UNUSABLE", set())
+    patch_names(monkeypatch, samples, "_NOTED_UNUSABLE", set())
 
 
 @pytest.mark.parametrize("value", UNUSABLE)

@@ -22,6 +22,7 @@ Email prefix `so-`. Env-gated on DATABASE_URL.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import io
 import os
 import re
@@ -108,7 +109,7 @@ def store(monkeypatch):
     `SampleStorage()` at call time, so the class is replaced on the module rather than on an instance."""
     import noctornal_api.samples as samples
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
     return memory
 
 

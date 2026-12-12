@@ -17,6 +17,7 @@ gate and a real database:
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 from datetime import date
 from uuid import uuid4
@@ -99,7 +100,7 @@ class MemoryStore:
 def store(monkeypatch):
     import noctornal_api.samples as samples
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
     return memory
 
 

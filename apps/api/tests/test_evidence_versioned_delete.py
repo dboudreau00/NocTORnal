@@ -215,7 +215,7 @@ VERSIONED_DELETE_CALLERS = {
         "EvidenceStorage.delete_all_versions, the purge's destruction path",
     ("rawstore.py", "delete_working_object"):
         "DocumentRawStorage.delete, the purge of a collected page's markup",
-    ("samples.py", "delete_working_object"):
+    ("storage.py", "delete_working_object"):
         "SampleStorage.delete, a sample's working copy",
 }
 

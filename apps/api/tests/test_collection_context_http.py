@@ -8,6 +8,7 @@ Fetched, and RunContext's rules are held against it. Pure: no database, no netwo
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import http.server
 import socket
 import socketserver
@@ -61,8 +62,7 @@ def server(monkeypatch):
     from noctornal_api import collection
 
     real = collection._is_blocked
-    monkeypatch.setattr(collection, "_is_blocked",
-                        lambda a: False if str(a) == "127.0.0.1" else real(a))
+    patch_names(monkeypatch, collection, "_is_blocked", lambda a: False if str(a) == "127.0.0.1" else real(a))
 
     def resolver(host, port, *args, **kwargs):
         if host == NAME:

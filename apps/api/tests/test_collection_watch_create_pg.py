@@ -19,6 +19,7 @@ DATABASE_URL-gated. Rows are `f53w-`.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 from datetime import date
 from uuid import uuid4
@@ -227,12 +228,13 @@ def test_a_pattern_the_compiler_gives_up_on_is_refused_not_a_500(monkeypatch):
     from types import SimpleNamespace
 
     from noctornal_api import collection
+    from noctornal_api.collection import watch_rules
 
     for boom in (RecursionError, OverflowError, ValueError):
         def compile_(*_a, _boom=boom, **_k):
             raise _boom("too much")
         with monkeypatch.context() as local:
-            local.setattr(collection, "re", SimpleNamespace(
+            local.setattr(watch_rules, "re", SimpleNamespace(
                 compile=compile_, IGNORECASE=re.IGNORECASE, error=re.error))
             assert "nested or repeated" in collection._pattern_problem("x")
     assert collection._pattern_problem("a+b") is None
@@ -411,7 +413,7 @@ def test_a_case_carries_a_bounded_number_of_watches(conn, monkeypatch):
     from noctornal_api import collection
     from noctornal_api.collection import CollectionError
 
-    monkeypatch.setattr(collection, "WATCH_MAX_PER_CASE", 2)
+    patch_names(monkeypatch, collection, "WATCH_MAX_PER_CASE", 2)
     w = _world(conn)
     _make(conn, w)
     _make(conn, w)

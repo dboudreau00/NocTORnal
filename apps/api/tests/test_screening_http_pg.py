@@ -12,6 +12,7 @@ Email prefix `scrh-`. Env-gated on DATABASE_URL.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import hashlib
 import os
 
@@ -47,8 +48,8 @@ def store(monkeypatch):
     import noctornal_api.samples as samples
     from lab_static_fixtures import MemoryStore
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
-    monkeypatch.setattr(samples, "PreservationStorage", lambda: _Held())
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "PreservationStorage", lambda: _Held())
     return memory
 
 

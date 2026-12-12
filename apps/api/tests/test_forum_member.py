@@ -15,6 +15,7 @@ socket guard refuses anything else.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import dataclasses
 import http.server
 import inspect
@@ -308,8 +309,8 @@ def stub(monkeypatch):
         def for_persona(conn, persona, *, context):
             return onion_route(persona["egress_profile_id"], context)
 
-        monkeypatch.setattr(collection, "_route_for_source", for_source)
-        monkeypatch.setattr(collection, "_route_for_persona", for_persona)
+        patch_names(monkeypatch, collection, "_route_for_source", for_source)
+        patch_names(monkeypatch, collection, "_route_for_persona", for_persona)
         yield harness
 
 

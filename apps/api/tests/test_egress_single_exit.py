@@ -85,7 +85,7 @@ PENDING: dict[str, set[str]] = {}
 
 #: Only these build EgressRoute objects: everything else takes its route
 #: from route_for (the pinned client accepts any route it is handed).
-ROUTE_BUILDERS = {"egress.py", "egress_policy.py", "collection.py"}
+ROUTE_BUILDERS = {"egress.py", "egress_policy.py", "http_core.py"}
 
 MESSAGE = ("Every outbound connection goes through egress.route_for (docs/00 decision 68): "
            "add a route, or add this module here with the reason it never leaves "

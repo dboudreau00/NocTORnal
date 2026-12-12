@@ -5,6 +5,7 @@ read from the shipped files.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import re
 from pathlib import Path
 
@@ -71,7 +72,7 @@ def test_the_readiness_check_reads_what_this_process_enforces(monkeypatch):
     monkeypatch.delenv(EVIDENCE_CAP_ENV, raising=False)
     monkeypatch.delenv(SAMPLE_CAP_ENV, raising=False)
     monkeypatch.setattr(evidence_router, "MAX_EVIDENCE_BYTES", 256 << 20)
-    monkeypatch.setattr(samples, "MAX_SAMPLE_BYTES", 256 << 20)
+    patch_names(monkeypatch, samples, "MAX_SAMPLE_BYTES", 256 << 20)
 
     unset = readiness._evidence_size_cap_declared(None)
     assert unset.ok is False and "unset" in unset.evidence and "256 MiB" in unset.evidence

@@ -10,6 +10,7 @@ Email prefix `sbxh-`. Env-gated on DATABASE_URL.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 
 import pytest
@@ -60,7 +61,7 @@ def cape(tmp_path, monkeypatch):
 def store(monkeypatch):
     import noctornal_api.samples as samples
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
     return memory
 
 

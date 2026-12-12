@@ -4,6 +4,7 @@ and the unfiltered listing is read through the start index rather than sorted wh
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -37,7 +38,7 @@ def conn(monkeypatch):
 def test_every_run_records_when_it_started(conn, monkeypatch):
     from noctornal_api import collection
 
-    monkeypatch.setattr(collection, "fetch", lambda url, **kw: (FEED, 200, None, None))
+    patch_names(monkeypatch, collection, "fetch", lambda url, **kw: (FEED, 200, None, None))
     source = h.source(conn, P, kind="RSS", parser="rss",
                       base_url="https://feed.example.test/rss")
     result = collection.CollectionService(conn).run_once(source, actor_id=None)

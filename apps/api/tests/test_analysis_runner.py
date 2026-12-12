@@ -16,6 +16,7 @@ Pure: no database. The children are real processes.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import hashlib
 import importlib.util
 import json
@@ -988,7 +989,7 @@ def test_the_triage_script_exits_1_when_no_policy_is_declared(monkeypatch, capsy
     from noctornal_api import db, samples
     for name in ("NOCTORNAL_PROHIBITED_CONTENT_POLICY", "NOCTORNAL_DESIGNATED_PERSON"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(samples, "policy_declared", lambda: (False, "no policy is declared"))
+    patch_names(monkeypatch, samples, "policy_declared", lambda: (False, "no policy is declared"))
 
     def forbidden(*_a, **_k):
         raise AssertionError("a connection was opened while refused")
@@ -1405,7 +1406,7 @@ class _Pass:
     def __init__(self, monkeypatch, *, run_status="DONE", compile_raises=None):
         self.claims = 0
         from noctornal_api import samples
-        monkeypatch.setattr(samples, "policy_declared", lambda: (True, ""))
+        patch_names(monkeypatch, samples, "policy_declared", lambda: (True, ""))
         monkeypatch.setattr(ar, "unavailable", lambda *a, **k: None)
         monkeypatch.setattr(lab_triage, "sweep_abandoned", lambda conn: 0)
         monkeypatch.setattr(lab_triage, "queue_depth", lambda conn: 5)
@@ -1488,7 +1489,7 @@ def test_the_triage_script_exits_1_on_an_interrupted_pass(monkeypatch, capsys):
     from noctornal_api import db, samples
     monkeypatch.setattr(db, "connect_system",
                         lambda *_a, **_k: SimpleNamespace(close=lambda: None))
-    monkeypatch.setattr(samples, "SampleStorage", lambda: None)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: None)
     monkeypatch.setattr(lab_triage, "run_due", lambda *a, **k: {
         "queued": 1, "done": 0, "failed": 0, "interrupted": 1})
     spec = importlib.util.spec_from_file_location(

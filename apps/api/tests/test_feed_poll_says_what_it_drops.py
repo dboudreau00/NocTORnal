@@ -6,6 +6,7 @@ transaction, every poll. Pure: the fetch is replaced.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 from noctornal_api import collection
 
 
@@ -15,8 +16,7 @@ def _feed(items: list[str]) -> bytes:
 
 
 def _poll(monkeypatch, body: bytes):
-    monkeypatch.setattr(collection, "fetch",
-                        lambda url, **_kw: (body, 200, None, None))
+    patch_names(monkeypatch, collection, "fetch", lambda url, **_kw: (body, 200, None, None))
     return collection.RssAdapter().fetch(base_url="https://feed.example/rss")
 
 

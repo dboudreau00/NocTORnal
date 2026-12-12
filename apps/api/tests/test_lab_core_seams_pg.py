@@ -9,6 +9,7 @@ Email prefix `lcs-`. Env-gated on DATABASE_URL.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import hashlib
 import os
 from uuid import uuid4
@@ -130,7 +131,7 @@ def test_every_lab_reader_goes_through_the_one_gate(conn, store, monkeypatch):
     assert svc.visible(s.id, clearance="RED")
     assert similar_ids() == {str(s.id), str(other.id)}
     real = samples.LAB_EXCLUSIONS
-    monkeypatch.setattr(samples, "LAB_EXCLUSIONS", ("false",))
+    patch_names(monkeypatch, samples, "LAB_EXCLUSIONS", ("false",))
     assert svc.queue(clearance="RED", states=samples.QUEUE_STATES) == []
     assert svc.visible(s.id, clearance="RED") is None
     with pytest.raises(samples.SampleError, match="no such sample"):
@@ -155,7 +156,7 @@ def test_every_lab_reader_goes_through_the_one_gate(conn, store, monkeypatch):
     # And the retrohunt finds both once the exclusion is lifted (s's run
     # was ended by the claim above; other's submission run is still
     # queued, so one is queued anew and one merges).
-    monkeypatch.setattr(samples, "LAB_EXCLUSIONS", real)
+    patch_names(monkeypatch, samples, "LAB_EXCLUSIONS", real)
     counts = hunt()
     assert counts["queued"] + counts["merged"] == 2, counts
 

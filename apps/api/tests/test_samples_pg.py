@@ -14,6 +14,7 @@ import os
 from datetime import date
 from uuid import uuid4
 
+from patch_helpers import patch_names
 import pytest
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
@@ -265,7 +266,7 @@ def test_the_same_binary_is_not_stored_twice(conn, svc):
 def test_an_oversized_submission_is_refused(conn, svc, monkeypatch):
     from noctornal_api import samples
     from noctornal_api.samples import SampleError
-    monkeypatch.setattr(samples, "MAX_SAMPLE_BYTES", 16)
+    patch_names(monkeypatch, samples, "MAX_SAMPLE_BYTES", 16)
     alice = _user(conn)
     with pytest.raises(SampleError, match="exceeds"):
         svc.submit(FAKE_PE, submitted_by=alice)

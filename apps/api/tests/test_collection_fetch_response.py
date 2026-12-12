@@ -6,6 +6,7 @@ Pure: no database, and no network beyond loopback.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import email.parser
 import email.policy
 import http.server
@@ -63,8 +64,7 @@ class _Scripted(http.server.HTTPServer):
 @pytest.fixture
 def standin(monkeypatch):
     real = collection._is_blocked
-    monkeypatch.setattr(collection, "_is_blocked",
-                        lambda a: False if str(a) == PUBLIC else real(a))
+    patch_names(monkeypatch, collection, "_is_blocked", lambda a: False if str(a) == PUBLIC else real(a))
     resolver = _Rebinder(first=[PUBLIC], later=[PUBLIC])
     monkeypatch.setattr(socket, "getaddrinfo", resolver)
     return resolver

@@ -95,7 +95,7 @@ _OWED: dict[tuple[str, str], str] = {}
 #: definer that says who may ask, and never through the table.
 _THROUGH_A_DEFINER: dict[tuple[str, str], str] = {
     # The detonation sign-off: the Lab analyst who asks is seldom on the case (0191).
-    ("samples.py", "SampleService.detonation_authorisers"): "iam.case_leads(",
+    ("samples/service_lab.py", "ServiceLab.detonation_authorisers"): "iam.case_leads(",
 }
 
 #: Functions that put the gate to a connection nobody has bound: the resolver's own read of the

@@ -7,6 +7,7 @@ registry is replaced with one holding a stub authority adapter. DATABASE_URL-gat
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -37,7 +38,7 @@ def _registry(monkeypatch, **attrs):
     from noctornal_api import collection
 
     stub = h.StubAuthorityAdapter(**attrs)
-    monkeypatch.setattr(collection, "default_adapters", lambda: h.adapters(stub))
+    patch_names(monkeypatch, collection, "default_adapters", lambda: h.adapters(stub))
     return stub
 
 
@@ -51,7 +52,7 @@ def _rows(conn):
 def test_both_rows_are_idle_green_with_no_forum_or_telegram_source(conn, monkeypatch):
     from noctornal_api import collection
 
-    monkeypatch.setattr(collection, "default_adapters", lambda: h.adapters())
+    patch_names(monkeypatch, collection, "default_adapters", lambda: h.adapters())
     rows = _rows(conn)
     for name in ("collection_sources_configured", "collection_authority_current"):
         assert rows[name].ok, rows[name]

@@ -35,13 +35,13 @@ SCHEMA = Path(__file__).resolve().parents[3] / "db" / "schema.sql"
 #: whole module) -> why its document reads need no compartment predicate.
 #: APPEND-ONLY, marked `# gNN:`.
 EXEMPT: dict[str, str] = {
-    "collection:CollectionService._store_document": (
+    "collection/service_persist:ServicePersist._store_document": (
         "the collector's writer: it asks whether a poll's item is stored "
         "already and shows nothing to a person"),
-    "collection:CollectionService._match_watches": (
+    "collection/service_watches:ServiceWatches._match_watches": (
         "the collector's watch matcher: it finds the row a poll just stored "
         "to hang a hit on, and shows nothing to a person"),
-    "collection:CollectionService._suppressed": (
+    "collection/service_watches:ServiceWatches._suppressed": (
         "the collector's suppression window: it asks whether a thread hit "
         "recently, and shows nothing to a person"),
     "retention/due:DueMixin.due": (
@@ -55,13 +55,13 @@ EXEMPT: dict[str, str] = {
         "readability, which includes the document's compartments "
         "(_READABLE), and the date is written, never shown here"),
     # The collector's and the retention sweep's own statements: worker paths with no reader and no label check.
-    "collection:CollectionService._attach_raw": (
+    "collection/service_persist:ServicePersist._attach_raw": (
         "the collector's writer: it points a document it just stored at its "
         "markup object, and shows nothing to a person"),
-    "collection:CollectionService._delete_unused_raw": (
+    "collection/service_persist:ServicePersist._delete_unused_raw": (
         "the collector's clean-up: it asks whether any document still names a "
         "markup object before deleting it, and shows nothing to a person"),
-    "collection:CollectionService._mark_deleted": (
+    "collection/service_persist:ServicePersist._mark_deleted": (
         "the collector's writer: it flags the latest version of an item the "
         "site no longer shows, and shows nothing to a person"),
     # Telegram: the adapter's commit marks deletions on the latest version of each message; a worker path.

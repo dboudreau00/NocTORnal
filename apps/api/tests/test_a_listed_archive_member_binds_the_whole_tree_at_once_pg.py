@@ -10,6 +10,7 @@ Email prefix `arbn-`. Env-gated on DATABASE_URL.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 
 import pytest
@@ -53,9 +54,9 @@ def conn(monkeypatch):
 def store(monkeypatch):
     import noctornal_api.samples as samples
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
     held = MemoryPreservation()
-    monkeypatch.setattr(samples, "PreservationStorage", lambda: held)
+    patch_names(monkeypatch, samples, "PreservationStorage", lambda: held)
     return memory
 
 

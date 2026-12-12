@@ -6,6 +6,7 @@ Pure: no database, and no network beyond loopback.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import http.server
 import inspect
 import socket
@@ -85,11 +86,10 @@ def public(monkeypatch):
 def test_the_collector_seam_still_reaches_the_connect(public, monkeypatch):
     server, port, _resolver = public
     # 127.0.0.1 played as public: fetch connects.
-    monkeypatch.setattr(collection, "_is_blocked",
-                        lambda address: str(address) != PUBLIC)
+    patch_names(monkeypatch, collection, "_is_blocked", lambda address: str(address) != PUBLIC)
     assert fetch(f"http://{NAME}:{port}/feed", timeout=5)[:2] == (b"<rss/>", 200)
     # And told that everything is internal, fetch refuses the same URL.
-    monkeypatch.setattr(collection, "_is_blocked", lambda address: True)
+    patch_names(monkeypatch, collection, "_is_blocked", lambda address: True)
     with pytest.raises(CollectionError, match="private address space"):
         fetch(f"http://{NAME}:{port}/feed", timeout=5)
     assert len(server.connections) == 1
@@ -115,7 +115,7 @@ def test_the_hardening_redirect_chain_shape_passes_through_the_seam(monkeypatch)
     try:
         port = server.server_address[1]
         _Redirector.target = f"http://localhost:{port}/next"
-        monkeypatch.setattr("noctornal_api.collection._is_blocked", lambda _a: False)
+        patch_names(monkeypatch, collection, "_is_blocked", lambda _a: False)
         with pytest.raises(pinned_http.RedirectRefused, match="redirect"):
             fetch(f"http://127.0.0.1:{port}/start")
     finally:
@@ -148,8 +148,7 @@ def test_every_asserted_message_is_unchanged(public, monkeypatch):
             fetch(url, timeout=5)
         assert str(caught.value) == message, url
     real = collection._is_blocked
-    monkeypatch.setattr(collection, "_is_blocked",
-                        lambda a: False if str(a) == PUBLIC else real(a))
+    patch_names(monkeypatch, collection, "_is_blocked", lambda a: False if str(a) == PUBLIC else real(a))
     server.status = 503
     with pytest.raises(CollectionError) as caught:
         fetch(f"http://{NAME}:{port}/feed", timeout=5)
@@ -192,8 +191,7 @@ def test_error_class_names_the_subclass(public, monkeypatch):
     """run_once stores type(exc).__name__ as collection_run.error_class."""
     server, port, _resolver = public
     real = collection._is_blocked
-    monkeypatch.setattr(collection, "_is_blocked",
-                        lambda a: False if str(a) == PUBLIC else real(a))
+    patch_names(monkeypatch, collection, "_is_blocked", lambda a: False if str(a) == PUBLIC else real(a))
     server.status = 503
     try:
         fetch(f"http://{NAME}:{port}/feed", timeout=5)
