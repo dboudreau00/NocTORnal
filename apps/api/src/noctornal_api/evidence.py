@@ -59,7 +59,7 @@ from noctornal_api.objectstore.versions import (
 )
 from noctornal_api.objectstore.versions import delete_every_version
 # The Lab's ticket, reused for an exhibit (0068): its lifetime, and its
-# sampled counter for strings that match no ticket. Private to samples.py
+# sampled counter for strings that match no ticket. Private to the `samples` package
 # and imported rather than copied, so the two tickets cannot drift apart.
 from noctornal_api.samples import (
     DOWNLOAD_TICKET_TTL_SECONDS,

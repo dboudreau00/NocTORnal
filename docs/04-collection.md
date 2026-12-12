@@ -2,7 +2,7 @@
 
 ## Adapter contract
 
-Every source kind implements one contract, `Adapter` in `collection.py`,
+Every source kind implements one contract, `Adapter` in `collection/contract.py`,
 and is registered in one place, `default_adapters()`: `rss`, `xenforo`,
 `mybb` (public boards), `xenforo_member` and `mybb_member` (a board read as
 a signed-in member), and `telegram`. New platforms are new adapters, never

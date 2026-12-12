@@ -101,7 +101,7 @@ some, from someone qualified in each jurisdiction you operate in (decision
 
 ### L1: Prohibited content in the sample store
 
-**Built:** `samples.py`, Alembic 0031. Ingest is refused until
+**Built:** `samples/` (the declaration is `samples/policy.py`), Alembic 0031. Ingest is refused until
 `NOCTORNAL_PROHIBITED_CONTENT_POLICY` and `NOCTORNAL_DESIGNATED_PERSON` are
 set. `REJECTED` **preserves** by default (docs/17 F2, decided by the owner on
 2026-09-22): the encrypted bytes move into their own object-locked store
@@ -208,7 +208,7 @@ the subjects of the investigation.
 
 ### L3: Persona operation and computer-misuse exposure
 
-**Built:** `collection.py`, persona vault. Credentials are envelope-encrypted
+**Built:** `collection/` (the persona vault is `collection/vault.py`), persona vault. Credentials are envelope-encrypted
 and decrypted only inside `PersonaVault.use()`, which in production runs in
 the collector process, the one service holding the persona key (invariant 7).
 

@@ -524,7 +524,7 @@ LIMITS: dict[str, Limit] = {
     #
     # The credential may be a one-shot ticket in the request BODY, so the sample process cannot tell
     # an authorised caller from a stranger until it has looked one up. A ticket matching no row is a
-    # sampled warning rather than an `audit.event` row (`samples.py`), since that table is
+    # sampled warning rather than an `audit.event` row (`samples/tickets.py`), since that table is
     # append-only, hash-chained and serialised by an advisory lock. This limit is the other half:
     # the refusals that DO still audit each name a real minted ticket, so replaying one spent ticket
     # in a loop would write an undeletable row per attempt.

@@ -40,7 +40,7 @@ DECISION_REF = "decision 68"
 
 
 # ---------------------------------------------------------------------------
-# The classifier, moved verbatim from collection.py (docs/20 section 2.2)
+# The classifier, moved verbatim from the old collection.py (now `collection/http_core.py`; docs/20 section 2.2)
 # ---------------------------------------------------------------------------
 
 #: Private ranges an outbound fetch must never reach. The address judged here is the address connected to, so
@@ -1098,7 +1098,7 @@ def admit(address: IPAddress, *, policy: RoutePolicy, rule: Rule | None,
         raise Refusal("metadata_address")
     if _inside(unwrapped, policy.internal):
         raise Refusal("internal_address")
-    # `_blocked_override` exists only so collection.py keeps the test seam
+    # `_blocked_override` exists only so `collection/http_core.py` keeps the test seam
     # its suites patch (docs/20 section 5.8); it is on no public signature of
     # pinned_http.
     blocked = (_blocked_override or is_blocked)(address)

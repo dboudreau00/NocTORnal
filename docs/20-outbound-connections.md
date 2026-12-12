@@ -47,7 +47,7 @@ Contents:
 |---|---|---|
 | `apps/api/src/noctornal_api/egress_policy.py` | The address classifier, destination rules, route policy, the closed code table, the wire grammar, `EgressRoute` | Only together with this document. Every code, grammar rule and field a consumer needs is already here. |
 | `apps/api/src/noctornal_api/pinned_http.py` | The one outbound HTTP client, its errors, the redactor | Only together with this document. |
-| `collection.py`, its HTTP-core region | The collector's two wrappers over the client (section 5.8) | Only together with this document. |
+| `collection/http_core.py` | The collector's two wrappers over the client (section 5.8) | Only together with this document. |
 | `egress.py`, the route section | `route_for`, `proxy_settings`, `boundary`, the provider lookup | Only together with this document. |
 | `egress.py`, the registries | `Destination` members with their gate line, `INTEGRATIONS`, `INTEGRATION_FAMILIES`, `OUTBOUND_USES` | Append-only, one marked line per addition. |
 | `readiness/egress.py`, `_egress_boundary` | The `egress_boundary` row | Its proxy branch calls the provider (section 7). |
@@ -74,7 +74,7 @@ and none has a classifier of its own.
 ### 2.2 Address classes and fixed facts
 
 - `BLOCKED_NETWORKS`, `METADATA_HOSTS` and `is_blocked(address)`: the
-  collector's classifier, which `collection.py` re-exports as the same
+  collector's classifier, which the `collection` package re-exports as the same
   objects. `is_blocked` asks the address what it is first (an
   IPv4-mapped address is unwrapped, a 6to4 address embedding an internal
   one is internal) and uses the list only for ranges the standard library
@@ -385,7 +385,7 @@ What a consumer may read:
 ### 5.2 Errors
 
 ```
-CollectionError(Exception)                  # collection.py re-exports it
+CollectionError(Exception)                  # collection/__init__.py re-exports it
  └ OutboundError(.code, .request_sent, .request_complete, .connected)
     ├ DestinationRefused(.host)
     ├ UnresolvableHost(.host, .permanent)   # "cannot resolve {host}"
@@ -527,7 +527,7 @@ or `outside`. The route provider calls it, because the provider never dials.
 ### 5.8 Redaction and the collector's wrappers
 
 `redact()`, `secret_in_scope()` and the credential patterns live here and
-`collection.py` re-exports them under the collector's names;
+`collection/__init__.py` re-exports them under the collector's names;
 `live_secret_in(text)` says whether a live secret appears in a text.
 `scrub_live_secrets(text, markup=False, json_escaped=False)` removes exactly
 the live secrets the process holds and nothing else, for material that is kept

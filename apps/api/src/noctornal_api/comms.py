@@ -385,7 +385,7 @@ class CommsService:
     Every `comms` table carries its own `classification` and `compartments`, and
     `check_writable_labels` caps a writer at their OWN clearance, so a row can sit above its case.
     `require("comms.read")` authorises against the case only, so without the element-label filter a
-    reader cleared for the case would receive that row. `read.py`, `evidence.py`, `samples.py` and
+    reader cleared for the case would receive that row. `read.py`, `evidence.py`, `samples/` and
     `coparticipation.py` filter the same way.
 
     Clearance is optional so the write paths and the platform catalogue, which carry no case-scoped

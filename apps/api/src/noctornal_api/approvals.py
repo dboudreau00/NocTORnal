@@ -1288,7 +1288,7 @@ class ApprovalService:
         endpoint and the out-of-schedule evidence purge) call `consume()` inside
         `with conn.transaction():` and catch `ApprovalError` outside it, so a row inserted on the
         same connection would be rolled back by the very exception it explains and replay attempts
-        would leave no trace. A second connection is the technique `collection.py` uses to keep a
+        would leave no trace. A second connection is the technique `collection/` uses to keep a
         RUNNING row alive across an unwind. If it cannot be opened the refusal still stands: failing
         to record an attempt must never become a way to make the attempt succeed.
         """
