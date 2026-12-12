@@ -81,7 +81,10 @@ function mk(tag, id) {
     classList: { s: new Set(), add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); },
       contains(c) { return this.s.has(c); },
       toggle(c, on) { if (on) this.s.add(c); else this.s.delete(c); } },
-    appendChild(c) { this.children.push(c); return c; },
+    appendChild(c) {
+      if (c.tag === '#fragment') { for (const k of c.children.splice(0)) this.children.push(k); return c; }
+      this.children.push(c); return c; },
+    replaceChildren(...cs) { this.children = []; for (const c of cs) this.appendChild(c); },
     setAttribute(k, v) { this.attrs[k] = String(v); },
     getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
     addEventListener(t, f) { (this.handlers[t] = this.handlers[t] || []).push(f); },
@@ -112,7 +115,8 @@ function opts(select, pairs, selected) {
   const hit = pairs.find(([v]) => v === selected);
   select.value = hit ? hit[0] : (pairs.length ? pairs[0][0] : '');
 }
-const document = { createTextNode(t) { return { tag: '#text', textContent: String(t), children: [] }; },
+const document = { createDocumentFragment() { return el('#fragment'); },
+  createTextNode(t) { return { tag: '#text', textContent: String(t), children: [] }; },
   querySelectorAll(sel) {
     if (sel === '#an-table th[data-sort]') return ths;
     return [];

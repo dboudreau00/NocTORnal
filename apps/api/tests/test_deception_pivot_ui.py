@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from console_source import console_source
+from console_source import console_source, module_text
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -324,9 +324,8 @@ def test_each_empty_state_says_how_records_arrive():
 
 
 def test_the_forms_are_emptied_on_a_case_switch():
-    js = _js()
-    start = js.index("/* --- deception: phishing captures, BEC email")
-    region = _code(js[start:js.index("/* --- wiring ---", start)])
+    text = module_text("deception")
+    region = _code(text[text.index("/* --- deception: phishing captures, BEC email"):])
     m = re.search(r"onCaseSwitch\(\(\) => \{(.*?)\}\);", region, re.S)
     assert m
     for form in ("dcp-cap-new", "dcp-eml-new", "dcp-call-new"):

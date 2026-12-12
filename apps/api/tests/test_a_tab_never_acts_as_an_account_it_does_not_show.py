@@ -83,6 +83,8 @@ const sent = [];
 const ended = [];
 let browserHolds = null;
 function _busy() {}
+function shared(key, run) { return run(); }
+function dropFlights() {}
 async function _fetch(path, o, headers) {
   sent.push({ path, method: o.method || 'GET', headers });
   if (path === '/auth/me') return { user_id: browserHolds };
@@ -93,7 +95,8 @@ function endSession(title, detail, evenWhileBooting, keepCookies) {
   SESSION.userId = null;
 }
 """
-    names = ["csrfCookie", "authHeaders", "headersAs", "api", "confirmCookieAccount",
+    names = ["csrfCookie", "authHeaders", "headersAs", "api", "sharesRead", "send",
+             "confirmCookieAccount",
              "endForAnotherAccount"]
     body = "".join(_fn(n) + "\n" for n in names)
     body += "let _cookieOwnerCheck = null;\n"
@@ -150,7 +153,7 @@ def test_the_tab_takes_on_the_pair_it_signed_in_with_and_keeps_anothers_cookies(
     assert "SESSION.csrf = csrfAsked;" in start
     end = _fn("endSession")
     assert "if (!keepCookies) {" in end, "ending this tab would delete another account's CSRF cookie"
-    assert "await confirmCookieAccount();" in _fn("api")
+    assert "await confirmCookieAccount();" in _fn("send")
 
 
 def test_an_export_from_a_tab_showing_one_analyst_is_not_sent_as_another():

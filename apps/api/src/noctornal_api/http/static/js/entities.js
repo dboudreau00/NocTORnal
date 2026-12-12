@@ -1,7 +1,8 @@
 /* The entity list. */
 
 import {
-  $, TLP, caseChanged, caseToken, clear, countOf, el, fmtWhen, hueClass, onCaseSwitch, opts, show,
+  $, TLP, caseChanged, caseToken, countOf, debounce, el, fmtWhen, hueClass, onCaseSwitch, opts,
+  show,
   state, tlpChip, typeName,
 } from './core.js';
 import { api, cpath } from './api.js';
@@ -94,7 +95,7 @@ export async function refreshEntityTotal() {
 }
 
 export function wireEntityList() {
-  $('ent-find').addEventListener('input', renderEntities);
+  $('ent-find').addEventListener('input', debounce(renderEntities, 120));
   for (const th of document.querySelectorAll('#pane-entities th[data-sort]')) {
     const btn = th.querySelector('button');
     if (!btn) continue;
@@ -117,7 +118,7 @@ export function renderEntities() {
     entityRows(state.nodes, filter, $('ent-find').value),
     entityList.sort, entityList.dir);
   const body = $('ent-body');
-  clear(body);
+  const built = document.createDocumentFragment();
   for (const n of rows) {
     const tr = el('tr');
     tr.tabIndex = 0;
@@ -148,8 +149,9 @@ export function renderEntities() {
     tr.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(n.id); }
     });
-    body.appendChild(tr);
+    built.appendChild(tr);
   }
+  body.replaceChildren(built);
   show($('ent-empty'), rows.length === 0);
   /* Case totals, not projection totals: this list is the case file, and the
      projection's own counts live next to the canvas where they belong. */

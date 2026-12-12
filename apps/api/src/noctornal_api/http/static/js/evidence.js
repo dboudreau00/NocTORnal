@@ -227,12 +227,16 @@ async function lengthenLocks() {
 
 function renderEvidence() {
   const list = $('ev-list');
-  clear(list);
   const page = evView.page;
-  if (!page) return;
-  for (const ev of page.items || []) {
-    list.appendChild(exhibitCardWithSimilar(ev, page));
+  if (!page) {
+    clear(list);
+    return;
   }
+  const cards = document.createDocumentFragment();
+  for (const ev of page.items || []) {
+    cards.appendChild(exhibitCardWithSimilar(ev, page));
+  }
+  list.replaceChildren(cards);
   setMsg($('ev-count'), registerCountText(page, evView));
   renderShortLocks(page);
   show($('ev-empty'), (Number(page.total) || 0) === 0);

@@ -363,7 +363,7 @@ def test_the_busy_indicator_cannot_get_stuck_on():
     working when it has given up. The decrement has to be in a `finally`,
     because half the calls in this app throw on a 403 by design."""
     js = _js()
-    start = js.index("async function api(path, options)")
+    start = js.index("async function send(path, o)")
     body = js[start:js.index("\nasync function", start + 10)]
     assert "_busy(+1)" in body
     assert "finally {" in body and "_busy(-1)" in body, (
