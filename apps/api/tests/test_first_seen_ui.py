@@ -73,6 +73,7 @@ def test_no_shipped_text_still_says_first_seen_is_never_filled():
     stale = ('First seen column stays "not recorded"',
              "no service writes it")
     paths = [*(REPO / "scripts").glob("*.py"), *API.rglob("*.py"), APP_JS,
+             *(API / "http" / "static" / "js").glob("*.js"),
              *(REPO / "docs").glob("*.md")]
     assert len(paths) > 50, "the scan found the tree"
     for path in paths:

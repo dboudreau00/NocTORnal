@@ -141,7 +141,7 @@ def flown() -> dict:
     node = _node()
     if not node:
         pytest.skip("node is not installed here; the static checks still ran")
-    run = subprocess.run([node, "-e", _HARNESS, str(FLIGHTS)], capture_output=True, text=True,
+    run = subprocess.run([node, "-e", _HARNESS, str(FLIGHTS)], capture_output=True, text=True, encoding="utf-8",
                          timeout=60, check=False)
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
