@@ -143,12 +143,12 @@ def test_a_hold_lift_is_unconditional_and_lasts_three_days():
 #: operation names as `enforced_at`. The database refuses a lift without the approval as well
 #: (`test_hold_lift_guard_pg.py`); this finds a new writer before it ever runs.
 _HOLD_WRITERS = {
-    "core.evidence": {"retention.py::set_legal_hold",
-                      "retention.py::_lift_exhibit_hold"},
-    'core."case"': {"retention.py::set_case_legal_hold",
-                    "retention.py::_lift_case_hold"},
-    "collect.document": {"retention.py::_document_hold_locked",
-                         "retention.py::_lift_document_hold"},
+    "core.evidence": {"retention/holds.py::set_legal_hold",
+                      "retention/holds.py::_lift_exhibit_hold"},
+    'core."case"': {"retention/holds.py::set_case_legal_hold",
+                    "retention/holds.py::_lift_case_hold"},
+    "collect.document": {"retention/document_holds.py::_document_hold_locked",
+                         "retention/document_holds.py::_lift_document_hold"},
 }
 
 _HOLD_UPDATE = {

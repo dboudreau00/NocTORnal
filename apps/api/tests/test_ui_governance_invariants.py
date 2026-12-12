@@ -314,14 +314,14 @@ def test_the_tombstone_row_reads_what_a_tombstone_carries():
     for key in ("object_count", "purged_by_name", "rule", "authority"):
         assert "t." + key in row, key
     assert "object_id" not in row and "sha256" not in row
-    retention = (SRC / "retention.py").read_text(encoding="utf-8")
+    retention = "\n".join(p.read_text(encoding="utf-8") for p in sorted((SRC / "retention").glob("*.py")))
     for key in ("object_count", "purged_by", "storage_outcome", "rule"):
         assert f'"{key}"' in retention, key
 
 
 def test_every_storage_outcome_is_drawn():
     """A batch the object lock refused was listed as destroyed."""
-    retention = (SRC / "retention.py").read_text(encoding="utf-8")
+    retention = "\n".join(p.read_text(encoding="utf-8") for p in sorted((SRC / "retention").glob("*.py")))
     outcomes = re.findall(r'^STORAGE_\w+ = "([A-Z_]+)"', retention, re.M)
     assert len(outcomes) == 4, outcomes
     body = _fn("tombStorage")
@@ -333,7 +333,7 @@ def test_an_early_purge_the_store_refused_is_not_called_self_healing():
     """`purge_out_of_schedule` has no next sweep: a refused exhibit is not due and never comes back
     due. The row must not say it "stays due until the lock expires", or a court-ordered early
     destruction refused by object lock reads as one that would finish itself."""
-    retention = (SRC / "retention.py").read_text(encoding="utf-8")
+    retention = "\n".join(p.read_text(encoding="utf-8") for p in sorted((SRC / "retention").glob("*.py")))
     assert 'rule="out-of-schedule"' in retention
     body = _fn("tombStorage")
     assert "t.rule === 'out-of-schedule'" in body

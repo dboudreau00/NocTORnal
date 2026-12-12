@@ -148,7 +148,7 @@ OPERATIONS: dict[str, Operation] = {
         ttl=timedelta(hours=24),
         description="Destroy evidence outside the retention schedule",
         scope="case",
-        enforced_at="retention.py::RetentionService.purge_out_of_schedule",
+        enforced_at="retention/purge.py::PurgeMixin.purge_out_of_schedule",
     ),
     "role.manage": Operation(
         key="role.manage", permission="role.manage", ttl=timedelta(hours=24),
@@ -203,7 +203,7 @@ OPERATIONS: dict[str, Operation] = {
         key=LIFT_EXHIBIT, permission="retention.manage", ttl=LIFT_TTL,
         description="Lift the legal hold on an exhibit",
         scope="case",
-        enforced_at="retention.py::RetentionService._lift_exhibit_hold",
+        enforced_at="retention/holds.py::HoldsMixin._lift_exhibit_hold",
     ),
     # A case's hold, the same way. The second person is cleared for everything the case's hold
     # governs, as the one who lifts must be (`retention.RetentionService.ceiling_covers`).
@@ -211,7 +211,7 @@ OPERATIONS: dict[str, Operation] = {
         key=LIFT_CASE, permission="retention.manage", ttl=LIFT_TTL,
         description="Lift the legal hold on a case",
         scope="case",
-        enforced_at="retention.py::RetentionService._lift_case_hold",
+        enforced_at="retention/holds.py::HoldsMixin._lift_case_hold",
     ),
     # A collected document's hold, every version at once. A document belongs to no case, so the
     # request is deployment-wide and decided through the global routes; the second person holds
@@ -221,7 +221,7 @@ OPERATIONS: dict[str, Operation] = {
         key=LIFT_DOCUMENT, permission="retention.manage", ttl=LIFT_TTL,
         description="Lift the legal hold on a collected document",
         scope="global",
-        enforced_at="retention.py::RetentionService._lift_document_hold",
+        enforced_at="retention/document_holds.py::DocumentHoldsMixin._lift_document_hold",
     ),
 }
 

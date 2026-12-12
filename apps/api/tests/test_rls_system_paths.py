@@ -146,7 +146,7 @@ _MUST_BE_SYSTEM = {
     ("http/routers/embeddings.py", "run_embedding_pass"): "EMBEDDINGS",
     # One item embedded on demand, after the route proved it readable: the queue is the system's.
     ("http/routers/similarity.py", "_stored_or_now"): "EMBEDDINGS",
-    ("readiness.py", "_probe_connections"): "READINESS",
+    ("readiness/register.py", "_probe_connections"): "READINESS",
     # The Lab under policy (0121). A submission's duplicate check, the officer's label-free screening
     # record and its passes, and the lookup refusal for the hash of never-screened material.
     ("http/routers/samples.py", "submit"): "SAMPLE_INTAKE",
@@ -187,7 +187,7 @@ def test_the_work_that_must_see_every_row_runs_on_a_system_connection():
 def test_a_legal_hold_that_changed_nothing_is_refused():
     """A legal hold on an exhibit: a blind UPDATE that matched no row must
     not be audited as a hold."""
-    tree = ast.parse((SRC / "retention.py").read_text(encoding="utf-8"))
+    tree = ast.parse((SRC / "retention" / "holds.py").read_text(encoding="utf-8"))
     fn = next(n for n in ast.walk(tree)
               if isinstance(n, ast.FunctionDef) and n.name == "set_legal_hold")
     assert "rowcount != 1" in ast.unparse(fn)
