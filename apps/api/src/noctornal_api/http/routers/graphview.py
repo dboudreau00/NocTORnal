@@ -277,11 +277,12 @@ def save_layout(
         rows = [(projection_id, pos.node_id, pos.x, pos.y, pos.is_pinned)
                 for pos in body.positions if pos.node_id in valid]
         if rows:
-            conn.cursor().executemany(
-                """INSERT INTO analytics.layout_position
-                       (projection_id, node_id, x, y, is_pinned)
-                   VALUES (%s, %s, %s, %s, %s)
-                   ON CONFLICT (projection_id, node_id) DO UPDATE
-                       SET x = EXCLUDED.x, y = EXCLUDED.y,
-                           is_pinned = EXCLUDED.is_pinned""", rows)
+            with conn.cursor() as cur:
+                cur.executemany(
+                    """INSERT INTO analytics.layout_position
+                           (projection_id, node_id, x, y, is_pinned)
+                       VALUES (%s, %s, %s, %s, %s)
+                       ON CONFLICT (projection_id, node_id) DO UPDATE
+                           SET x = EXCLUDED.x, y = EXCLUDED.y,
+                               is_pinned = EXCLUDED.is_pinned""", rows)
     return Response(status_code=204)

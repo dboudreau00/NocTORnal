@@ -11,17 +11,18 @@ codebase.
 ### The console
 
 - **The console script is a set of modules.** `app.js` was one file of about 41,500
-  lines. It is now an entry of about 130 lines and 67 modules under `static/js/`, loaded
+  lines. It is now an entry of about 130 lines and 68 modules under `static/js/`, loaded
   by the browser as ES modules with no build step, under the same Content Security
   Policy. Start-up runs once, from the entry, after every module has loaded.
 - **Two panes asking for the same thing at once ask the server once.** Identical reads
   that overlap share one request, and any write clears them before it is sent and again
-  when it is answered, so nothing read before a change is shown after it. A long list is
+  when it is answered, and a live change from another analyst ends them before its
+  refetch, so nothing read before a change is shown after it. A long list is
   built off the page and swapped in once, and the entity filter waits until typing
   pauses.
 - **The console lays out at every width.** The stylesheet has one breakpoint scale
   (phone 700, tablet 900, compact 1180, laptop 1320, wide 1500, and short heights of 820
-  and 620 pixels), where it had nineteen queries on eleven values. Measured in a browser
+  and 620 pixels), where it had fifteen size queries on ten values. Measured in a browser
   across every pane and sheet from 320 to 1920 pixels: no pane scrolls sideways, no
   element is wider than its pane, rows wrap instead of squeezing a field, and on a touch
   screen every control is at least 44 pixels. At 1440 and 1920 pixels the layout is as
@@ -31,16 +32,22 @@ codebase.
 
 - **Four large services are packages.** `collection`, `samples`, `readiness` and
   `retention` were single files of 2,900 to 5,200 lines; each is now a package of
-  submodules, and every import path that worked before still works.
-- **List parameters are spelled one way.** Every paged list takes `limit` and `offset`
-  through one helper with the same bounds it had, and the three deception lists, which
-  had no bound, take 1 to 1000. A lookup refusal is a problem document like every other
-  error.
+  submodules, and every name the old modules defined is still imported from the same
+  path.
+- **List parameters are spelled one way.** Paged lists take `limit` and `offset` through
+  one helper with the same defaults and caps they had. The three deception lists, which
+  had no bound, now refuse a `limit` outside 1 to 1000, and still return at most 500 rows.
+  A lookup refusal is a problem document like every other error.
 - **Every paged list ends its order in a unique column.** Tags, a node's tags and sets
   joined selectors, assertions and set members, so ties across a page boundary are
   neither skipped nor repeated.
 - **Two loops of queries are one query each.** Saving a sociogram layout writes every
   position in one batch, and the governance due list reads every case's facts at once.
+
+- **Loading the console spends a budget of its own.** A page load now reads about 75
+  files, so a read of the console's own files under `/ui` is metered by a separate pair
+  of blanket limits sized for that (decision 243), and never spends the budget the API's
+  calls need. It is still bounded, per session and per address.
 
 ### Fixed
 

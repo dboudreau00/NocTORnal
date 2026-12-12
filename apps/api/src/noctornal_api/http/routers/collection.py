@@ -57,6 +57,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.readiness import blocking_failures
 from noctornal_api.security.access import AccessResolutionError, evaluate
 from noctornal_api.stores import PgAccessResolver
@@ -483,7 +484,7 @@ def egress_separation(
 @router.get("/runs", response_model=dict)
 def runs(
     source_id: UUID | None = Query(None),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(require_global("collection.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -541,7 +542,7 @@ def _attach_document_lifts(conn: psycopg.Connection, user: CurrentUser, docs: li
 def documents(
     source_id: UUID | None = Query(default=None),
     triage_state: str | None = Query(default=None),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require_global("collection.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -623,7 +624,7 @@ case_router = APIRouter(prefix="/cases/{case_id}/collection",
 def watch_hits(
     case_id: UUID,
     unacknowledged_only: bool = Query(default=False),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require("collection.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
