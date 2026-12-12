@@ -169,7 +169,8 @@ def test_the_dead_selectors_are_gone():
     had since the key moved behind a button) are in neither index.html nor app.js."""
     css = _css()
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    from console_source import console_source
+    js = console_source()
     for name in ("insp-more", "rd-warn", "legend-sep"):
         assert name not in css, name
         assert name not in html and name not in js, f"{name} is in use: restore its rule"

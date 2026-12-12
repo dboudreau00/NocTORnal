@@ -519,7 +519,8 @@ def test_placements_on_a_read_only_case_are_never_marked_or_stored():
 
 
 def test_nothing_still_says_the_server_accepts_the_writes():
-    for path in (APP_JS, INDEX):
+    # Every module of the console, not the entry alone: the entry holds no logic of its own.
+    for path in (*sorted((STATIC / "js").glob("*.js")), APP_JS, INDEX):
         text = path.read_text(encoding="utf-8")
         assert "does not refuse such writes" not in text, path.name
         assert "server does\n       not refuse" not in text, path.name

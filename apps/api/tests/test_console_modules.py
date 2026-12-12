@@ -145,7 +145,7 @@ def test_every_file_parses_as_a_module(path):
     if not node:
         pytest.skip("node is not installed here; the static checks still ran")
     run = subprocess.run([node, "--input-type=module", "--check"],
-                         input=path.read_text(encoding="utf-8"), capture_output=True, text=True,
+                         input=path.read_text(encoding="utf-8"), capture_output=True, text=True, encoding="utf-8",
                          timeout=60, check=False)
     assert run.returncode == 0, run.stderr
 
@@ -197,7 +197,7 @@ def test_the_modules_link_and_evaluate_in_the_entrys_order():
         pytest.skip("node is not installed here; the static checks still ran")
     files = [str(p) for p in console_files()[1:]]
     run = subprocess.run([node, "-e", _LOADER, json.dumps(files)], capture_output=True,
-                         text=True, timeout=120, check=False)
+                         text=True, encoding="utf-8", timeout=120, check=False)
     assert run.returncode == 0, run.stderr
     got = json.loads(run.stdout)
     assert got["failed"] is None, got["failed"]
