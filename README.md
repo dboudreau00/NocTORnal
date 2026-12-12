@@ -721,7 +721,7 @@ noctornal/
 │       ├── evidence.py        WORM ingest, custody, integrity
 │       ├── analytics.py       igraph / leidenalg
 │       ├── deception.py       phishing, BEC, vishing   (docs/19)
-│       ├── samples.py         the malware lab          (docs/11)
+│       ├── samples/           the malware lab          (docs/11)
 │       └── egress_proxy.py    the only way out         (docs/20)
 ├── packages/ontology/         THE source of node/edge/selector types
 │   ├── src/…/definition.py    edit here, regenerate, ship a migration

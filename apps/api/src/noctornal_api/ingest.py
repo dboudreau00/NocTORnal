@@ -238,7 +238,7 @@ def hamming(a: int, b: int) -> int:
 # Dead-letter redaction
 # ---------------------------------------------------------------------------
 #
-# A keyword blocklist (as in `collection.py`) cannot work here: the keys a partner uses for a password
+# A keyword blocklist (as in `collection/`) cannot work here: the keys a partner uses for a password
 # cannot be enumerated, and `pass`, `p`, `credential`, an unlabelled second CSV column and a bare
 # `user:pass` line all walk through it. So a dead letter keeps the shape (keys, types, lengths, nesting)
 # and no leaf value at all. The shape is the whole diagnostic: a dead letter exists because a partner

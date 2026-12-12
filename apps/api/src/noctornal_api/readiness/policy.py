@@ -13,7 +13,7 @@ from noctornal_api.wording import count_of
 
 
 #: A REJECTED sample is preserved unless the deployment declares otherwise (docs/17 F2). The variable, its
-#: values and its default are the preservation store's contract (`samples.py`); read here only for the L1
+#: values and its default are the preservation store's contract (`samples/`); read here only for the L1
 #: evidence.
 DISPOSITION_ENV = "NOCTORNAL_REJECTED_SAMPLE_DISPOSITION"
 

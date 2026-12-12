@@ -1,7 +1,7 @@
 # YARA detection corpus
 
 A curated, provenance-tracked YARA ruleset pulled from public sources, feeding
-the Phase 8 sample-triage layer (`apps/api/src/noctornal_api/samples.py`,
+the Phase 8 sample-triage layer (`apps/api/src/noctornal_api/samples/`,
 schema `lab`). It is built the way the rest of NocTORnal treats every ingested
 artifact: each rule traces to a source and a commit, nothing that fails to
 compile is silently dropped, and licences are explicit.

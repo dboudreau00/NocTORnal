@@ -1309,7 +1309,7 @@ class PgpService:
 
         `clearance` and `compartments` are REQUIRED keyword arguments with no default: the binding,
         the block and the key are loaded under them, and a forgotten argument must fail loudly
-        rather than read at the wrong level (collection.py gives the same reason for its own).
+        rather than read at the wrong level (`collection/` gives the same reason for its own).
         Everything that could refuse runs before gpg is forked, and before any message names a
         value: an object the caller may not see is one 404 whatever the reason.
         """

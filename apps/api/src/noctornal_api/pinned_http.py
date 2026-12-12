@@ -137,7 +137,7 @@ _RETRY_AFTER_MAX = 86400.0
 class CollectionError(Exception):
     """The root of every refusal and failure of an outbound request and of
     the collection domain. The name is historical: it moved here from
-    collection.py because the transport raises it and has to sit at the
+    the `collection` package because the transport raises it and has to sit at the
     bottom of the import chain, and collection re-exports it, so every
     `except CollectionError` still catches everything below."""
 
@@ -272,7 +272,7 @@ EXCEPTION_FOR_CODE: dict[str, type[OutboundError]] = {
 
 
 # ---------------------------------------------------------------------------
-# Redaction, moved verbatim from collection.py
+# Redaction, moved verbatim from the old collection.py
 # ---------------------------------------------------------------------------
 
 _SECRET_PATTERNS = [
@@ -422,7 +422,7 @@ def live_secret_in(text: str | None) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Primitives, moved from collection.py
+# Primitives, moved from the old collection.py
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -1457,7 +1457,7 @@ def _fetch_response(url: str, *, route: EgressRoute, method: str = "GET",
                     error_excerpt: bool = True,
                     _blocked_override: Callable | None = None) -> Fetched:
     """fetch_response with the collector's classifier seam. Only
-    collection.py's two wrappers pass `_blocked_override`."""
+    `collection/http_core.py`'s two wrappers pass `_blocked_override`."""
     # --- argument rules -------------------------------------------------
     if not isinstance(route, EgressRoute):
         raise ValueError("route is an EgressRoute from egress.route_for")

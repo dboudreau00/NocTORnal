@@ -1,6 +1,6 @@
 """The XenForo and MyBB collection adapters: public boards, read on the collection foundation.
 
-run_once (collection.py) refuses a source before any lock or run row when its ceiling is not declared, its label
+run_once (collection/service_poll.py) refuses a source before any lock or run row when its ceiling is not declared, its label
 is above it, it has no egress profile or a persona is bound to it; takes the per-source lock; asks the two-person
 authority (PUBLIC_READ) and records it on the run; resolves the route from the source's OWN egress profile (never
 a persona's: a public read and a covert persona never share an exit); and stores what the walk returns, one
