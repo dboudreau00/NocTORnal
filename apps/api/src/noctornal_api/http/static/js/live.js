@@ -1,6 +1,7 @@
 /* The live channel: presence and reconnect. */
 
 import { $, API, debounce, state } from './core.js';
+import { dropFlights } from './flights.js';
 import { authHeaders, signedIn } from './api.js';
 import { loadCaseGraph, refreshSociogram } from './projection.js';
 import { reloadRegisterIfShown } from './evidence.js';
@@ -30,6 +31,8 @@ let _wsTimer = null;
  *  lapsed sheet would re-report the lapse. */
 const _refetchSoon = debounce(async () => {
   if (!state.caseId || !signedIn()) return;
+  /* Somebody else wrote: a shared read still in flight may have left before the write. */
+  dropFlights();
   try {
     await loadCaseGraph();
     await refreshSociogram();
@@ -45,6 +48,7 @@ const _refetchSoon = debounce(async () => {
    "Nothing waiting." under a badge that says otherwise. */
 const _badgeSoon = debounce(() => {
   if (!signedIn()) return;
+  dropFlights();
   refreshInboxBadge();
   if (inboxOnScreen()) loadInbox();
 }, 400);
@@ -53,6 +57,7 @@ const _badgeSoon = debounce(() => {
    (`proposals.announce`). The Triage badge is the one signal that work is waiting. */
 const _triageSoon = debounce(() => {
   if (!state.caseId || !signedIn()) return;
+  dropFlights();
   loadTriage();
   refreshWaiting();
 }, 400);
