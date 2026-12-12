@@ -1,5 +1,53 @@
 # Changelog
 
+## Beta 1.7: 2026-12-12
+
+A reorganisation for consistency and speed, on version 0.9.7. What the product does is
+unchanged apart from one fix, listed last. There is no migration, so the Alembic head
+stays 0203, and no new dependency. It has not been audited, and it is still not lawful
+to operate against real material until docs/16 L1 to L5 are settled outside this
+codebase.
+
+### The console
+
+- **The console script is a set of modules.** `app.js` was one file of about 41,500
+  lines. It is now an entry of about 130 lines and 67 modules under `static/js/`, loaded
+  by the browser as ES modules with no build step, under the same Content Security
+  Policy. Start-up runs once, from the entry, after every module has loaded.
+- **Two panes asking for the same thing at once ask the server once.** Identical reads
+  that overlap share one request, and any write clears them before it is sent and again
+  when it is answered, so nothing read before a change is shown after it. A long list is
+  built off the page and swapped in once, and the entity filter waits until typing
+  pauses.
+- **The console lays out at every width.** The stylesheet has one breakpoint scale
+  (phone 700, tablet 900, compact 1180, laptop 1320, wide 1500, and short heights of 820
+  and 620 pixels), where it had nineteen queries on eleven values. Measured in a browser
+  across every pane and sheet from 320 to 1920 pixels: no pane scrolls sideways, no
+  element is wider than its pane, rows wrap instead of squeezing a field, and on a touch
+  screen every control is at least 44 pixels. At 1440 and 1920 pixels the layout is as
+  it was.
+
+### The API
+
+- **Four large services are packages.** `collection`, `samples`, `readiness` and
+  `retention` were single files of 2,900 to 5,200 lines; each is now a package of
+  submodules, and every import path that worked before still works.
+- **List parameters are spelled one way.** Every paged list takes `limit` and `offset`
+  through one helper with the same bounds it had, and the three deception lists, which
+  had no bound, take 1 to 1000. A lookup refusal is a problem document like every other
+  error.
+- **Every paged list ends its order in a unique column.** Tags, a node's tags and sets
+  joined selectors, assertions and set members, so ties across a page boundary are
+  neither skipped nor repeated.
+- **Two loops of queries are one query each.** Saving a sociogram layout writes every
+  position in one batch, and the governance due list reads every case's facts at once.
+
+### Fixed
+
+- **The Lookups sign-off list shows its own rows.** The console declared one function
+  name twice, so the list of lookups awaiting sign-off was drawn with the sample
+  sign-off row. It has its own row again.
+
 ## Beta 1.6e: 2026-12-06
 
 Fixes for the eight findings of a review of Beta 1.6d (four High, four Medium), on

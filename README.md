@@ -783,7 +783,11 @@ noctornal/
 
 **Beta. Unaudited. Not certified for evidential use. Not lawful to operate against real material until the five blocking items above are settled.** It is fit for other people to try on synthetic or published, non-personal data.
 
-This is Beta 1.6e, release 0.9.6, tag `v0.9.6e-beta`: Beta 1.6d with the fixes for the eight
+This is Beta 1.7, release 0.9.7, tag `v0.9.7-beta`: Beta 1.6e reorganised for consistency
+and speed, with no migration and one fix (release/CHANGELOG.md). The console script is a
+set of modules loaded by the browser with no build step, the console lays out at every
+width from a phone to a wide screen, and four large services are packages. Beta 1.6e was
+Beta 1.6d with the fixes for the eight
 findings of a review of Beta 1.6d (backup, restore and paging; release/CHANGELOG.md), and no
 migration. Beta 1.6d was Beta 1.6c with the fixes for the 26
 findings of an independent review of 2026-12-03 (listed in release/CHANGELOG.md and
@@ -849,7 +853,7 @@ reads, selectors, search and the audit log hold at 100,000 entities and
 about 5,000 entities a case, and the ego network and the path search stop at
 5,000. That load was measured from a Windows host with Postgres in WSL2.
 
-Beyond what the tour shows, Beta 1.6e has entity merge under the two-person
+Beyond what the tour shows, Beta 1.7 has entity merge under the two-person
 policy; PGP verification and vendor keys; collection from feeds, forums and
 Telegram under a two-person authority (the operator's end-to-end Telegram
 check is `docs/17` F31); ingest; similarity search; Jira, the delivery
