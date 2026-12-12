@@ -202,11 +202,11 @@ def test_delete_all_versions_is_called_by_retention_and_nothing_else():
         tree = ast.parse(path.read_text(encoding="utf-8"))
         calls = _attribute_calls(tree, "delete_all_versions")
         if calls:
-            callers[path.name] = [c.lineno for c in calls]
-    assert set(callers) == {"retention.py"}, (
+            callers[path.relative_to(SRC).as_posix()] = [c.lineno for c in calls]
+    assert set(callers) == {"retention/destruction.py"}, (
         f"delete_all_versions is called from {callers or 'nowhere'}; the "
-        f"purge in retention.py must be its one caller")
-    assert len(callers["retention.py"]) == 1, callers
+        f"purge in retention/destruction.py must be its one caller")
+    assert len(callers["retention/destruction.py"]) == 1, callers
 
 
 #: The stores whose own delete is built on the shared versioned deletes, and the reason each may call one.
@@ -266,7 +266,7 @@ def test_retention_maps_the_counts_and_never_the_outcome_string():
         "the vocabularies now coincide; if that is deliberate, this test "
         "and the property's docstring both need rewriting")
 
-    tree = ast.parse((SRC / "retention.py").read_text(encoding="utf-8"))
+    tree = ast.parse((SRC / "retention" / "destruction.py").read_text(encoding="utf-8"))
     bound: set[str] = set()
     for node in ast.walk(tree):
         if (isinstance(node, ast.Assign)
@@ -276,7 +276,7 @@ def test_retention_maps_the_counts_and_never_the_outcome_string():
             bound.update(t.id for t in node.targets
                          if isinstance(t, ast.Name))
     assert bound, "retention no longer binds the versioned result to a name"
-    reads = [f"retention.py:{n.lineno}" for n in ast.walk(tree)
+    reads = [f"retention/destruction.py:{n.lineno}" for n in ast.walk(tree)
              if isinstance(n, ast.Attribute) and n.attr == "outcome"
              and isinstance(n.value, ast.Name) and n.value.id in bound]
     assert not reads, (

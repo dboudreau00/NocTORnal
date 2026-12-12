@@ -44,10 +44,10 @@ EXEMPT: dict[str, str] = {
     "collection:CollectionService._suppressed": (
         "the collector's suppression window: it asks whether a thread hit "
         "recently, and shows nothing to a person"),
-    "retention:RetentionService.due": (
+    "retention/due:DueMixin.due": (
         "the retention sweep's due list is an operator listing across every "
         "case by design, and names no content"),
-    "retention:RetentionService.purge_due": (
+    "retention/purge:PurgeMixin.purge_due": (
         "the retention sweep empties bodies and shows nothing to a person"),
     "proposals:ProposalReview._observed_at": (
         "dates an accepted claim from the document its proposal cites; the "
@@ -68,18 +68,18 @@ EXEMPT: dict[str, str] = {
     "telegram:TelegramAdapter.commit": (
         "the Telegram collector's writer: it marks a deleted message on its "
         "latest version, and shows nothing to a person"),
-    "retention:<module>": (
+    "retention/sql:<module>": (
         "the document-citation registry: the legs the retention sweep joins "
         "to find the cases that cite a document, never a read by a person"),
     # Decision 229 (two-person lifts): the lift's own reads, on the retention system connection.
-    "retention:case_material_sql": (
+    "retention/sql:case_material_sql": (
         "the case-hold lift's cover check, notice labels and drain judgement read the labels of every item the "
         "hold governs (decision 229): classifications and compartments, never content; each person's own "
         "ceiling is judged against them before anything is shown or spent"),
-    "retention:_held_sql": (
+    "retention/sql:_held_sql": (
         "the hold predicate the retention sweep evaluates; it names no "
         "content and shows nothing to a person"),
-    "retention:RetentionService._held_document_count": (
+    "retention/due:DueMixin._held_document_count": (
         "the retention sweep's count of held documents: a number, no content"),
     "proposals:ProposalReview._refuse_userinfo_selector": (
         "an accept's check that a proposal's span is not inside a link's "
@@ -88,21 +88,21 @@ EXEMPT: dict[str, str] = {
         "cannot read returns no text (row security, CUSTOM_DOCUMENT) and "
         "the check then has nothing to compare against, as its docstring "
         "says"),
-    "retention:RetentionService.document_backlog": (
+    "retention/due:DueMixin.document_backlog": (
         "the sweep's and the readiness row's count of documents past their "
         "clock, and the oldest deadline among those no hold keeps: numbers "
         "and a date, no content, and shows nothing to a person"),
-    "retention:RetentionService._held_versions": (
+    "retention/document_holds:DocumentHoldsMixin._held_versions": (
         "a document lift's read of the live versions under a hold of their own and their hold epochs, under "
         "the chain's locks (decision 229): ids and numbers, no content, shown to nobody"),
-    "retention:RetentionService.document_held_versions": (
+    "retention/document_holds:DocumentHoldsMixin.document_held_versions": (
         "the version ids and hold epochs a request to lift a document's hold is bound to (decision 229): ids "
         "and numbers, no content; the requester's reach over the document is judged by the route first"),
-    "retention:RetentionService._lift_document_hold": (
+    "retention/document_holds:DocumentHoldsMixin._lift_document_hold": (
         "a document lift's write (decision 229): it clears the hold of the versions after the lifter's and the "
         "signer's ceilings were judged over the whole chain (`document_chain_within`), and shows nothing to "
         "a person"),
-    "retention:RetentionService._purge_documents": (
+    "retention/destruction:DestructionMixin._purge_documents": (
         "the retention sweep's purge: it locks, rechecks and empties "
         "documents, and shows nothing to a person"),
     "embeddings:EmbeddingService.read_items": (
@@ -187,7 +187,9 @@ class _Module:
             value = text_of(self.assigned[name], self, depth + 1)
         elif name in self.imports:
             other, attr = self.imports[name]
-            module = self.registry.get(other)
+            # `other` is a package when the name is re-exported from its `__init__`, which the
+            # re-export lists in turn point at the submodule that holds the constant.
+            module = self.registry.get(other) or self.registry.get(other + "/__init__")
             value = (module.constant(attr, depth + 1) if module else UNKNOWN)
         else:
             value = UNKNOWN
