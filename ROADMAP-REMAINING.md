@@ -2,11 +2,11 @@
 
 **State (2026-10-29):** branch `main`, Alembic head `0203`,
 9837 tests counted as `def test_` functions across the two pytest roots,
-version 0.9.6 single-sourced from `pyproject.toml`. Those four counters are
+version 0.9.7 single-sourced from `pyproject.toml`. Those four counters are
 generated: `scripts/refresh_counters.py` writes them and `test_doc_invariants`
 holds them to the tree with no tolerance. Per-release totals of COLLECTED
 items, which parametrisation makes larger, are in `release/CHANGELOG.md`.
-Beta 1.6e (2026-12-06) is the latest release. **Every roadmap item is built.** The
+Beta 1.7 (2026-12-12) is the latest release. **Every roadmap item is built.** The
 end-to-end check of the Telegram adapter is `scripts/telegram_live_check.py`,
 which an operator runs with the deployment's own Telegram account (docs/17
 F31). What stands between the product and a deployment is not software: it is
@@ -115,6 +115,13 @@ section, and there was no Alpha 8 release.
   critical), all fixed or stated: 77 fixed, one fixed for credentials and
   stated for the rest, and four stated and not fixed. docs/17, "The
   2026-10-03 review at Beta 1.1", lists each by area with its status.
+
+**Beta 1.7 (2026-12-12).** No roadmap item: a reorganisation with no migration.
+The console script is an entry and 67 modules under `static/js/`, served as
+they are; the stylesheet has one breakpoint scale; `collection`, `samples`,
+`readiness` and `retention` are packages with their import paths kept; list
+parameters share `http/paging.py`, and every paged list ends its order in a
+unique column.
 
 **Beta 1.6 (2026-11-15).**
 
