@@ -151,6 +151,9 @@ def test_a_touch_screen_gets_44px_targets_and_a_bar_as_tall_as_its_buttons():
     for control in ("select", ".subtab", ".th-sort", "summary", ".info-link", ".ach-cell-btn"):
         assert re.search(rf"(?m)^  [^{{]*{re.escape(control)}[^{{]*\{{ min-height: 44px; \}}", touch), control
     assert ".th-sort { min-width: 44px; }" in touch
+    # A summary stays a block: as a flex box its first words became a column beside the rest of
+    # the Lab pane's "Restricted on this deployment" notice.
+    assert not re.search(r"summary \{[^}]*display", touch)
     assert re.search(r"input\[type=\"range\"\] \{ height: 44px; \}", touch)
     assert ".check { min-height: 44px; }" in touch
     assert ".info::after { inset: -15px; }" in touch, "the 16px info glyph has no 44px press area"
