@@ -47,6 +47,7 @@ from noctornal_api.retention import (
     RetentionError,
     RetentionService,
 )
+from noctornal_api.http.paging import page_limit
 from noctornal_api.http.routers.approvals import (
     ApprovalOut,
     _out as _approval_out,
@@ -401,7 +402,7 @@ def confirm_rule(
 def due(
     case_id: UUID | None = Query(None),
     as_of: datetime | None = Query(None),
-    limit: int = Query(500, ge=1, le=1000),
+    limit: int = page_limit(500, 1000),
     user: CurrentUser = Depends(require_global("retention.read")),
     conn: psycopg.Connection = Depends(get_conn),
     # What falls due is read on a system connection: a deadline list that silently left out
@@ -517,11 +518,14 @@ def _visible_due(conn: psycopg.Connection, user: CurrentUser,
                 continue
         kept.append(i)
     said: list[dict] = []
+    # One read for every case in scope; a case that answers no row says nothing, as before.
+    modes = dict(conn.execute(
+        """SELECT c.id, f.withheld_disclosure
+             FROM unnest(%s::uuid[]) AS c(id)
+             JOIN LATERAL iam.case_facts(c.id) f ON true""",
+        (list(scope),)).fetchall()) if scope else {}
     for cid in scope:
-        row = conn.execute(
-            "SELECT withheld_disclosure FROM iam.case_facts(%s)",
-            (cid,)).fetchone()
-        mode = row[0] if row else "NONE"
+        mode = modes.get(cid, "NONE")
         if mode == "NONE":
             continue
         n = hidden.get(cid, 0)
@@ -1008,7 +1012,7 @@ def _purge_response(result: PurgeResult, *, dry_run: bool) -> dict:
             dependencies=[Depends(rate_limit("search"))])
 def tombstones(
     case_id: UUID | None = Query(None),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require_global("retention.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -1640,7 +1644,7 @@ def _invoke_notice(grant: Grant, base: str, case_code: str | None,
 
 @break_glass_router.get("/unreviewed", response_model=dict)
 def unreviewed(
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require_global("break_glass.review")),
     conn: psycopg.Connection = Depends(get_conn),
     # Each grant's invoke row, for the clearance it raised from: an audit row the reviewer reads

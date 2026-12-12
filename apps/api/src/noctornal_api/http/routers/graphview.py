@@ -26,6 +26,7 @@ from noctornal_api.projections import (
 
 from noctornal_api.http.body_ceiling import raise_body_ceiling
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 
 router = APIRouter(prefix="/cases/{case_id}/graph", tags=["graph-view"])
 log = logging.getLogger("noctornal.graphview")
@@ -75,7 +76,7 @@ def projected_graph(
     as_of: datetime | None = Query(None),
     # le=5000 is a deliberate exception to the 1000 cap (CONVENTIONS.md): the sociogram draws the
     # whole projection, and the answer says `truncated` when it is cut.
-    limit: int = Query(2000, ge=1, le=5000),
+    limit: int = page_limit(2000, 5000),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -271,16 +272,16 @@ def save_layout(
         valid = {r[0] for r in conn.execute(
             "SELECT id FROM core.node WHERE case_id = %s", (case_id,)
         ).fetchall()}
-        for pos in body.positions:
-            if pos.node_id not in valid:
-                continue
-            conn.execute(
+        # One batch, in the body's order, so a node named twice ends on its last position as it
+        # did one statement at a time.
+        rows = [(projection_id, pos.node_id, pos.x, pos.y, pos.is_pinned)
+                for pos in body.positions if pos.node_id in valid]
+        if rows:
+            conn.cursor().executemany(
                 """INSERT INTO analytics.layout_position
                        (projection_id, node_id, x, y, is_pinned)
                    VALUES (%s, %s, %s, %s, %s)
                    ON CONFLICT (projection_id, node_id) DO UPDATE
                        SET x = EXCLUDED.x, y = EXCLUDED.y,
-                           is_pinned = EXCLUDED.is_pinned""",
-                (projection_id, pos.node_id, pos.x, pos.y, pos.is_pinned),
-            )
+                           is_pinned = EXCLUDED.is_pinned""", rows)
     return Response(status_code=204)
