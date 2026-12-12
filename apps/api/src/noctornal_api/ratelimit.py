@@ -456,6 +456,20 @@ LIMITS: dict[str, Limit] = {
         "request.source", quota=3000, per_seconds=60, scope=Scope.IP, burst=600,
         on_backend_failure=OnBackendFailure.ALLOW, audit_every_seconds=600,
     ),
+    # The same two meters for a GET or HEAD of the console's own files under /ui (decision 243).
+    # One page load reads the page, two stylesheets, the entry and its modules, about 75 files, each
+    # revalidated because the UI is served no-cache; on `request` three quick reloads used up the
+    # burst, and a refused module stops the whole console before it can say why. These budgets fit
+    # about 13 loads at once per analyst and 40 per address, and they still bound a flood of the
+    # static mount. A file read never spends the API's budget, and an API call never spends these.
+    "static": Limit(
+        "static", quota=3000, per_seconds=60, scope=Scope.CREDENTIAL, burst=1000,
+        on_backend_failure=OnBackendFailure.ALLOW, audit_every_seconds=600,
+    ),
+    "static.source": Limit(
+        "static.source", quota=15000, per_seconds=60, scope=Scope.IP, burst=3000,
+        on_backend_failure=OnBackendFailure.ALLOW, audit_every_seconds=600,
+    ),
     # The sociogram's read paths: the projection, ego networks, paths and
     # the saved layout.
     "graph.view": Limit(

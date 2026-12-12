@@ -470,3 +470,66 @@ def test_a_peek_guard_does_not_advertise_a_meter_the_caller_did_not_spend():
 
     response = TestClient(app).get("/thing")
     assert response.headers["RateLimit-Limit"] == "11"
+
+
+# ---------------------------------------------------------------------------
+# The console's own files (decision 243)
+# ---------------------------------------------------------------------------
+
+def _console_files() -> list[str]:
+    """Every path one page load reads: the page, what it links and every module the entry imports."""
+    import re
+    from noctornal_api.http.app import STATIC_DIR
+    entry = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    modules = re.findall(r"""^import\b[^;]*?['"]\./(js/[\w.-]+\.js)['"]""", entry, re.M)
+    assert len(modules) > 50, "the entry should import the console's modules"
+    return (["/ui/", "/ui/app.css", "/ui/theme.css", "/ui/app.js", "/ui/favicon.svg", "/ui/logo.svg",
+             "/ui/layout-worker.js"] + [f"/ui/{m}" for m in modules])
+
+
+def test_reloading_the_console_is_never_refused_by_the_blanket_meters():
+    """Beta 1.7 serves the console as an entry and its modules. On the API's pair (burst 200) the
+    third load was already refused modules, and one refused module stops the whole console. With
+    the default catalogue ten quick loads from one session pass whole."""
+    from noctornal_api.http.app import create_app
+    app = create_app()
+    app.state.limiter = RateLimiter(InProcessBackend(), limits=dict(LIMITS))
+    client = TestClient(app)
+    files = _console_files()
+    for _ in range(10):
+        codes = {path: client.get(path, headers={"cookie": "__Host-session=one"}).status_code
+                 for path in files}
+        assert not [p for p, c in codes.items() if c == 429], codes
+
+
+def test_a_console_file_read_spends_the_static_meter_not_the_api_meter():
+    from noctornal_api.http.app import create_app
+    app = create_app()
+    app.state.limiter = _tiny_limiter(request=Limit(
+        "request", quota=3, per_seconds=60, scope=Scope.CREDENTIAL, burst=3))
+    client = TestClient(app)
+    for _ in range(10):
+        assert client.get("/ui/app.css").status_code == 200
+    # The API's three are still all there after ten file reads.
+    codes = [client.get("/api/v1/no-such-route").status_code for _ in range(4)]
+    assert codes == [404, 404, 404, 429]
+
+
+def test_the_static_meter_still_bounds_a_flood_of_the_console_files():
+    from noctornal_api.http.app import create_app
+    app = create_app()
+    app.state.limiter = _tiny_limiter(static=Limit(
+        "static", quota=3, per_seconds=60, scope=Scope.CREDENTIAL, burst=3))
+    client = TestClient(app)
+    codes = [client.get("/ui/app.css").status_code for _ in range(5)]
+    assert codes == [200, 200, 200, 429, 429]
+
+
+def test_only_a_read_under_the_ui_mount_is_a_console_file():
+    from noctornal_api.http.limits import is_console_file
+    assert is_console_file("GET", "/ui/js/core.js")
+    assert is_console_file("HEAD", "/ui/")
+    assert is_console_file("GET", "/ui")
+    assert not is_console_file("POST", "/ui/app.js")
+    assert not is_console_file("GET", "/uix/app.js")
+    assert not is_console_file("GET", "/api/v1/ui/app.js")

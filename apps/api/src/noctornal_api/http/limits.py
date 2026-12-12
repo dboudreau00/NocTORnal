@@ -409,18 +409,24 @@ def rate_limit(name: str):
     return _credential_dep
 
 
-def _blanket_check(limiter: RateLimiter, credential: str, source: str):
+def is_console_file(method: str, path: str) -> bool:
+    """A read of the console's own files: the static mount at /ui, which no API route shares."""
+    return method in ("GET", "HEAD") and (path == "/ui" or path.startswith("/ui/"))
+
+
+def _blanket_check(limiter: RateLimiter, credential: str, source: str, static: bool = False):
     """Both blanket meters, in one call so the middleware crosses the
-    thread boundary once.
+    thread boundary once. A read of the console's own files spends the
+    `static` pair instead of the `request` pair (decision 243).
 
     Returns the first refusal, else the credential decision -- whose headers
     are the more useful of the two, because the source ceiling is a flood
     guard rather than a number an honest client should pace itself against.
     """
-    by_credential = limiter.check("request", credential)
+    by_credential = limiter.check("static" if static else "request", credential)
     if not by_credential.allowed:
         return by_credential
-    by_source = limiter.check("request.source", source)
+    by_source = limiter.check("static.source" if static else "request.source", source)
     if not by_source.allowed:
         return by_source
     return by_credential
@@ -451,7 +457,8 @@ def install_rate_limit_middleware(app) -> None:
 
         decision = await run_in_threadpool(
             _blanket_check, limiter, credential_subject(request),
-            ip_subject(client_ip(request)))
+            ip_subject(client_ip(request)),
+            is_console_file(request.method, request.url.path))
         if not decision.allowed:
             log.warning("blanket %s limit hit for %s", decision.limit.name,
                         request.url.path)
