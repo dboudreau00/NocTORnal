@@ -81,7 +81,7 @@ def test_the_search_pane_asks_for_and_shows_the_total():
     assert re.search(r"const SEARCH_MAX = 200;", region), (
         "SEARCH_MAX must match `le=200` on the search routes")
     router = (STATIC.parents[0] / "routers" / "search.py").read_text(encoding="utf-8")
-    assert router.count("limit: int = Query(50, ge=1, le=200)") >= 3
+    assert router.count("limit: int = page_limit(50, 200)") >= 3
 
 
 def test_an_empty_or_failed_column_says_which():
