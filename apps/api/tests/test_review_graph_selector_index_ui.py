@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http" / "static"
 APP_JS = STATIC / "app.js"
@@ -26,7 +27,7 @@ EM, EN = chr(0x2014), chr(0x2013)
 
 
 def _function(name: str) -> str:
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     start = js.index(f"function {name}(")
     return js[start:js.index("\n}", start) + 2]
 

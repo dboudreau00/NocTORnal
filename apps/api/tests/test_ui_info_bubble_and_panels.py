@@ -18,6 +18,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -27,7 +28,7 @@ INDEX = STATIC / "index.html"
 
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:
@@ -245,8 +246,9 @@ def test_the_canvas_key_and_the_shortcuts_are_closed_panels_a_button_opens():
 
 
 def test_the_size_key_is_drawn_when_its_panel_opens_because_a_hidden_canvas_has_no_size():
-    wire = _fn("wirePanels")
-    assert "noteSizeKey(state.graph)" in wire and "sizeKeyShown = ''" in wire
+    assert "redrawSizeKey(state.graph)" in _fn("wirePanels")
+    redraw = _fn("redrawSizeKey")
+    assert "sizeKeyShown = ''" in redraw and "noteSizeKey(g)" in redraw
 
 
 def test_the_key_keeps_the_entity_types_in_view_and_every_other_mark_one_press_away():

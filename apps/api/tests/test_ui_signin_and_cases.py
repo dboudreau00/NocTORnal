@@ -25,13 +25,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
 STATIC = SRC / "http" / "static"
 
 
 def _js() -> str:
-    return (STATIC / "app.js").read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:

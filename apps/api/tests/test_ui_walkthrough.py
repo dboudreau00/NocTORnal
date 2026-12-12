@@ -27,6 +27,7 @@ import pytest
 
 from test_ui_copy_no_dashes import _DASH, _FAKE_DASH, js_tokens
 from test_ui_copy_no_lazy_plurals import HEDGE
+from console_source import console_source
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC = Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
@@ -46,7 +47,7 @@ TITLES = [
 
 
 def _js() -> str:
-    return (STATIC / "app.js").read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:

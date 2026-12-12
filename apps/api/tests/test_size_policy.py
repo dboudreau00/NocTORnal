@@ -18,6 +18,7 @@ from noctornal_api.config import (
     declared_cap,
     parse_size,
 )
+from console_source import console_source
 
 ROOT = Path(__file__).resolve().parents[3]
 STATIC = ROOT / "apps" / "api" / "src" / "noctornal_api" / "http" / "static"
@@ -102,7 +103,7 @@ def test_the_console_asks_for_the_policy_and_refuses_before_uploading():
     policy responses, names the caps beside both file inputs, and refuses
     a file over the cap before the upload starts (the server stays the
     authority)."""
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    app_js = console_source()
     index = (STATIC / "index.html").read_text(encoding="utf-8")
     assert "cpath('/evidence/policy')" in app_js
     assert "smpPolicy.max_sample_bytes" in app_js

@@ -30,6 +30,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from console_source import console_source
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(
@@ -375,7 +376,7 @@ def test_the_lab_pane_downloads_from_the_policys_sample_origin():
     the configured sample origin and nothing else, which the test above this one asserts. The two halves
     are deliberately in one file.
     """
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     body = js[js.index("async function downloadSample("):]
     body = body[:body.index("\nasync function loadSamplePolicy(")]
 

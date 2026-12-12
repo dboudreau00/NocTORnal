@@ -27,6 +27,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -39,7 +40,7 @@ DASHES = ("\u2014", "\u2013", "&mdash;", "&ndash;")
 
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:
@@ -58,7 +59,7 @@ def _resets() -> list[str]:
     """The body of every `onCaseSwitch(() => { ... });` registration."""
     js = _js()
     out = []
-    for m in re.finditer(r"\nonCaseSwitch\(\(\) => \{", js):
+    for m in re.finditer(r"\nonCaseSwitch\(\(\) => \{\n", js):
         out.append(js[m.start():js.index("\n});", m.start())])
     return out
 

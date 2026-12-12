@@ -115,8 +115,8 @@ progress UI and a new failure mode without changing a single number
 pure and database-free), so a worker later is a change of caller, not of
 algorithm.
 
-**A vanilla HTML/CSS/JS console under a strict CSP.** Seven static files in
-`apps/api/src/noctornal_api/http/static/` (`index.html`, `app.js`,
+**A vanilla HTML/CSS/JS console under a strict CSP.** Static files in
+`apps/api/src/noctornal_api/http/static/` (`index.html`, `app.js` and the ES modules under `js/`,
 `app.css`, `theme.css`, `layout-worker.js`, two SVGs) served same-origin
 under `script-src 'self'` with no inline script, no bundler and no CDN. The
 sociogram is a Canvas 2D renderer: a main-thread spring loop for

@@ -27,13 +27,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
 
 
 def _js() -> str:
-    return (STATIC / "app.js").read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:
@@ -254,10 +255,7 @@ def test_the_outcome_sits_under_the_elements_name_in_the_rails_flow():
     assert ".insp-created.warn { border-left-color: var(--alert);" in css
     assert "syncCreatedNote(sel);" in _fn("renderInspector")
     assert "wireCreatedNote();" in _js()
-    js = _js()
-    switch = js[js.index("function wireCreatedNote()"):]
-    switch = switch[:switch.index("});\n", switch.index("onCaseSwitch(")) + 4]
-    assert "dropCreatedNote();" in switch.split("onCaseSwitch(")[1], (
+    assert re.search(r"\nonCaseSwitch\(\(\) => \{\n  dropCreatedNote\(\);", _js()), (
         "a case switch takes it away")
 
 

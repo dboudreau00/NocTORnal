@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
+from console_source import console_source
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(
@@ -386,7 +387,7 @@ def test_every_clearance_the_database_holds_can_be_set_from_the_panel(conn):
         "SELECT tlp_clearance::text FROM iam.app_user WHERE id = %s",
         (target.user_id,)).fetchone()[0] == "AMBER_STRICT"
     static = Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http" / "static"
-    js = (static / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     pair = js[js.index("function clearancePair("):]
     pair = pair[:pair.index("\n}\n")]
     assert "for (const c of TLP)" in pair

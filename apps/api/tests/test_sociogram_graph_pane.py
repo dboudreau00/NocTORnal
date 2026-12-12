@@ -23,6 +23,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src" / "noctornal_api" / "http" / "static"
@@ -33,7 +34,7 @@ GRAPHVIEW = ROOT / "src" / "noctornal_api" / "http" / "routers" / "graphview.py"
 
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:

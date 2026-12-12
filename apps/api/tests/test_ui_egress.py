@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http" / "static")
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
-JS = (STATIC / "app.js").read_text(encoding="utf-8")
+JS = console_source()
 CSS = (STATIC / "app.css").read_text(encoding="utf-8")
 
 FUNCTIONS = ("loadEgress", "renderEgressStatus", "paintEgressRetired", "egressProfileCard", "egressPolicyForm",

@@ -41,6 +41,7 @@ import os
 from uuid import UUID, uuid4
 
 import pytest
+from console_source import console_source
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("DATABASE_URL"),
@@ -754,7 +755,7 @@ def test_the_console_consumes_this_endpoint_and_the_docstring_names_how():
 
     static = (Path(__file__).resolve().parents[1]
               / "src" / "noctornal_api" / "http" / "static")
-    js = (static / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     html = (static / "index.html").read_text(encoding="utf-8")
 
     doc = verify_custody.__doc__
