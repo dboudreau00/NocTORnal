@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -26,7 +27,7 @@ needs_node = pytest.mark.skipif(not NODE, reason="Node is not installed here")
 
 
 def _js() -> str:
-    return (STATIC / "app.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    return console_source().replace("\r\n", "\n")
 
 
 def _html() -> str:
@@ -642,7 +643,7 @@ def test_no_string_in_the_console_cites_a_design_document_or_invariant():
     """"(invariant 10)", "Invariant 12:", "(docs/16 L4)": the analyst has
     no access to either and no use for the number."""
     from test_ui_copy_no_dashes import js_tokens
-    literals, _ = js_tokens((STATIC / "app.js").read_text(encoding="utf-8"))
+    literals, _ = js_tokens(console_source())
     cited = [text for _, text in literals
              if re.search(r"docs/\d\d|[Ii]nvariant \d|\bPhase \d", text)]
     assert not cited, cited

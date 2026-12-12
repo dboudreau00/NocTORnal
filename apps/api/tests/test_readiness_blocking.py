@@ -28,6 +28,7 @@ from uuid import uuid4
 import pytest
 
 from noctornal_api import readiness
+from console_source import console_source
 
 _TESTS = Path(__file__).resolve().parent
 SRC = _TESTS.parents[0] / "src" / "noctornal_api"
@@ -58,7 +59,7 @@ EXPECTED_BLOCKING = (
 
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8")
+    return console_source()
 
 
 def _readiness_pane() -> str:

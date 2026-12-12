@@ -19,6 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 HOSTILE_LABELS = (
     "x | RED",
@@ -327,7 +328,7 @@ def _shown(code: int) -> str:
 
 def _console_script() -> str:
     """The console's own `_DECEPTIVE` and `visibleText`, as shipped."""
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     start = js.index("const _DECEPTIVE = new RegExp(")
     pattern = js[start:js.index("]', 'g');", start) + len("]', 'g');")]
     fn = re.search(r"^function visibleText\(", js, flags=re.M)

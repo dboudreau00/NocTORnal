@@ -30,6 +30,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -40,7 +41,7 @@ DASHES = ("\u2014", "\u2013", "&mdash;", "&ndash;")
 
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8").replace("\r\n", "\n")
+    return console_source().replace("\r\n", "\n")
 
 
 def _html() -> str:
@@ -59,7 +60,7 @@ def _reset(marker: str) -> str:
     """The one `onCaseSwitch(() => { ... });` registration holding `marker`."""
     js = _js()
     found = []
-    for m in re.finditer(r"\nonCaseSwitch\(\(\) => \{", js):
+    for m in re.finditer(r"\nonCaseSwitch\(\(\) => \{\n", js):
         body = js[m.start():js.index("\n});", m.start()) + 4]
         if marker in body:
             found.append(body)

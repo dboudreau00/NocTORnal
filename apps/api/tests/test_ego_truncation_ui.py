@@ -10,6 +10,7 @@ Pure: reads the shipped asset.
 from __future__ import annotations
 
 from pathlib import Path
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http" / "static")
 
@@ -20,7 +21,7 @@ def _function(js: str, name: str) -> str:
 
 
 def test_enter_ego_says_when_the_neighbourhood_was_cut():
-    ego = _function((STATIC / "app.js").read_text(encoding="utf-8"), "enterEgo")
+    ego = _function(console_source(), "enterEgo")
     assert "if (sub.truncated)" in ego
     assert "banner('Neighbourhood cut'" in ego
     assert ego.index("if (sub.truncated)") > ego.index("setRendered(")
@@ -30,7 +31,7 @@ def test_a_network_cut_by_the_row_cap_says_the_oldest_were_kept_and_not_the_near
     """`cut_by` names the bound. The entity bound keeps the nearer entities and a smaller depth shows
     all of them; the row cap keeps the oldest at the last distance reached, and a smaller depth may
     not help, so the banner says that instead of the first."""
-    ego = _function((STATIC / "app.js").read_text(encoding="utf-8"), "enterEgo")
+    ego = _function(console_source(), "enterEgo")
     assert "(sub.cut_by || []).indexOf('row_cap') >= 0" in ego
     banner = ego[ego.index("banner('Neighbourhood cut'"):]
     assert banner.index("byRows") < banner.index("the oldest recorded") < banner.index(
@@ -40,7 +41,7 @@ def test_a_network_cut_by_the_row_cap_says_the_oldest_were_kept_and_not_the_near
 
 
 def test_a_path_the_search_could_not_finish_is_not_reported_as_unconnected():
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     path = _function(js, "enterPath")
     assert "catch (err)" in path and "fail(err)" in path
     assert "connected: !!out.connected" in path, \

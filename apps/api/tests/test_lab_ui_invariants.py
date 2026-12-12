@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from console_source import LAB_MODULES, console_source, module_text
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
 
 
 def _js() -> str:
-    return (STATIC / "app.js").read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:
@@ -32,9 +33,8 @@ def _fn(name: str) -> str:
 
 
 def _lab() -> str:
-    js = _js()
-    start = js.index("/* ── LAB: malware samples")
-    return js[start:js.index("/* ── live change hints", start)]
+    text = module_text(*LAB_MODULES)
+    return text[text.index("/* ── LAB: malware samples"):]
 
 
 def _object(name: str) -> str:

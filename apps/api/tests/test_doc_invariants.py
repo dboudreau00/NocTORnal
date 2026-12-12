@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 
 import pytest
+from console_source import console_files
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -602,7 +603,7 @@ def _prose_and_source() -> list[Path]:
     for root in (_SRC, _TESTS, ROOT / "packages" / "ontology" / "src",
                  ROOT / "packages" / "ontology" / "tests"):
         out.extend(p for p in root.rglob("*.py") if "__pycache__" not in p.parts)
-    out.append(_SRC / "http" / "static" / "app.js")
+    out.extend(console_files())
     here = Path(__file__).resolve()
     return [p for p in out if p.resolve() != here]
 

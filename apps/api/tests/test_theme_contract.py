@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -88,7 +89,7 @@ def test_the_canvas_painters_carry_no_hard_coded_palette():
     token would not raise: it would silently paint the OLD theme onto the canvas while the DOM around it
     paints the new one. The fallback has to be absent for the failure to be visible.
     """
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     hexes = re.findall(r"""['"]#[0-9a-fA-F]{3,8}['"]""", js)
     assert not hexes, (
         "app.js hard-codes palette values: " + ", ".join(sorted(set(hexes)))
@@ -123,7 +124,7 @@ def test_the_theme_defines_no_token_that_nothing_uses():
     theme_body = _strip_comments(_theme_css())
     defined = set(re.findall(r"^\s*(--[a-zA-Z0-9-]+)\s*:", theme_body,
                              flags=re.M))
-    consumers = _app_css() + theme_body + APP_JS.read_text(encoding="utf-8")
+    consumers = _app_css() + theme_body + console_source()
     dead = {t for t in defined
             if consumers.count(f"var({t})") == 0
             and f"'{t}'" not in consumers
@@ -297,7 +298,7 @@ def _delta_e_cvd(a: str, b: str, kind: str) -> float:
 def _hue_shapes() -> dict[str, str]:
     """The outline the canvas gives each type hue (SHAPE_BY_HUE in app.js;
     'disc' for the rest)."""
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     m = re.search(r"const SHAPE_BY_HUE = \{([^}]*)\};", js)
     assert m, "SHAPE_BY_HUE is gone from app.js; update this test with it"
     table = dict(re.findall(r"'?([\w-]+)'?:\s*'(\w+)'", m.group(1)))
@@ -323,7 +324,7 @@ def test_node_types_survive_the_common_colour_vision_deficiencies():
     for kind in _CVD:
         d = _delta_e_cvd(t["--actor-persona"], t["--actor-person"], kind)
         assert d >= 15.0, f"Persona and Assessed person are only {d:.1f} apart under {kind}"
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     assert re.search(r"const SHAPE_BY_TYPE = \{[^}]*PERSON: 'double'", js), (
         "an assessed person no longer carries its second ring")
 
@@ -420,7 +421,7 @@ def test_the_canvas_reads_confidence_alpha_from_the_theme_and_docs_06_agrees():
     So: the function carries no literal step, reads the three tokens through `cssVar` like every other
     painter, and docs/06's table equals theme.css exactly.
     """
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     start = js.index("function confAlpha(")
     body = js[start:js.index("\n}\n", start)]
     assert not re.search(r"\b\d+\.\d+\b", body), (
@@ -546,7 +547,7 @@ def test_canvas_text_clears_4_5_on_its_plate():
     assert _ratio(t["--text-tertiary"], t["--void"]) >= 4.5, (
         "edge types and the shelf caption are --text-tertiary at full "
         "strength on --void, and that no longer clears 4.5:1")
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     start = js.index("function placeText(")
     body = js[start:js.index("\n}\n", start)]
     assert "labelPlate(" in body and body.index("labelPlate(") < body.index("fillText"), (
@@ -576,7 +577,7 @@ def test_the_node_body_carries_confidence_by_theme_steps():
         c = _rgb(t[hue])
         r = _ratio_rgb(_over(c, steps[0], void), _over(c, steps[2], void))
         assert r >= 2.0, f"{hue}: a HIGH body is only {r:.2f}:1 against a LOW one"
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     for token in ("--canvas-node-body-high", "--canvas-node-body-moderate",
                   "--canvas-node-body-low"):
         assert f"cssVar('{token}')" in js, f"the canvas never reads {token}"
@@ -587,7 +588,7 @@ def test_no_literal_scales_confidence_on_the_canvas():
     body, 0.45 on an unevidenced tie) would draw an unevidenced HIGH tie fainter than an evidenced LOW
     one. No alpha in the sociogram painter may be a product: a step is a token, and a token is not
     scaled."""
-    js = APP_JS.read_text(encoding="utf-8")
+    js = console_source()
     start = js.index("function draw() {")
     painter = js[start:js.index("/* ── hit testing", start)]
     products = [line.strip() for line in painter.splitlines()

@@ -19,6 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -27,7 +28,7 @@ NODE = shutil.which("node") or (str(_WIN_NODE) if _WIN_NODE.exists() else None)
 
 
 def _js() -> str:
-    return (STATIC / "app.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    return console_source().replace("\r\n", "\n")
 
 
 def _fn(name: str) -> str:

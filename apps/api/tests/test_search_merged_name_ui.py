@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -17,7 +18,7 @@ STATIC = (Path(__file__).resolve().parents[1]
 
 def _function(name: str) -> str:
     """A top-level function's text, up to the first `}` at column 0."""
-    js = (STATIC / "app.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    js = console_source().replace("\r\n", "\n")
     m = re.search(rf"^(?:async )?function {re.escape(name)}\(", js, flags=re.M)
     assert m, f"app.js has no top-level function {name}"
     return js[m.start():js.index("\n}", m.start())]

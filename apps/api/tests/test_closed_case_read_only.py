@@ -25,6 +25,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -436,7 +437,7 @@ def test_the_lab_asks_the_gate_after_the_label_check():
 # ---------------------------------------------------------------------------
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8")
+    return console_source()
 
 
 def _fn(name: str) -> str:
@@ -549,7 +550,7 @@ CONSOLE_CONTENT = {
     "saveLayout": [("id", "btn-save-layout", "btn-save-layout")],
     # Lookups send a case selector out.
     "lookupPanel": [("drawn", ".case-write", "lookupPanel", "case-write")],
-    "signoffRow": [("drawn", ".case-write", "signoffRow", "case-write")],
+    "lookupSignoffRow": [("drawn", ".case-write", "lookupSignoffRow", "case-write")],
     # The plan card queues, for both ways in; a stored answer is filed as an exhibit.
     "renderLookupPlan": [("drawn", ".case-write", "renderLookupPlan", "case-write")],
     "renderLookupResult": [("drawn", ".case-write", "renderLookupResult", "case-write")],

@@ -21,6 +21,7 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
+from console_source import console_source
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
 
@@ -123,7 +124,7 @@ def test_a_correction_decides_the_expiry_in_its_statement_and_the_console_says_s
     assert "greatest(retain_until, %s)" in correct
     assert "WHEN retain_until IS NULL THEN NULL" in correct
     assert "RETURNING retain_until" in correct
-    console = (SRC / "http" / "static" / "app.js").read_text(encoding="utf-8")
+    console = console_source()
     assert "out.retain_until === null" in console
 
 

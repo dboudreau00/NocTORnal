@@ -14,7 +14,7 @@ from test_ui_copy_no_dashes import _html, _js, _source
 CSS = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http" / "static"
        / "app.css").read_text(encoding="utf-8")
 
-SENDERS = ("lookupButton", "lookupPanel", "signoffRow", "renderLookupPlan",
+SENDERS = ("lookupButton", "lookupPanel", "lookupSignoffRow", "renderLookupPlan",
            "renderLookupResult", "lookupAllButton")
 
 
@@ -58,7 +58,7 @@ def test_a_batch_commits_the_digest_it_previewed_and_is_offered_for_none_only():
 
 
 def test_the_sign_off_needs_a_fresh_sign_in_and_shows_the_consequence():
-    row = _source(_js(), "signoffRow")
+    row = _source(_js(), "lookupSignoffRow")
     assert "withStepUp(" in row and "l.consequence" in row
 
 

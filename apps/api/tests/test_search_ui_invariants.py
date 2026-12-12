@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from console_source import console_source, module_text
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
 
 
 def _js() -> str:
-    return (STATIC / "app.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    return console_source().replace("\r\n", "\n")
 
 
 def _html() -> str:
@@ -34,9 +35,8 @@ def _function(name: str) -> str:
 
 
 def _search_region() -> str:
-    js = _js()
-    start = js.index("/* ── search ──")
-    return js[start:js.index("\nfunction focusEvidence(", start)]
+    text = module_text("search")
+    return text[text.index("/* ── search ──"):]
 
 
 def _case_switch_resets(region: str) -> list[str]:
@@ -106,15 +106,13 @@ def test_a_selector_hit_shows_the_selector_and_defangs_it():
 
 
 def test_the_palette_looks_up_selectors_and_forgets_them_on_a_case_switch():
-    js = _js()
     fetch = _function("fetchPaletteSelectors")
     # The pane's own Entities route, so the palette and the pane match entities by one rule.
     assert "'/search/nodes?with_total=true" in fetch
     assert fetch.index("caseToken()") < fetch.index("await api(")
     assert "caseChanged(token)" in fetch
-    start = js.index("const PAL_SEL_DELAY_MS")
-    resets = _case_switch_resets(js[start:js.index("function openPalette(", start)])
-    assert resets and "resetPalSel()" in resets[0], (
+    resets = _case_switch_resets(module_text("palette"))
+    assert any("resetPalSel()" in reset for reset in resets), (
         "the palette's selector cache is case-scoped and must be dropped on "
         "a switch")
     assert "palSel = freshPalSel()" in _function("resetPalSel")

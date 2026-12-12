@@ -25,13 +25,14 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 APP_JS = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http"
           / "static" / "app.js")
 
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8")
+    return console_source()
 
 
 def _fn(name: str) -> str:

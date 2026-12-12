@@ -98,7 +98,7 @@ tokens here to the theme's values.
 --canvas-label-alpha        0.8
 
 /* Confidence encodes as opacity, not hue. Hue is already spent.
-   theme.css owns these three numbers and app.js reads them from the
+   theme.css owns these three numbers and the console (`js/sociogram.js`) reads them from the
    computed style, so the canvas and the DOM dim by the same steps.
    The floor is 0.58, not 0.45: at 0.45 the lowest step composited
    below 4.5:1 on a card (test_theme_contract holds it). */

@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 import pytest
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -24,7 +25,7 @@ SRC = STATIC.parents[1]
 
 
 def _js() -> str:
-    return APP_JS.read_text(encoding="utf-8")
+    return console_source()
 
 
 def _html() -> str:
@@ -838,8 +839,8 @@ def _css_body(name: str) -> str:
 
 
 def _js_body(name: str) -> str:
-    js = re.sub(r"/\*.*?\*/", "", (STATIC / name).read_text(encoding="utf-8"),
-                flags=re.S)
+    text = console_source() if name == "app.js" else (STATIC / name).read_text(encoding="utf-8")
+    js = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"(?m)^\s*//.*$", "", js)
 
 
@@ -1278,7 +1279,7 @@ def test_the_live_client_stops_on_the_policy_close_the_server_documents():
     retry, or it retries six times and looks like an attack in the audit log.
     """
     src = Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
-    js = (src / "http" / "static" / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     live = (src / "http" / "routers" / "live.py").read_text(encoding="utf-8")
 
     start = js.index("ws.addEventListener('close'")

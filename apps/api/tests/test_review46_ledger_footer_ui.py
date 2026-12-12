@@ -18,10 +18,11 @@ import subprocess
 from pathlib import Path
 
 from test_ui_copy_no_dashes import NODE, needs_node
+from console_source import console_source
 
 STATIC = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api" / "http" / "static")
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
-JS = (STATIC / "app.js").read_text(encoding="utf-8")
+JS = console_source()
 
 
 def _loader() -> str:

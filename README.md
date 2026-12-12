@@ -715,7 +715,7 @@ noctornal/
 ├── apps/api/                  FastAPI application
 │   └── src/noctornal_api/
 │       ├── http/routers/      one router per subsystem
-│       ├── http/static/       the analyst console (no build step)
+│       ├── http/static/       the analyst console: app.js entry + js/ ES modules (no build step)
 │       ├── security/          the five-part access gate
 │       ├── graph.py           the only writer of nodes and edges
 │       ├── evidence.py        WORM ingest, custody, integrity
