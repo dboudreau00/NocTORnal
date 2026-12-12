@@ -565,8 +565,8 @@ def test_the_css_no_longer_makes_the_row_look_clickable_and_fits_the_controls():
     assert "#an-run { white-space: nowrap; }" in css
     assert "#an-body tr.charted td" in css
     # The stored-run status is a sentence; it wraps under the controls instead of squeezing the decay
-    # select to "(".
-    assert "#pane-analytics .pane-head { flex-wrap: wrap;" in css
+    # select to "(". Every pane head wraps (the base rule), so Analysis no longer repeats it.
+    assert re.search(r"(?m)^\.pane-head \{[^}]*flex-wrap: wrap;", css)
     assert "#pane-analytics .pane-head > .field { flex: none; }" in css
 
 
