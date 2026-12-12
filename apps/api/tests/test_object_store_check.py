@@ -106,8 +106,9 @@ def test_prove_runs_the_register_proofs_on_the_store(monkeypatch):
     """The real path: the register's own checks, against the in-process store, not a stand-in verdict."""
     from noctornal_api import readiness
     store = _made(FakeS3())
-    monkeypatch.setattr(readiness, "_probe_store", lambda _settings: store)
-    monkeypatch.setattr(readiness, "_screening_active", lambda _conn: False)
+    monkeypatch.setattr(readiness.object_store, "_probe_store", lambda _settings: store)
+    for module in (readiness.object_store, readiness.policy):
+        monkeypatch.setattr(module, "_screening_active", lambda _conn: False)
     for name, value in (("OBJECT_STORE_ENDPOINT", "objects.example:9000"),
                         ("OBJECT_STORE_ACCESS_KEY", ACCESS), ("OBJECT_STORE_SECRET_KEY", SECRET),
                         ("NOCTORNAL_OBJECT_STORE", "s3")):

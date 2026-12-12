@@ -692,7 +692,7 @@ def fake_store(monkeypatch):
                                settings.secret_key, settings.secure)))
         return store
 
-    monkeypatch.setattr(readiness, "_probe_store", factory)
+    monkeypatch.setattr(readiness.object_store, "_probe_store", factory)
     for var in ("PRESERVE_ENDPOINT", "PRESERVE_ACCESS_KEY", "PRESERVE_SECRET_KEY",
                 "PRESERVE_SECURE", "SAMPLE_ENDPOINT", "SAMPLE_ACCESS_KEY",
                 "SAMPLE_SECRET_KEY", "SAMPLE_SECURE", "PRESERVE_BUCKET",
@@ -1072,8 +1072,9 @@ def test_the_hold_proof_keeps_to_the_budget():
 def _no_screening_list(monkeypatch):
     """These checks are called with conn=None; the bucket probe and the policy row also ask whether a
     screening list is active. None is, here."""
-    monkeypatch.setattr(readiness, "_screening_active", lambda _conn: False)
-    monkeypatch.setattr(readiness, "_screening_clause",
+    for module in (readiness.object_store, readiness.policy):
+        monkeypatch.setattr(module, "_screening_active", lambda _conn: False)
+    monkeypatch.setattr(readiness.policy, "_screening_clause",
                         lambda _conn: "Screening: no hash list is loaded.")
 
 

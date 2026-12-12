@@ -288,7 +288,7 @@ def test_a_refused_info_is_unknown_not_a_pass(served):
 
 
 def test_a_walk_that_cannot_finish_is_unknown_not_a_pass(served, monkeypatch):
-    monkeypatch.setattr(readiness, "_CENSUS_LIMIT", 2)
+    monkeypatch.setattr(readiness.limiter, "_CENSUS_LIMIT", 2)
     served(CensusRedis(LIMITER_KEYS * 4, page=2))
     check = _check()
     assert check.ok is False
@@ -298,7 +298,7 @@ def test_a_walk_that_cannot_finish_is_unknown_not_a_pass(served, monkeypatch):
 
 def test_a_foreign_key_found_before_the_walk_stops_is_reported_as_at_least(
         served, monkeypatch):
-    monkeypatch.setattr(readiness, "_CENSUS_LIMIT", 2)
+    monkeypatch.setattr(readiness.limiter, "_CENSUS_LIMIT", 2)
     served(CensusRedis(FOREIGN_KEYS + LIMITER_KEYS * 4, page=2))
     check = _check()
     assert check.ok is False

@@ -629,7 +629,7 @@ def test_no_design_reference_or_session_plumbing_reaches_the_analyst():
     comms = (ROUTERS / "comms.py").read_text(encoding="utf-8")
     assert "docs/16 L4 is BLOCKING" not in comms
     assert "(docs/16 L4)\")" not in (SRC / "comms.py").read_text(encoding="utf-8")
-    retention = (SRC / "retention.py").read_text(encoding="utf-8")
+    retention = "\n".join(p.read_text(encoding="utf-8") for p in sorted((SRC / "retention").glob("*.py")))
     assert "See docs/16 D3." not in retention
     assert "shipped by migration 0032" not in retention, "a migration number in a purge warning"
     items = _code(_fn("buildPaletteItems"))
@@ -668,10 +668,10 @@ console.log(JSON.stringify([
 
 
 #: Server files whose strings are the OPERATOR's: startup refusals and log lines (config, limits) and the
-#: readiness register, a checklist for whoever deploys, who has the documents it cites. And egress's
+#: readiness register (the `readiness/` package), a checklist for whoever deploys, who has the documents it cites. And egress's
 #: "invariant 8", which that module keeps on purpose (the tests that tie the refusal to the rule assert on
 #: it).
-_OPERATOR_COPY = {"config.py", "readiness.py", "http/limits.py", "egress.py"}
+_OPERATOR_COPY = {"config.py", "http/limits.py", "egress.py"}
 
 
 def test_no_server_string_a_console_user_reads_cites_a_design_document():
@@ -683,7 +683,7 @@ def test_no_server_string_a_console_user_reads_cites_a_design_document():
     cited = []
     for path in sorted(SRC.rglob("*.py")):
         rel = path.relative_to(SRC).as_posix()
-        if rel in _OPERATOR_COPY:
+        if rel in _OPERATOR_COPY or rel.startswith("readiness/"):
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         unread = set()
