@@ -210,5 +210,5 @@ def test_the_console_sends_the_token_in_the_header_only_when_there_is_one_and_ne
     assert "'X-Setup-Token'" in submit
     assert "headers: token ? { 'X-Setup-Token': token } : undefined" in submit
     assert "$('setup-token').value = ''" in submit
-    api = _fn("api")
+    api = _fn("send")
     assert "Object.assign(headers, o.headers)" in api

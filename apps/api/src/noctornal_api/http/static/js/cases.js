@@ -299,8 +299,8 @@ function casesShown() {
 
 export function renderCases() {
   const body = $('cases-body');
-  clear(body);
   const rows = casesShown();
+  const built = document.createDocumentFragment();
   for (const c of rows) {
     const tr = el('tr', 'case-row');
     tr.appendChild(el('td', 'num', c.code));
@@ -332,8 +332,9 @@ export function renderCases() {
     /* The row opens the case too. Not a tab stop of its own: the Open
        button is the keyboard's way in, and one stop per case is enough. */
     tr.addEventListener('click', () => openCase(c.id));
-    body.appendChild(tr);
+    built.appendChild(tr);
   }
+  body.replaceChildren(built);
   const total = (state.cases || []).length;
   show($('cases-empty'), total === 0);
   const hiddenCount = total - rows.length;

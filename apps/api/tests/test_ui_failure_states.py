@@ -125,8 +125,11 @@ class Node {
   }
   get childElementCount() { return this.children.length; }
   get lastElementChild() { return this.children[this.children.length - 1] || null; }
-  appendChild(c) { c.parentNode = this; this.children.push(c); if (c._id) registry[c._id] = c; return c; }
+  appendChild(c) {
+    if (c.tag === '#fragment') { for (const k of c.children.splice(0)) this.appendChild(k); return c; }
+    c.parentNode = this; this.children.push(c); if (c._id) registry[c._id] = c; return c; }
   append(...cs) { for (const c of cs) this.appendChild(c); }
+  replaceChildren(...cs) { this.children = []; this.append(...cs); }
   insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref);
     this.children.splice(i < 0 ? this.children.length : i, 0, c);
     if (c._id) registry[c._id] = c; return c; }
@@ -145,6 +148,7 @@ class Node {
   }
 }
 const root = new Node('body');
+const document = { createDocumentFragment: () => new Node('#fragment') };
 function make(id, tag, text, parent) {
   const n = new Node(tag || 'p'); n._text = text || ''; n._id = id;
   (parent || root).appendChild(n); return n;
@@ -531,7 +535,7 @@ def test_the_retry_reloads_the_pane_it_names():
 
 
 def test_api_errors_carry_their_request():
-    body = _code(_fn("api"))
+    body = _code(_fn("send"))
     assert "err.path = path" in body and "err.method =" in body
 
 

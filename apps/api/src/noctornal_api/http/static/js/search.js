@@ -154,7 +154,9 @@ function renderHits(box, kind, page, q) {
     ? 'Showing ' + hits.length + ' of ' + total + ' ' + column.many
       + ', best match first.'
     : total + ' ' + (total === 1 ? column.one : column.many) + '.'));
-  for (const hit of hits) box.appendChild(column.row(hit, q));
+  const rows = document.createDocumentFragment();
+  for (const hit of hits) rows.appendChild(column.row(hit, q));
+  box.appendChild(rows);
   if (hits.length >= total) return;
   if (hits.length < SEARCH_MAX) {
     const more = el('button', 'btn small hit-more',

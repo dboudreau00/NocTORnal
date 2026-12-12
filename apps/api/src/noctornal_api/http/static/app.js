@@ -33,6 +33,7 @@
  */
 
 import './js/core.js';
+import './js/flights.js';
 import './js/api.js';
 import { registerFailures } from './js/failures.js';
 import './js/signin.js';

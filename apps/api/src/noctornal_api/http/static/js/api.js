@@ -1,10 +1,11 @@
-/* The request layer: ApiError, CSRF and account headers, api(), problem+json handling and the end of a session. */
+/* The request layer: CSRF and account headers, api(), problem+json handling and the end of a session. */
 
 import {
   $, ANOTHER_ACCOUNT_REFUSED, API, ApiError, CSRF_COOKIE, CSRF_HEADER, EXPECTED_USER_HEADER,
   setMsg, show, state,
 } from './core.js';
 import { banner } from './failures.js';
+import { dropFlights, shared } from './flights.js';
 import { CASE_READ_ONLY_TITLE, caseTurnedReadOnly, selectTab } from './cases.js';
 import { stopGraph } from './sociogram.js';
 import { hideCaseChrome, renderHeaderRole } from './caseview.js';
@@ -151,8 +152,39 @@ const ANOTHER_ACCOUNT_DETAIL =
   'Another tab signed this browser in as a different account, so nothing '
   + 'more was sent from this one. Sign in again to carry on here.';
 
+/** One request, answered with the parsed body or thrown as an `ApiError`.
+ *
+ *  Reads that overlap share one round trip (`flights.js`): two panes asking for the same path
+ *  while the first request is out get the same answer, each its own copy. A write ends every
+ *  shared read, before it is sent and again when it is answered, so no read begun after a write
+ *  can join one begun before it. Only a plain read made as the signed-in analyst is shared; a
+ *  request that carries its own bearer, headers or body is always sent. */
 export async function api(path, options) {
   const o = options || {};
+  const method = String(o.method || 'GET').toUpperCase();
+  if (method === 'GET') {
+    return sharesRead(path, o)
+      ? shared(path + '\n' + (SESSION.userId || ''), () => send(path, o))
+      : send(path, o);
+  }
+  if (method === 'HEAD' || method === 'OPTIONS') return send(path, o);
+  dropFlights();
+  try {
+    return await send(path, o);
+  } finally {
+    dropFlights();
+  }
+}
+
+/** Whether a GET may join a request already out for the same path. Not the credential checks
+ *  (`/auth/me`, a forced bearer), which judge the credential rather than read data, and not a
+ *  request with any option but its method. */
+function sharesRead(path, o) {
+  return !o.bearer && path !== '/auth/me' && !_CREDENTIAL_CHECKS.has(path)
+    && Object.keys(o).every((key) => key === 'method');
+}
+
+async function send(path, o) {
   const asAnalyst = !o.bearer && path !== '/auth/me' && !_CREDENTIAL_CHECKS.has(path);
   if (asAnalyst) await confirmCookieAccount();
   const headers = asAnalyst ? headersAs(o.method || 'GET', SESSION.userId)

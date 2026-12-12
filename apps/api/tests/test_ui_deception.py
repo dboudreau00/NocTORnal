@@ -19,7 +19,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from console_source import console_source
+from console_source import console_source, module_text
 
 STATIC = (Path(__file__).resolve().parents[1]
           / "src" / "noctornal_api" / "http" / "static")
@@ -56,9 +56,8 @@ def _fn(name: str) -> str:
 
 def _region() -> str:
     """The Deception pane's own code: header comment to the wiring."""
-    js = _js()
-    start = js.index("/* --- deception: phishing captures, BEC email")
-    return js[start:js.index("/* --- wiring ---", start)]
+    text = module_text("deception")
+    return text[text.index("/* --- deception: phishing captures, BEC email"):]
 
 
 def _detail_cards() -> dict[str, str]:

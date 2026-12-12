@@ -513,12 +513,12 @@ function renderCommunityFilter(a) {
 
 export function renderAnalyticsTable(a) {
   const body = $('an-body');
-  clear(body);
   renderCommunityFilter(a);
   renderSortHeaders();
   const filter = state.analyticsCommunity;
   const rows = sortedActors((a.nodes || []).filter(
     (n) => !filter || String(n.community) === filter));
+  const built = document.createDocumentFragment();
   for (const n of rows) {
     const tr = el('tr');
     tr.dataset.id = n.id;
@@ -579,8 +579,9 @@ export function renderAnalyticsTable(a) {
     });
     trend.appendChild(trendBtn);
     tr.appendChild(trend);
-    body.appendChild(tr);
+    built.appendChild(tr);
   }
+  body.replaceChildren(built);
 }
 
 /** Raw value with its rank and percentile, because "3rd of 214" is the

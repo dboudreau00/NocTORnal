@@ -1,6 +1,6 @@
 /* Sub-tabs, permission wording and the shared list renderer. */
 
-import { $, NO_VALUE, agree, clear, el, show, visibleText } from './core.js';
+import { $, NO_VALUE, agree, el, show, visibleText } from './core.js';
 import { clearLoadFailure, showEmptyState } from './failures.js';
 
 /* ── FEEDS and LIFECYCLE ─────────────────────────────────────────────────
@@ -100,11 +100,14 @@ export function labelChips(row) {
 /** Render a list, or show its empty state. Returns whether anything drew. */
 export function renderList(listId, emptyId, rows, build) {
   const box = $(listId);
-  clear(box);
   /* A render is an answer, so any "could not be loaded" notice from an earlier failed read
      goes. */
   clearLoadFailure(emptyId);
-  for (const row of rows) box.appendChild(build(row));
+  /* Built off the page and put in with one replacement, so a list of hundreds of rows is laid
+     out once rather than once per row. */
+  const built = document.createDocumentFragment();
+  for (const row of rows) built.appendChild(build(row));
+  box.replaceChildren(built);
   /* And the line's own words come back, whatever a refusal or a pending read wrote there. A
      caller with a more precise empty sentence writes it after this call. */
   showEmptyState(emptyId, rows.length === 0);
