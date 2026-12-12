@@ -2959,7 +2959,6 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   label:not(.check):has(> input[type="checkbox"]), label:not(.check):has(> input[type="radio"]) {
     display: inline-flex; align-items: center; min-height: 44px;
   }
-  summary { display: flex; align-items: center; }
   .info::after { inset: -15px; }
   .table tbody tr[tabindex] td { padding-top: var(--s-3); padding-bottom: var(--s-3); }
 }
