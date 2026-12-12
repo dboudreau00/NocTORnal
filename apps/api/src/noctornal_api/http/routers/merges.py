@@ -13,7 +13,7 @@ from dataclasses import replace
 from uuid import UUID, uuid4
 
 import psycopg
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from noctornal_api.db import SystemPurpose, system_connection
@@ -40,6 +40,7 @@ from noctornal_api.approvals import (
     policy_mode,
 )
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.merges import (
     MergeBlocked,
     MergeCollision,
@@ -116,7 +117,7 @@ def _out(m: MergeRecord) -> MergeOut:
 @router.get("", response_model=dict)
 def history(
     case_id: UUID,
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

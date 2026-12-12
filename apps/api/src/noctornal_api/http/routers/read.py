@@ -28,6 +28,7 @@ from noctornal_api.http.errors import Problem
 
 # The register's reading of an exhibit's storage lock, so the inspector's
 # list states it as the Evidence pane's card does (x-inspector-chips).
+from noctornal_api.http.paging import page_limit, page_offset
 from noctornal_api.http.routers.evidence import (
     NEWEST_LOCK_SQL,
     case_lock_bounds,
@@ -254,7 +255,7 @@ def _visible_edge(conn, case_id, edge_id, clearance, compartments) -> bool:
 def list_nodes(
     case_id: UUID,
     node_type: str | None = Query(None),
-    limit: int = Query(200, ge=1, le=1000),
+    limit: int = page_limit(200, 1000),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[NodeOut]:
@@ -309,8 +310,8 @@ def node_assertions(
     case_id: UUID, node_id: UUID,
     include_retracted: bool = Query(False),
     # Paged like every list: a node can gather any number of claims through ordinary writes.
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[AssertionOut]:
@@ -333,8 +334,8 @@ def node_assertions(
 def node_evidence(
     case_id: UUID, node_id: UUID,
     # Paged by exhibit at `limit`; the scan behind it is the element's own links.
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("evidence.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[ElementEvidenceOut]:
@@ -348,8 +349,8 @@ def node_evidence(
 @router.get("/nodes/{node_id}/selectors", response_model=list[dict])
 def node_selectors(
     case_id: UUID, node_id: UUID,
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[dict]:
@@ -381,7 +382,7 @@ def list_edges(
     case_id: UUID,
     # le=2000 is the one deliberate exception to the 1000 cap on this router (CONVENTIONS.md): the
     # console draws a whole case from this list and asks for 2000.
-    limit: int = Query(500, ge=1, le=2000),
+    limit: int = page_limit(500, 2000),
     include_inferred: bool = Query(True),
     node_id: UUID | None = Query(None),
     user: CurrentUser = Depends(require("case.read")),
@@ -427,8 +428,8 @@ def list_edges(
 def edge_assertions(
     case_id: UUID, edge_id: UUID,
     include_retracted: bool = Query(False),
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[AssertionOut]:
@@ -448,8 +449,8 @@ def edge_assertions(
 @router.get("/edges/{edge_id}/evidence", response_model=list[ElementEvidenceOut])
 def edge_evidence(
     case_id: UUID, edge_id: UUID,
-    limit: int = Query(1000, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    limit: int = page_limit(),
+    offset: int = page_offset(),
     user: CurrentUser = Depends(require("evidence.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[ElementEvidenceOut]:
@@ -465,7 +466,7 @@ def edge_evidence(
 @router.get("/evidence-list", response_model=list[EvidenceOut])
 def list_evidence(
     case_id: UUID,
-    limit: int = Query(200, ge=1, le=1000),
+    limit: int = page_limit(200, 1000),
     user: CurrentUser = Depends(require("evidence.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> list[EvidenceOut]:

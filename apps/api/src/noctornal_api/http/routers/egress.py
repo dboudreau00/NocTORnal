@@ -28,6 +28,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.security.access import TLP_NAMES
 from noctornal_api.security.egress_seal import ExitEndpoint
 
@@ -304,7 +305,7 @@ def connections(
     route_id: str | None = Query(default=None, max_length=60),
     event: Literal["OPEN", "REFUSED", "PREAUTH", "REWRAP"] | None = None,
     since: datetime | None = None,
-    limit: int = Query(default=200, ge=1, le=500),
+    limit: int = page_limit(200, 500),
     user: CurrentUser = Depends(require_global(READ)),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

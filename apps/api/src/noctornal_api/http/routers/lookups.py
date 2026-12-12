@@ -26,8 +26,9 @@ from noctornal_api.http.deps import (
     require_step_up,
     user_ceiling,
 )
-from noctornal_api.http.errors import Problem, safe_detail
+from noctornal_api.http.errors import Problem, problem_response, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.security.access import TLP_NAMES
 
 router = APIRouter(prefix="/cases/{case_id}/lookups", tags=["lookups"])
@@ -37,11 +38,11 @@ def _refused(exc: lookups.LookupRefused) -> JSONResponse:
     status = exc.status
     title = {400: "Invalid request", 403: "Forbidden", 409: "Conflict"}.get(status,
                                                                           "Conflict")
-    # A problem with two extension members, so the problem media type too.
-    return JSONResponse(status_code=status, media_type="application/problem+json", content={
-        "type": "about:blank", "title": title, "status": status,
-        "detail": safe_detail(exc), "code": exc.code,
-        "retry_at": exc.retry_at.isoformat() if exc.retry_at else None})
+    # A problem with two extension members.
+    return problem_response(
+        status, title, safe_detail(exc),
+        extensions={"code": exc.code,
+                    "retry_at": exc.retry_at.isoformat() if exc.retry_at else None})
 
 
 def _not_found() -> Problem:
@@ -310,7 +311,7 @@ def request(
 def list_lookups(
     case_id: UUID,
     state: str | None = Query(None, max_length=20),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

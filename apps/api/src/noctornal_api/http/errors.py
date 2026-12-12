@@ -34,10 +34,15 @@ class Problem(Exception):
 
 def problem_response(status: int, title: str, detail: str | None = None,
                      type_: str = "about:blank",
-                     headers: dict[str, str] | None = None) -> JSONResponse:
+                     headers: dict[str, str] | None = None,
+                     extensions: dict | None = None) -> JSONResponse:
+    """`extensions` are the problem's own members beyond the five standard ones (RFC 9457 section 3.2),
+    for the few answers that carry a machine-readable code with the refusal."""
     body = {"type": type_, "title": title, "status": status}
     if detail:
         body["detail"] = detail
+    if extensions:
+        body.update(extensions)
     return JSONResponse(status_code=status, content=body,
                         media_type="application/problem+json",
                         headers=headers or None)

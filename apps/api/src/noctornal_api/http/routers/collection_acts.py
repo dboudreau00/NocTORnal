@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from noctornal_api import persona_acts
 from noctornal_api.http.deps import CurrentUser, get_conn, require_global, user_ceiling
 from noctornal_api.http.errors import Problem
+from noctornal_api.http.paging import page_limit
 from noctornal_api.http.routers.collection import get_adapters
 
 router = APIRouter(prefix="/collection/acts", tags=["collection"])
@@ -67,7 +68,7 @@ def act_answer(conn: psycopg.Connection, user: CurrentUser, *, kind: str,
 def list_acts(
     status: Literal["PENDING", "RUNNING", "DONE", "REFUSED", "FAILED",
                     "EXPIRED", "CANCELLED"] | None = Query(None),
-    limit: int = Query(50, ge=1, le=200),
+    limit: int = page_limit(50, 200),
     user: CurrentUser = Depends(require_global("collection.run")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

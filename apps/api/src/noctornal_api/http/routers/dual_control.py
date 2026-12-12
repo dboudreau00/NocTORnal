@@ -12,7 +12,7 @@ from typing import Literal
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from noctornal_api.approvals import (
@@ -36,6 +36,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.http.routers.approvals import (
     _held_globally,
     _jsonable,
@@ -94,7 +95,7 @@ def overview(
 
 @router.get("/history", response_model=dict)
 def history(
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     _: CurrentUser = Depends(require_global_any(MANAGE, COUNTERSIGN)),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

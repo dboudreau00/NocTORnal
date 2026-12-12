@@ -28,6 +28,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
 case_router = APIRouter(tags=["integrations"])
@@ -250,7 +251,7 @@ def retire_jira(
 def jira_links(
     case_id: UUID | None = Query(None),
     state: str | None = Query(None, pattern="^(CREATING|LINKED|CLOSED)$"),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     before: str | None = Query(None, max_length=200),
     user: CurrentUser = Depends(_MANAGE),
     conn: psycopg.Connection = Depends(_ADMIN_CONN),

@@ -52,6 +52,7 @@ from noctornal_api.http.element_gate import (
     withheld_notice,
 )
 from noctornal_api.http.errors import Problem, safe_detail
+from noctornal_api.http.paging import page_limit
 from noctornal_api.projections import DISCLOSURE_NONE
 from noctornal_api.retention import MAX_OUT_OF_SCHEDULE
 from noctornal_api.security.access import tlp_from_name
@@ -390,7 +391,7 @@ def _names(conn: psycopg.Connection, rows: list[ApprovalRequest]) -> dict:
 def list_approvals(
     case_id: UUID,
     state: str | None = Query(None),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require("case.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -750,7 +751,7 @@ def _global_operations(conn: psycopg.Connection, user: CurrentUser) -> list[str]
 def list_global_approvals(
     state: str | None = Query(None),
     operation: str | None = Query(None),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = page_limit(100, 500),
     user: CurrentUser = Depends(require_global_any(*GLOBAL_GATE_PERMISSIONS)),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

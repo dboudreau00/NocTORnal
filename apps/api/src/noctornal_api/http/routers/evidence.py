@@ -47,6 +47,7 @@ from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import BodyCappedRoute, body_cap, rate_limit
 # The Lab's own door policy for the sample origin, shared by the exhibit production so that origin
 # keeps one: the address meter, the peer hash and the ticket body's bound.
+from noctornal_api.http.paging import page_limit, page_offset
 from noctornal_api.http.routers.samples import (
     _TICKET_BODY_CAP,
     _ip_hash,
@@ -789,8 +790,8 @@ def _attach_lift_requests(conn: psycopg.Connection, user: CurrentUser, case_id: 
 @router.get("", response_model=RegisterOut)
 def register(
     case_id: UUID,
-    offset: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=REGISTER_MAX),
+    offset: int = page_offset(),
+    limit: int = page_limit(50, REGISTER_MAX),
     q: str | None = Query(None, max_length=200),
     backs_nothing: bool = Query(False),
     evidence_id: UUID | None = Query(None),

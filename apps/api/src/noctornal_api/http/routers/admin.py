@@ -14,7 +14,7 @@ from datetime import timezone
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from noctornal_api.cases import CONTENT_READ_ONLY_STATES
@@ -27,6 +27,7 @@ from noctornal_api.http.deps import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api import readiness as readiness_register
 from noctornal_api.iam_admin import AdminError, IamAdminService, OneTimeCredentials
 from noctornal_api.db import SystemPurpose, system_connection
@@ -354,7 +355,7 @@ def readiness(
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
     """What the deployment can establish about itself, as `{ready, checks, blocking_failures}`
-    with evidence per check (`readiness.py` says what is checked and why).
+    with evidence per check (`readiness/` says what is checked and why).
 
     `ready: true` means the code-side preconditions hold, never that the deployment is lawful.
     `blocking_failures` names the failing checks that `POST /collection/sources/{id}/run` and the
@@ -368,7 +369,7 @@ def readiness(
 @router.get("/minimisation-gaps", response_model=dict,
             dependencies=[Depends(rate_limit("graph.view"))])
 def minimisation_gaps(
-    limit: int = Query(200, ge=1, le=1000),
+    limit: int = page_limit(200, 1000),
     user: CurrentUser = Depends(require_global("comms.minimise.oversee")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

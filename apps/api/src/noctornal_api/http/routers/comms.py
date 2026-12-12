@@ -52,6 +52,7 @@ from noctornal_api.http.element_gate import (
 )
 from noctornal_api.http.errors import Problem, safe_detail
 from noctornal_api.http.limits import BodyCappedRoute, body_cap, rate_limit
+from noctornal_api.http.paging import page_limit
 from noctornal_api.projections import DISCLOSURE_COUNT
 from noctornal_api.pgp import (
     MAX_KEY_BYTES,
@@ -243,7 +244,7 @@ def correlate(
     platform_key: str = Query(...),
     observed: str = Query(...),
     # Capped like every list; `truncated` says when the cap cut the answer short.
-    limit: int = Query(1000, ge=1, le=1000),
+    limit: int = page_limit(),
     user: CurrentUser = Depends(require("comms.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -271,7 +272,7 @@ def co_declared(
     case_id: UUID,
     reference: str = Query(...),
     # Capped like every list; `truncated` says when the cap cut the answer short.
-    limit: int = Query(1000, ge=1, le=1000),
+    limit: int = page_limit(),
     user: CurrentUser = Depends(require("comms.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -292,7 +293,7 @@ def co_declared(
 def shared_devices(
     case_id: UUID,
     # Capped like every list; `truncated` says when the cap cut the answer short.
-    limit: int = Query(1000, ge=1, le=1000),
+    limit: int = page_limit(),
     user: CurrentUser = Depends(require("comms.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -386,7 +387,7 @@ def contact_block(
 def impersonation(
     case_id: UUID,
     # Capped like every list; `truncated` says when the cap cut the answer short.
-    limit: int = Query(1000, ge=1, le=1000),
+    limit: int = page_limit(),
     user: CurrentUser = Depends(require("comms.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -997,7 +998,7 @@ def open_conversation(
 def contact_graph(
     case_id: UUID,
     # Capped like every list; `truncated` says when the cap cut the answer short.
-    limit: int = Query(1000, ge=1, le=1000),
+    limit: int = page_limit(),
     user: CurrentUser = Depends(require("comms.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:
@@ -1130,7 +1131,7 @@ def co_participation(
     since: datetime | None = Query(None),
     until: datetime | None = Query(None),
     # Capped like every list: the strongest `limit` ties are kept and `truncated` says so.
-    limit: int = Query(1000, ge=1, le=1000),
+    limit: int = page_limit(),
     user: CurrentUser = Depends(require("comms.read")),
     conn: psycopg.Connection = Depends(get_conn),
 ) -> dict:

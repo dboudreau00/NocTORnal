@@ -19,6 +19,7 @@ from noctornal_api.db import SystemPurpose
 from noctornal_api.http.deps import CurrentUser, get_conn, require_global, system_conn
 from noctornal_api.http.errors import Problem
 from noctornal_api.http.limits import rate_limit
+from noctornal_api.http.paging import page_limit
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
@@ -322,7 +323,7 @@ def events(
     case_id: UUID | None = Query(None),
     action: str | None = Query(None),
     actor_id: UUID | None = Query(None),
-    limit: int = Query(100, ge=1, le=1000),
+    limit: int = page_limit(100, 1000),
     before_seq: int | None = Query(
         None, description="keyset pagination: return events before this seq"),
     user: CurrentUser = Depends(require_global("audit.read")),
