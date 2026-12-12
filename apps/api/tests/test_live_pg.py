@@ -23,6 +23,7 @@ from datetime import date
 from uuid import uuid4
 
 import pytest
+from console_source import console_source
 
 os.environ.setdefault("NOCTORNAL_TOTP_KEK", "A" * 43 + "=")
 
@@ -300,9 +301,7 @@ def test_the_reconnect_backoff_gives_up(conn):
     """A client that retries forever against a server that has said no is
     an attack in the audit log. The ceiling is asserted in the UI source
     because that is where the loop lives."""
-    from pathlib import Path
-    js = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
-          / "http" / "static" / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     assert "_wsRetry >= 6" in js
     assert "Math.min(30000" in js
 
@@ -311,9 +310,7 @@ def test_the_token_is_not_in_the_socket_url(conn):
     """A URL lands in proxy logs, browser history and `Referer`, and this
     one would carry a session bearer token. WebSocket has no header API in
     the browser, so it goes in the first frame."""
-    from pathlib import Path
-    js = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
-          / "http" / "static" / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     start = js.index("function connectLive")
     body = js[start:js.index("\nfunction disconnectLive")]
     assert "new WebSocket(" in body
@@ -326,9 +323,7 @@ def test_the_token_is_not_in_the_socket_url(conn):
 def test_the_socket_is_closed_when_the_session_ends(conn):
     """A socket left open on a dead session keeps a database connection
     LISTENing on the server for as long as the tab lives."""
-    from pathlib import Path
-    js = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
-          / "http" / "static" / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     start = js.index("function endSession")
     body = js[start:js.index("\n}\n", start)]
     assert "disconnectLive()" in body
@@ -341,9 +336,7 @@ def test_a_burst_is_coalesced(conn):
     """A bulk import fires one event per statement and an import is many
     statements. Refetching the projection per event would turn somebody
     else's write into our own denial of service."""
-    from pathlib import Path
-    js = (Path(__file__).resolve().parents[1] / "src" / "noctornal_api"
-          / "http" / "static" / "app.js").read_text(encoding="utf-8")
+    js = console_source()
     assert "_refetchSoon = debounce(" in js
 
 
