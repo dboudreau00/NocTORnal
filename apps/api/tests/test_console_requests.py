@@ -222,3 +222,18 @@ def test_the_entity_filter_redraws_after_a_pause_in_the_typing():
     text = console_source()
     assert re.search(r"^function debounce\(fn, ms\)", text, re.M)
     assert "'input', renderEntities" not in text
+
+
+@pytest.mark.parametrize("name", ["_refetchSoon", "_badgeSoon", "_triageSoon"])
+def test_a_live_change_ends_the_shared_reads_before_its_refetch(name):
+    """Somebody else's write arrives as a live change. Its refetch must not join a read that left
+    before that write, or the pane draws the old answer and keeps it until the next event."""
+    live = (MODULES / "live.js").read_text(encoding="utf-8")
+    m = re.search(rf"^const {name} = debounce\((?:async )?\(\) => \{{\n(.*?)\n\}}, \d+\);", live,
+                  flags=re.M | re.S)
+    assert m, f"live.js has no debounced {name}"
+    body = m.group(1)
+    assert "dropFlights();" in body
+    first_read = min(body.index(call) for call in ("loadCaseGraph", "refreshInboxBadge", "loadTriage")
+                     if call in body)
+    assert body.index("dropFlights();") < first_read
