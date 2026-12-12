@@ -8,6 +8,7 @@ Env-gated on DATABASE_URL. Email prefix `r46t-`.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import hashlib
 import os
 from uuid import uuid4
@@ -73,7 +74,7 @@ class MemoryStore:
 def store(monkeypatch):
     import noctornal_api.samples as samples
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
     return memory
 
 

@@ -54,7 +54,8 @@ def test_every_read_of_a_stored_version_goes_through_the_current_version_functio
 
 def test_the_two_reads_of_an_exhibit_and_the_two_of_a_sample_use_the_functions():
     evidence = (SRC / "evidence.py").read_text(encoding="utf-8")
-    samples = (SRC / "samples.py").read_text(encoding="utf-8")
+    samples = "".join((SRC / "samples" / name).read_text(encoding="utf-8")
+                      for name in ("service_download.py", "service_retrieval.py"))
     assert evidence.count("core.evidence_current_version(") == 2
     assert samples.count("lab.sample_current_preserved_version(") == 2
 

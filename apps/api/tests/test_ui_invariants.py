@@ -773,14 +773,14 @@ def test_the_watch_hit_reason_is_a_list_on_every_side_of_the_contract():
     that reads all of them, because two internally consistent halves can be wrong together.
     """
     src = STATIC.parents[1]
-    collector = (src / "collection.py").read_text(encoding="utf-8")
+    collector = (src / "collection" / "service_watches.py").read_text(encoding="utf-8")
     fixture = (Path(__file__).with_name("test_collection_readpath_pg.py")
                .read_text(encoding="utf-8"))
     js = _js()
 
     # 1. The writer builds a list.
     assert re.search(r"matched\.append\(", collector), (
-        "collection.py no longer builds matched_on with list.append -- "
+        "collection/service_watches.py no longer builds matched_on with list.append -- "
         "re-check the shape before trusting the two assertions below")
 
     # 2. The fixture writes the same shape (a JSON array, not an object).

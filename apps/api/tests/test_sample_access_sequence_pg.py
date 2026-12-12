@@ -8,6 +8,7 @@ Gated like the other row-security tests. Account prefix `rlsseq-`.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import psycopg
 import pytest
 
@@ -35,7 +36,7 @@ def conn(monkeypatch):
 def store(monkeypatch):
     import noctornal_api.samples as samples
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
     return memory
 
 

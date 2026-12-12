@@ -26,6 +26,7 @@ product can never do (PreservationStorage has no method for either).
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import io
 import os
 import zipfile
@@ -464,7 +465,7 @@ def test_a_rejection_that_cannot_get_the_row_gives_up_cleanly(conn, monkeypatch,
     from noctornal_api import samples
     from noctornal_api.db import connect
     from noctornal_api.http.errors import safe_detail
-    monkeypatch.setattr(samples, "REJECT_LOCK_TIMEOUT", "200ms")
+    patch_names(monkeypatch, samples, "REJECT_LOCK_TIMEOUT", "200ms")
     if path == "destroy":
         monkeypatch.setenv(samples.DISPOSITION_ENV, "destroy")
     who, _ = _user(conn)

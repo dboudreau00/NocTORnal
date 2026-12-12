@@ -10,6 +10,7 @@ Email prefix `arch-` (the cleanup of test_lab_archive_pg). Env-gated on DATABASE
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 from uuid import UUID
 
@@ -62,9 +63,9 @@ def conn():
 def store(monkeypatch):
     import noctornal_api.samples as samples
     memory = MemoryStore()
-    monkeypatch.setattr(samples, "SampleStorage", lambda: memory)
+    patch_names(monkeypatch, samples, "SampleStorage", lambda: memory)
     held = MemoryPreservation()
-    monkeypatch.setattr(samples, "PreservationStorage", lambda: held)
+    patch_names(monkeypatch, samples, "PreservationStorage", lambda: held)
     return memory
 
 
@@ -97,7 +98,7 @@ def _quick_lock(monkeypatch):
     """The rejection's own five-second wait, shortened so a test that
     meets a busy row does not sit through it."""
     import noctornal_api.samples as samples
-    monkeypatch.setattr(samples, "REJECT_LOCK_TIMEOUT", "300ms")
+    patch_names(monkeypatch, samples, "REJECT_LOCK_TIMEOUT", "300ms")
 
 
 # ---------------------------------------------------------------------------

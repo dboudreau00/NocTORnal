@@ -4,12 +4,14 @@ No database. The persistence halves live in `test_collection_hardening_pg.py`.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import http.server
 import threading
 from uuid import uuid4
 
 import pytest
 
+from noctornal_api import collection
 from noctornal_api.collection import (
     MAX_REDIRECTS,
     CollectionError,
@@ -93,8 +95,7 @@ def test_a_redirect_chain_is_bounded(redirector, monkeypatch):
     _Redirector.target = f"http://localhost:{port}/next"
     # Neuter the address check so the REDIRECT logic is what is under test;
     # the address check has its own tests above.
-    monkeypatch.setattr("noctornal_api.collection._is_blocked",
-                        lambda _address: False)
+    patch_names(monkeypatch, collection, "_is_blocked", lambda _address: False)
     with pytest.raises(CollectionError, match="redirect"):
         fetch(f"http://127.0.0.1:{port}/start", max_redirects=MAX_REDIRECTS)
 

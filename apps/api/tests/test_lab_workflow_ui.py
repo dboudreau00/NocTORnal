@@ -85,7 +85,7 @@ def test_recorded_findings_selectors_and_the_analyst_are_drawn():
     assert "'/propose'" in sel and "json: { index }" in sel, (
         "a selector is not proposed by naming its entry")
     # The service returns what the console reads.
-    svc = (SRC / "samples.py").read_text(encoding="utf-8")
+    svc = (SRC / "samples" / "service_lab.py").read_text(encoding="utf-8")
     assert '"analyst_name": r[12]' in svc and '"tool_version": r[11]' in svc
 
 
@@ -96,7 +96,7 @@ def test_the_propose_route_derives_the_proposal_and_takes_only_an_index():
     assert "index: int" in _router()
     assert "_visible_or_404(conn, user, sample_id)" in route
     assert 'require_global("sample.analyse")' in route
-    svc = (SRC / "samples.py").read_text(encoding="utf-8")
+    svc = (SRC / "samples" / "service_lab.py").read_text(encoding="utf-8")
     body = svc[svc.index("def propose_extracted_selector("):]
     body = body[:body.index("\n    def ", 10)]
     # The read-only states come from the shared set, not a literal copy; the route also calls the gate's own
@@ -112,7 +112,7 @@ def test_proposing_answers_the_same_whatever_the_case_holds():
     """Proposing answers the same whatever the case holds: a malware analyst holds no case access, so the
     answer must not say which typed values are entities in the case (with node ids), which were proposed and
     in what state, or the case's code."""
-    svc = (SRC / "samples.py").read_text(encoding="utf-8")
+    svc = (SRC / "samples" / "service_lab.py").read_text(encoding="utf-8")
     body = svc[svc.index("def propose_extracted_selector("):]
     body = body[:body.index("\n    def ", 10)]
     code = body[body.index('"""', body.index('"""') + 3) + 3:]
@@ -253,7 +253,7 @@ def test_the_authoriser_is_picked_by_name_and_echoed():
     assert "const auth = el('select'" in panel
     assert "out.authorised_by_name" in panel, (
         "the confirmation does not name who signed it off")
-    svc = (SRC / "samples.py").read_text(encoding="utf-8")
+    svc = (SRC / "samples" / "service_lab.py").read_text(encoding="utf-8")
     det = svc[svc.index("def request_detonation("):]
     det = det[:det.index("\n    def ", 10)]
     assert "authorised_by == requested_by" in det, "a requester can sign off their own"

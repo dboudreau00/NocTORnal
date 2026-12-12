@@ -17,14 +17,15 @@ Pure: no database, and no network beyond loopback.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import ast
 import http.server
-import inspect
 import ipaddress
 import socket
 import socketserver
 import ssl
 import threading
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -154,9 +155,7 @@ class _Rebinder:
 def public_standin(monkeypatch):
     """The classifier, told that PUBLIC is public and nothing else."""
     real = collection._is_blocked
-    monkeypatch.setattr(
-        collection, "_is_blocked",
-        lambda address: False if str(address) == PUBLIC else real(address))
+    patch_names(monkeypatch, collection, "_is_blocked", lambda address: False if str(address) == PUBLIC else real(address))
 
 
 @pytest.fixture
@@ -244,7 +243,9 @@ def test_nothing_in_the_collector_hands_a_name_to_the_socket_layer():
     `create_connection`, a stock `HTTPSConnection`) is the second lookup
     this fix removed. None of them may be called from the collector;
     `_dial` connecting to a checked sockaddr is the only way out."""
-    tree = ast.parse(inspect.getsource(collection))
+    tree = ast.parse("\n".join(
+        path.read_text(encoding="utf-8")
+        for path in sorted(Path(collection.__path__[0]).glob("*.py"))))
     resolving = {"urlopen", "build_opener", "create_connection",
                  "HTTPSConnection", "HTTPConnection", "OpenerDirector"}
     called = {

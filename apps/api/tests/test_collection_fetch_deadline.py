@@ -18,6 +18,7 @@ Pure: no database, and no network beyond loopback.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import socket
 import ssl
 import threading
@@ -121,9 +122,7 @@ def drip(tmp_path, monkeypatch):
     always resolves to it."""
     started: list[_Drip] = []
     real = collection._is_blocked
-    monkeypatch.setattr(
-        collection, "_is_blocked",
-        lambda address: False if str(address) == PUBLIC else real(address))
+    patch_names(monkeypatch, collection, "_is_blocked", lambda address: False if str(address) == PUBLIC else real(address))
     monkeypatch.setattr(socket, "getaddrinfo",
                         _Rebinder(first=[PUBLIC], later=[PUBLIC]))
 
@@ -252,6 +251,6 @@ def test_the_default_allowance_is_what_the_rss_adapter_gets(monkeypatch):
     assert default == collection.MAX_FETCH_SECONDS
     assert 0 < collection.MAX_FETCH_SECONDS <= 120
 
-    monkeypatch.setattr(collection, "fetch", recording)
+    patch_names(monkeypatch, collection, "fetch", recording)
     collection.RssAdapter().fetch(base_url=f"https://{NAME}/feed")
     assert seen.get("max_seconds", default) == default

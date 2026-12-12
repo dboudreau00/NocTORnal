@@ -6,6 +6,7 @@ get_adapters dependency, which is what it exists for. DATABASE_URL-gated.
 """
 from __future__ import annotations
 
+from patch_helpers import patch_names
 import os
 
 import pytest
@@ -181,7 +182,7 @@ def test_poll_now_of_a_deactivated_feed_fetches_nothing(conn, api, monkeypatch):
         fetched.append(url)
         return b"<rss><channel></channel></rss>", 200, None, None
 
-    monkeypatch.setattr(collection, "fetch", fetch)
+    patch_names(monkeypatch, collection, "fetch", fetch)
     source = h.source(conn, P, kind="RSS", parser="rss", classification="GREEN",
                       base_url="https://feed.example.test/rss", active=False)
     r = client.post(f"{API}/sources/{source}/run", headers=amber, json={})
