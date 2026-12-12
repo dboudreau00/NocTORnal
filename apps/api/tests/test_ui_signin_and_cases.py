@@ -781,7 +781,7 @@ def test_the_graph_pane_scrolls_instead_of_clipping_at_deep_zoom():
     for block in (narrow, short):
         assert re.search(r"\.pane\.pane-graph \{ overflow-y: auto; \}", block), block[:80]
     assert "max-height: 38%" not in _css(), "the projection controls are capped again"
-    assert re.search(r"@media \(max-width: 1100px\), \(max-height: 620px\) \{\s*"
+    assert re.search(r"@media \(max-width: 1180px\), \(max-height: 620px\) \{\s*"
                      r"\.appbar \{ scrollbar-width: thin; \}", _css()), (
         "the app bar overflows with no cue")
 

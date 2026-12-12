@@ -312,8 +312,10 @@ def test_the_stylesheet_names_the_spotlight_and_respects_reduced_motion():
         assert selector in css, selector
     assert re.search(r"@media \(prefers-reduced-motion: reduce\)\s*\{\s*"
                      r"\.tour-spot\s*\{\s*transition: none;", css)
-    # A narrow screen stacks the pane list, and the actions wrap.
-    assert "@media (max-width: 700px)" in css
+    # A narrow screen stacks the pane list (in the phone query of the breakpoint section), and the
+    # actions wrap.
+    phone = _css()[_css().index("@media (max-width: 700px) {"):]
+    assert ".tour-map { grid-template-columns: minmax(0, 1fr); }" in phone[:phone.index("\n}\n")]
     assert "flex-wrap: wrap" in css
 
 
