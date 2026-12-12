@@ -69,7 +69,7 @@ from noctornal_api.samples import (
 #: How long the storage layer's COMPLIANCE lock holds an exhibit, counted from the moment the server LODGES the
 #: bytes (the put in `ingest`), not from the acquisition time the uploader states. Once it ends the object store
 #: no longer refuses a delete, and what protects the bytes is the case's retention date, any legal hold and the
-#: dual-control purge (`retention.py`). The day is kept per exhibit in `core.evidence.retention_until`, the exact
+#: dual-control purge (`retention/`). The day is kept per exhibit in `core.evidence.retention_until`, the exact
 #: instant in the custody row that set it (`lock_ends_at`), and the console shows it on the chip, so no screen
 #: claims "cannot be replaced or deleted" for ever.
 #:

@@ -640,7 +640,7 @@ action that fixes it. It needs `user.manage`, which is a step-up
 permission, so re-enter your second factor first.
 
 `ready: true` means the code-side preconditions hold. It does **not** mean
-the deployment is lawful, and `readiness.py` is explicit that it never did:
+the deployment is lawful, and `readiness/` is explicit that it never did:
 several entries in `docs/16` are decisions only a human can take, and the
 software records declarations it cannot verify.
 
@@ -686,7 +686,7 @@ decisions nobody but a human can take and the third needs an account that
 does not exist yet.
 
 `sys_admin_present` is also red on a fresh stack and is deliberately **not**
-blocking, `readiness.py` says why at length: it is an operability failure
+blocking, `readiness/` says why at length: it is an operability failure
 rather than a decision taken too late, and refusing on it would land on
 somebody who cannot act on the refusal, because the register that explains
 it needs `user.manage` and `SYS_ADMIN` is the only role that holds it.

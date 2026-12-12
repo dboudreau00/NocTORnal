@@ -50,7 +50,7 @@ Contents:
 | `collection.py`, its HTTP-core region | The collector's two wrappers over the client (section 5.8) | Only together with this document. |
 | `egress.py`, the route section | `route_for`, `proxy_settings`, `boundary`, the provider lookup | Only together with this document. |
 | `egress.py`, the registries | `Destination` members with their gate line, `INTEGRATIONS`, `INTEGRATION_FAMILIES`, `OUTBOUND_USES` | Append-only, one marked line per addition. |
-| `readiness.py`, `_egress_boundary` | The `egress_boundary` row | Its proxy branch calls the provider (section 7). |
+| `readiness/egress.py`, `_egress_boundary` | The `egress_boundary` row | Its proxy branch calls the provider (section 7). |
 | `apps/api/src/noctornal_api/egress_routes.py` | The route provider: route policies from the database, route tokens, the boundary probe, the production start refusal; `NETWORK_ROUTE` (append-only) | Its own module. |
 | `egress_proxy.py`, `egress_authz.py`, `egress_ledger.py` | The proxy process, its entitlement checks, its connection ledger | Their own modules; every destination decision in them is an `egress_policy` call. |
 

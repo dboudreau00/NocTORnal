@@ -160,7 +160,7 @@ class InMemoryRawStorage:
 #
 # - No object lock. A forum page is unvetted bytes written by the people under investigation, and it
 #   holds other people's personal data. A retention clock or a deletion order must be able to remove
-#   it, and the purge deletes it with its document (retention.py, docs/00 decision 74), as for the
+#   it, and the purge deletes it with its document (retention/, docs/00 decision 74), as for the
 #   ingest bucket (decision 50).
 # - Its own bucket, COLLECT_RAW_BUCKET (default noctornal-collect-raw): collected pages and a
 #   partner's submissions have different retention and different access.
