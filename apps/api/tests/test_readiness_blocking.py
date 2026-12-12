@@ -192,7 +192,7 @@ def test_the_report_lists_the_blocking_failures_it_derived():
     with the list printed under it -- somebody confirms the last retention
     rule between the two -- and an operator cannot tell that apart from a
     bug."""
-    src = (SRC / "readiness.py").read_text(encoding="utf-8")
+    src = (SRC / "readiness" / "register.py").read_text(encoding="utf-8")
     body = src[src.index("def report("):]
     assert '"blocking_failures":' in body, (
         "report() no longer returns blocking_failures; every caller is "
@@ -223,10 +223,10 @@ def test_blocking_failures_runs_only_the_blocking_probes():
                  for name, _probe, action in readiness._CHECKS)
     original = readiness._CHECKS
     try:
-        readiness._CHECKS = fake
+        readiness.register._CHECKS = fake
         assert readiness.blocking_failures(object()) == []
     finally:
-        readiness._CHECKS = original
+        readiness.register._CHECKS = original
     assert called == list(readiness.BLOCKING_CHECKS), called
 
 
@@ -332,7 +332,7 @@ def test_the_console_reads_only_keys_the_register_actually_sends():
     internally consistent, silently undefined at runtime, and would draw
     an empty banner over four failing blockers."""
     check_keys = set(readiness.Check("x", True, "e").as_dict())
-    src = (SRC / "readiness.py").read_text(encoding="utf-8")
+    src = (SRC / "readiness" / "register.py").read_text(encoding="utf-8")
     report_body = src[src.index("def report("):]
     report_keys = set(re.findall(r'"(\w+)":', report_body))
 
@@ -765,15 +765,16 @@ def test_the_tier_is_stamped_in_one_place():
     it for itself. A probe that decided its own tier would be a second
     copy of the rule, and `_totp_kek_set`'s docstring records at length
     what a second copy of a rule cost this module last time."""
-    src = (SRC / "readiness.py").read_text(encoding="utf-8")
-    tree = ast.parse(src)
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        if getattr(node.func, "id", None) != "Check":
-            continue
-        assert not any(kw.arg == "blocking" for kw in node.keywords), (
-            "a probe constructs its own Check(blocking=...); the tier is "
-            "the register's to decide, in run_checks")
+    package = SRC / "readiness"
+    for path in sorted(package.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            if getattr(node.func, "id", None) != "Check":
+                continue
+            assert not any(kw.arg == "blocking" for kw in node.keywords), (
+                f"{path.name}: a probe constructs its own Check(blocking=...); the tier is "
+                "the register's to decide, in run_checks")
+    src = (package / "register.py").read_text(encoding="utf-8")
     assert "blocking=name in BLOCKING_CHECKS" in src, (
         "run_checks no longer stamps the tier from the register")

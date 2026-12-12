@@ -45,7 +45,7 @@ ALLOWED = {
     "pinned_http.py": "the one outbound client (docs/00 decision 72); its classes "
                       "subclass HTTPConnection",
     "egress_proxy.py": "the egress proxy's listener and its upstream clients",
-    "readiness.py": "the object store probe, to MinIO on the internal network",
+    "worm.py": "the object store probe, to MinIO on the internal network",
     "pools.py": "the object store clients' bounded pools, to the store on the "
                 "internal network (docs/17 F41)",
     "lab_static.py": "the analysis child's self-test, which only reports whether "

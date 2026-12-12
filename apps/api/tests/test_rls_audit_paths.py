@@ -256,7 +256,7 @@ def test_a_system_reader_runs_on_its_purpose():
 
     importers = sorted(p.relative_to(SRC).as_posix() for p in SRC.rglob("*.py")
                        if "legacy_records import" in p.read_text(encoding="utf-8"))
-    assert importers == ["readiness.py"], importers
+    assert importers == ["readiness/compartments.py"], importers
     from noctornal_api.readiness import _REQUEST_CONNECTION_CHECKS
     assert _REQUEST_CONNECTION_CHECKS == {"app_db_role_not_owner",
                                           "row_level_security_enforced"}

@@ -75,7 +75,7 @@ def test_every_ui_target_names_a_tab_and_subtab_the_console_has():
 
 
 def test_the_retention_action_names_the_console_first_and_keeps_the_route():
-    src = (Path(readiness.__file__)).read_text(encoding="utf-8")
+    src = (Path(readiness.policy.__file__)).read_text(encoding="utf-8")
     body = src[src.index("def _retention_rules_confirmed("):]
     body = body[:body.index("\ndef ")]
     # "under Records, ": the rail tab's name. Lifecycle leads nowhere.
