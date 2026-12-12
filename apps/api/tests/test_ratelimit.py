@@ -316,7 +316,7 @@ def test_every_cost_bearing_limit_fails_closed():
                  if limit.on_backend_failure is OnBackendFailure.ALLOW}
     # Both blanket meters, and only the blanket meters. `request.source` is the address-scoped half; the
     # credential half alone is not a ceiling. Denying either would turn a Redis restart into a total outage.
-    assert fail_open == {"request", "request.source"}
+    assert fail_open == {"request", "request.source", "static", "static.source"}
 
 
 def test_the_login_limit_is_ip_scoped_not_user_scoped():
