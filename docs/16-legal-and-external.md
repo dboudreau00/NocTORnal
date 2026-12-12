@@ -349,7 +349,7 @@ the rows.
 
 ### D4: Purge destroys or preserves
 
-`retention.py` purges on expiry unless `legal_hold` is set. The
+`retention/` purges on expiry unless `legal_hold` is set. The
 **tombstone** survives, what was destroyed, under what authority, by whom.
 Whether the default should be destruction at all, versus offline archive,
 is an operator decision with a legal input.

@@ -8,7 +8,7 @@ configured".
 
 Configuration only: every rule reads the environment and opens no sockets, because a boot check that
 dialled Redis or MinIO would turn a dependency's restart into a refusal to start. This module
-answers "is REDIS_URL set"; `readiness.py` answers "does Redis answer, and is it an evictor". The
+answers "is REDIS_URL set"; `readiness/` answers "does Redis answer, and is it an evictor". The
 two overlap on purpose (the KEK, the pepper, the rate-limit off-switch, `REDIS_URL`, `MINIO_SECURE`,
 the SMTP plaintext exception), so where a reader for a fact already exists this module borrows it
 (`_borrowing`) and the two cannot disagree. What separates them is when the question is asked:

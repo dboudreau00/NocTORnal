@@ -117,7 +117,7 @@ def _decode_key(raw: str, *, name: str) -> bytes:
 def _load_kek() -> bytes:
     """The ACTIVE key. Lenient base64 on purpose: a value read out of a
     secret file carries a trailing newline, and refusing that would
-    report a working deployment as broken (readiness.py tells the story).
+    report a working deployment as broken (readiness/ tells the story).
     Every seal and every open still comes through here, which is why the
     boot check and the readiness register borrow it rather than keeping a
     copy of the rule."""

@@ -1208,7 +1208,7 @@ def forum_details(conn: psycopg.Connection, document_id: UUID, *,
 # ---------------------------------------------------------------------------
 
 def readiness(conn: psycopg.Connection) -> tuple[bool, str, str, str]:
-    """(ok, evidence, action, caveat) for readiness.py's forum_collection
+    """(ok, evidence, action, caveat) for readiness/'s forum_collection
     row. Counts, never names. Not blocking: every refusal it describes is
     enforced where it matters, by the poll."""
     from noctornal_api.retention import RetentionService

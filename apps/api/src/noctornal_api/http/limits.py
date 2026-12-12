@@ -49,7 +49,7 @@ EVICTION_WARNING = "RATE-LIMIT REDIS EVICTS KEYS"
 def rate_limiting_disabled() -> bool:
     """Is the NOCTORNAL_RATELIMIT off-switch thrown?
 
-    One reader for the off-set: `build_limiter` and the readiness register (`readiness.py`)
+    One reader for the off-set: `build_limiter` and the readiness register (`readiness/`)
     both ask it, so a deployment cannot be reported ready with a limiter that never built.
     """
     setting = os.environ.get("NOCTORNAL_RATELIMIT", "").strip().lower()

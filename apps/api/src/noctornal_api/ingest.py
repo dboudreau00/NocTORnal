@@ -1047,7 +1047,7 @@ class IngestService:
 
     def _case_capped(self, until: datetime, case_id: UUID | None) -> datetime:
         """The category clock, never later than the case's own retention instant (00:00 UTC on its
-        retention day) when the record arrives in a case. A category clock may only shorten (retention.py
+        retention day) when the record arrives in a case. A category clock may only shorten (retention/
         rule 2, docs/00 decision 50). The sweep takes the earlier of the two as well, so a case this
         connection cannot read, or a record attached later, is still covered."""
         if case_id is None:
