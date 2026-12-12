@@ -1,7 +1,7 @@
 # What is left
 
 **State (2026-10-29):** branch `main`, Alembic head `0203`,
-9837 tests counted as `def test_` functions across the two pytest roots,
+9842 tests counted as `def test_` functions across the two pytest roots,
 version 0.9.7 single-sourced from `pyproject.toml`. Those four counters are
 generated: `scripts/refresh_counters.py` writes them and `test_doc_invariants`
 holds them to the tree with no tolerance. Per-release totals of COLLECTED
@@ -117,7 +117,7 @@ section, and there was no Alpha 8 release.
   2026-10-03 review at Beta 1.1", lists each by area with its status.
 
 **Beta 1.7 (2026-12-12).** No roadmap item: a reorganisation with no migration.
-The console script is an entry and 67 modules under `static/js/`, served as
+The console script is an entry and 68 modules under `static/js/`, served as
 they are; the stylesheet has one breakpoint scale; `collection`, `samples`,
 `readiness` and `retention` are packages with their import paths kept; list
 parameters share `http/paging.py`, and every paged list ends its order in a
