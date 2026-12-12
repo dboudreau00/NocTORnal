@@ -619,12 +619,24 @@ def test_no_router_takes_a_limit_above_1000_except_the_two_recorded_exceptions()
     """CONVENTIONS.md: `le=1000`. Two case-wide lists are exempt on the
     record (the edge list at 2000, the projected graph at 5000); a new one
     over 1000 has to be added here and to CONVENTIONS.md on purpose."""
-    found = []
+    found, seen = [], 0
     for path in sorted(ROUTERS.glob("*.py")):
         text = path.read_text(encoding="utf-8")
-        for m in re.finditer(r"limit\s*:\s*int\s*=\s*Query\([^)]*le\s*=\s*([0-9_]+)", text):
-            if int(m.group(1).replace("_", "")) > 1000:
-                found.append((path.name, int(m.group(1).replace("_", ""))))
+        caps = [m.group(1) for m in re.finditer(
+            r"limit\s*:\s*int\s*=\s*Query\([^)]*le\s*=\s*([0-9_]+)", text)]
+        # `http/paging.py`: page_limit(default, cap), and a cap left out is PAGE_MAX, 1000. A cap
+        # named by a constant is read from that constant in the same router, or the scan fails.
+        consts = dict(re.findall(r"(?m)^([A-Z][A-Z0-9_]*)\s*=\s*([0-9_]+)\s*$", text))
+        for m in re.finditer(r"limit\s*:\s*int\s*=\s*page_limit\(([^)]*)\)", text):
+            args = [a.strip() for a in m.group(1).split(",") if a.strip()]
+            cap = args[1] if len(args) > 1 else "1000"
+            cap = consts.get(cap, cap)
+            assert re.fullmatch(r"[0-9_]+", cap), (path.name, m.group(0))
+            caps.append(cap)
+        seen += len(caps)
+        found += [(path.name, int(c.replace("_", ""))) for c in caps if int(c.replace("_", "")) > 1000]
+    # A scan that matches no route proves nothing: the paged lists number well over fifty.
+    assert seen > 50, seen
     assert sorted(found) == [("graphview.py", 5000), ("read.py", 2000)], found
 
 
