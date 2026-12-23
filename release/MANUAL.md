@@ -1,6 +1,6 @@
 # NocTORnal: the analyst and operator manual
 
-> Beta 1.7 (v0.9.7-beta). Beta software. See [README.md](README.md) for the legal status: five decisions, L1 to L5, gate any use against real material, and until they are made this manual is for use on synthetic or published, non-personal data only.
+> Beta 1.8 (v0.9.8-beta). Beta software. See [README.md](README.md) for the legal status: five decisions, L1 to L5, gate any use against real material, and until they are made this manual is for use on synthetic or published, non-personal data only.
 
 ### About this manual
 
@@ -20,7 +20,7 @@ First time on a machine? [START-HERE.md](START-HERE.md) installs it in about fif
 
 #### What this edition changed
 
-Beta 1.7 changes no screen's purpose. The console now fits a phone, a tablet and a short laptop screen: nothing scrolls sideways, rows wrap instead of squeezing a field, and on a touch screen every control is at least 44 pixels. It also asks the server once where two panes asked for the same thing at the same time. Beta 1.6a adds one optional integration. When the host operator sets `NOCTORNAL_MAASSPEC=on`, a MaaSSpec spectrum sent to the ingest endpoint is recognised when it is parsed, checked strictly and filed in the ingest queue as an IOC feed record; with the switch off, which is the default, nothing changes. A repeat of an ingest `Idempotency-Key` after 24 hours also answers as a duplicate now. The rest of this paragraph is Beta 1.6. Beta 1.6 closes the findings of an independent review and changes the console in a few places. Lifting a legal hold is four steps in the place the hold is, and takes two people. Closing or archiving a case says what is left to minimise. A collection watch's row carries Stop or Resume and Edit. The connection log says that some rows are withheld, and the readiness register has 51 checks (Appendix G). Most of the rest is behind the console: who may read a case's team, transport, storage and restoring a backup, and a layout for a cluster. The changelog lists each, and Part IV and the appendices carry the operator's side. Beta 1.5c gives the sociogram a lit stage, puts the canvas key and the keyboard shortcuts behind two buttons under the canvas, and moves what a pane says once behind a small **i** beside the heading it belongs to (The i buttons, in Part I). Beta 1.5 and 1.5b close the findings of a code review and leave every screen as it was; their changes are in the changelog. The screens went quiet in Beta 1.4. Every explanatory paragraph that used to open a pane was cut to a line, or removed, and its content moved here. If a screen no longer explains itself, that is deliberate and the explanation is in the chapter for that pane. Nothing that protects somebody was removed: a legal warning, a destruction warning, and the notices that keep you from misreading a number are still on screen, in one sentence each.
+Beta 1.8 redesigns the console and changes no screen's purpose. Every pane is named in the rail beside its icon, in five groups; what is done to a case is in one **Case** menu; the inspector stands open on Graph and Entities and is asked for on the other panes; and a form or a decision stands beside the list it acts on. **Show in evidence** now has a way back, a tie's `+` or `-` shows at every zoom, and opening Triage puts the keyboard on the queue. The pictures in this manual are of Beta 1.8. Beta 1.7 changes no screen's purpose. The console now fits a phone, a tablet and a short laptop screen: nothing scrolls sideways, rows wrap instead of squeezing a field, and on a touch screen every control is at least 44 pixels. It also asks the server once where two panes asked for the same thing at the same time. Beta 1.6a adds one optional integration. When the host operator sets `NOCTORNAL_MAASSPEC=on`, a MaaSSpec spectrum sent to the ingest endpoint is recognised when it is parsed, checked strictly and filed in the ingest queue as an IOC feed record; with the switch off, which is the default, nothing changes. A repeat of an ingest `Idempotency-Key` after 24 hours also answers as a duplicate now. The rest of this paragraph is Beta 1.6. Beta 1.6 closes the findings of an independent review and changes the console in a few places. Lifting a legal hold is four steps in the place the hold is, and takes two people. Closing or archiving a case says what is left to minimise. A collection watch's row carries Stop or Resume and Edit. The connection log says that some rows are withheld, and the readiness register has 51 checks (Appendix G). Most of the rest is behind the console: who may read a case's team, transport, storage and restoring a backup, and a layout for a cluster. The changelog lists each, and Part IV and the appendices carry the operator's side. Beta 1.5c gives the sociogram a lit stage, puts the canvas key and the keyboard shortcuts behind two buttons under the canvas, and moves what a pane says once behind a small **i** beside the heading it belongs to (The i buttons, in Part I). Beta 1.5 and 1.5b close the findings of a code review and leave every screen as it was; their changes are in the changelog. The screens went quiet in Beta 1.4. Every explanatory paragraph that used to open a pane was cut to a line, or removed, and its content moved here. If a screen no longer explains itself, that is deliberate and the explanation is in the chapter for that pane. Nothing that protects somebody was removed: a legal warning, a destruction warning, and the notices that keep you from misreading a number are still on screen, in one sentence each.
 
 ---
 
@@ -119,34 +119,37 @@ A session ends after **30 minutes without activity**, or **12 hours** after you 
 
 ### 3. The console at a glance
 
-![The console: the rail on the left, the case strip across the top, the pane in the middle and the inspector on the right.](../docs/images/01-graph.png)
+![The console: the rail on the left, the top bar with the case, the pane in the middle and the inspector on the right.](../docs/images/01-graph.png)
 
 #### The rail
 
-The column down the left is the rail. Each tile opens a pane. A badge on a tile is a count of work waiting: **Triage** counts suggestions awaiting review and second-signature requests you could sign, **Inbox** counts unread notifications and stays up while an urgent one is not acknowledged, **Feeds** counts feed records that match a watched selector and have not been triaged, **Admin** counts blocking checks that fail, and **Lab** counts samples awaiting triage or assignment. The rail caption is the name the palette answers to.
+The column down the left is the rail. Each tile names a pane and opens it. The tiles are in five groups, in the order the work goes: the case itself, what is waiting for you, what it means, the specialist desks, and governance. **Add entity** and **Add link** stay at the foot, in reach on a short window. In a narrow window the rail is its icons, and a tile shows its name when you point at it or reach it with the keyboard. A badge on a tile is a count of work waiting: **Triage** counts suggestions awaiting review and second-signature requests you could sign, **Inbox** counts unread notifications and stays up while an urgent one is not acknowledged, **Feeds** counts feed records that match a watched selector and have not been triaged, **Admin** counts blocking checks that fail, and **Lab** counts samples awaiting triage or assignment. The rail caption is the name the palette answers to.
 
 | Tile | What it opens | Chapter |
 |---|---|---|
 | Graph | The sociogram | 11 |
 | Entities | Every entity in the case, and the inspector | 12 |
 | Evidence | Exhibits, custody and holds | 13 |
+| Search | One box over entities, exhibits, claims and documents | 17 |
 | Triage | Machine suggestions waiting for you, and second-signature requests | 14 |
 | Inbox | Notifications | 15 |
-| Analysis | Centralities, brokers, communities, key players, roles | 16 |
-| Search | One box over entities, exhibits, claims and documents | 17 |
-| Comms | Channels, identifiers, signatures | 18 |
 | Feeds | Ingest, dead letters, sources, watches, keys | 19 |
+| Analysis | Centralities, brokers, communities, key players, roles | 16 |
 | ACH | Competing hypotheses | 20 |
 | Report | Build a document and ask whether it may leave | 21 |
-| Records | Retention, destruction, break-glass, audit, lookups | 22 |
-| Admin | Administration (or **Oversight** for a reviewer) | 28 to 34 |
+| Comms | Channels, identifiers, signatures | 18 |
 | Lab | Malware samples | 23 |
 | Deception | Web captures, email, calls | 24 |
+| Records | Retention, destruction, break-glass, audit, lookups | 22 |
+| Admin | Administration (or **Oversight** for a reviewer) | 28 to 34 |
 | Add entity, Add link | The two forms that write the graph | 25 |
 
 #### The case strip
 
-Along the top, left to right: the case you have open with its **TLP** label and **status**; the **as-of** control (Chapter 8); the live-channel dot; **Jump to** (<kbd>Ctrl</kbd> <kbd>K</kbd>); then **Case...** (the case record), **Share...** (who is on it), **Status...** (move it between draft, active, dormant, closed, archived), **Hold...** (legal hold on the whole case), **All cases**, **Inbox**, **Help**, your account, and **Log out**.
+Along the top, left to right: the case you have open with its **TLP** label and **status**, and a **LEGAL HOLD** or **BREAK-GLASS** mark while one is in force; the **as-of** time (Chapter 8); the live-channel dot; **Jump to** (<kbd>Ctrl</kbd> <kbd>K</kbd>); then the **Case** menu, **Inbox**, **Help** and your name.
+
+- The **Case** menu holds what is done to the case: **Case record...**, **Share...** (who is on it), **Status...** (move it between draft, active, dormant, closed, archived), **Hold...** (legal hold on the whole case) and **All cases**. You see the ones your role allows.
+- The menu under **your name** holds **Account...** and **Log out**.
 
 The **live dot** is the channel that brings other analysts' changes to you without a refresh. Green means it is connected. A pulsing dot means it is connecting. Grey means it is not, and you should refresh by hand. It is a convenience, never a correctness feature: the data is the same either way, and the console says "Paused while nobody is using this console" when it has stopped on purpose so that your session can still time out. If your session ends while a live view is open, the console closes the view at the next update, or at the latest about 25 seconds later, the dot's hover text says you are signed out, and the sign-in is offered in place.
 
@@ -164,7 +167,7 @@ Where a pane has something to explain that you need only once, such as what a se
 
 #### The inspector
 
-The panel on the right is the **inspector**. Select an entity or a relationship anywhere and it shows **why it is believed**: its claims, each with its basis, grade and exhibit, its history, and what you may do next. The inspector is the same everywhere; Chapter 12 describes it in full.
+The panel on the right is the **inspector**. Select an entity or a relationship and it shows **why it is believed**: its claims, each with its basis, grade and exhibit, its history, and what you may do next. It stands open on Graph and Entities. On every other pane the work has the whole width, and what you selected is named at the top right as **Inspect** and its name: press that to open the inspector there, and **Close** to put it away. The selection follows you from pane to pane and is dropped when you change case. The inspector is the same everywhere; Chapter 12 describes it in full.
 
 #### The case list
 
@@ -185,7 +188,7 @@ This chapter walks one small case through every step that matters, so the other 
 - a **classification** (TLP: `CLEAR`, `GREEN`, `AMBER`, `AMBER_STRICT`, `RED`), which can later be raised but not lowered;
 - **Retention until** and **Review due** dates. Retention can only be extended, and extending it lengthens the storage lock on every exhibit permanently, so check the year. Review must fall on or before retention.
 
-A case starts as a **draft**. Move it to **active** from **Status...** before working it.
+A case starts as a **draft**. Move it to **active** from **Status...** in the **Case** menu before working it.
 
 #### Step 2: add an entity, with a claim
 
@@ -222,11 +225,11 @@ The **Graph** now shows what you built. Click an element: the inspector says why
 
 #### Step 7: build a report
 
-**Report**: choose the level to **Prepare at** and press **Prepare**. The platform builds the document from what you may read at that level and nothing above it. Then, under **Ask whether it may leave, then save it**, choose a destination, say who it is for and why, and press **Check egress**. It decides; it does not send. If it is cleared, **Save the cleared document** gives you the file.
+**Report**: choose the level to **Prepare at** and press **Prepare**. The platform builds the document from what you may read at that level and nothing above it. Then, under **Release**, beside the document, choose a destination, say who it is for and why, and press **Check egress**. It decides; it does not send. If it is cleared, **Save the cleared document** gives you the file.
 
 #### Step 8: close it
 
-When the work ends, move the case to **closed** from **Status...**. A closed case is read-only but still governed: legal holds, retention and sharing still work, and the retention dates you set in Step 1 now decide when its material falls due. If some of the case's conversations are above everyone assigned to it, the case still closes: Chapter 26 says what you are told.
+When the work ends, move the case to **closed** from **Status...** in the **Case** menu. A closed case is read-only but still governed: legal holds, retention and sharing still work, and the retention dates you set in Step 1 now decide when its material falls due. If some of the case's conversations are above everyone assigned to it, the case still closes: Chapter 26 says what you are told.
 
 > **Tip.** A demonstration case is a good place to make mistakes. Retract a claim, run an analysis before and after, and watch what the inspector says changed. Nothing is overwritten in NocTORnal: a retracted claim stays on the record, marked, and an element that loses its last live claim leaves the graph at every as-of date.
 
@@ -455,7 +458,7 @@ A case has a **retention** date and a **review** date. The retention date is whe
 
 A **legal hold** stops every deletion of what it covers, whatever the retention date says, until somebody lifts it.
 
-- An **exhibit** is held from its card in Evidence; a **case** from **Hold...** in the case strip; a **collected document** from its card under Feeds, Collected.
+- An **exhibit** is held from its card in Evidence; a **case** from **Hold...** in the **Case** menu; a **collected document** from its card under Feeds, Collected.
 - Placing a hold, asking for its lift and lifting it each need a **written reason** of at least five characters, and every step, the approval included, needs a **sign-in from the last 15 minutes**. The approver's note is optional. The reasons go into the audit log with the thing they name.
 - A hold works on a closed case.
 - A case hold stops the case's exhibits (including any lodged later), its ingest records, lookups and samples, and the collected documents it cites. A purge already running when a case hold arrives **finishes the exhibit it is destroying and keeps everything after it**, and the hold's answer says what the purge destroyed while it waited.
@@ -558,7 +561,7 @@ The **Shortcuts** button at the foot of the canvas repeats these, and the canvas
 #### What is drawn
 
 - **Nodes** are drawn by type, with a ring for the **unreviewed proposal** state. A **LEGAL HOLD** chip is on an exhibit's card and in the case strip. When part of the case is above your clearance, the canvas shows one **INCOMPLETE** chip for the whole view; it never says which entities or where.
-- **Lines** carry a sign: a `+` or `-` mark, because colour is never the only encoding. **Dashed** means inferred. A line's opacity is its confidence.
+- **Lines** carry a sign: a `+` or `-` mark, because colour is never the only encoding. The mark shows at every zoom, moved along the line to where it can be read; where there is no room for one, the line under the canvas says how many are held back. **Dashed** means inferred. A line's opacity is its confidence.
 - **Hollow** nodes and beads mark elements nothing rests on, while **Mark unevidenced** is on. The evidence line at the top left of the canvas says how many elements in view rest on an exhibit you can see, "counted from the elements on the canvas" and, if the canvas shows a focus, also for the whole view.
 
 > **Note.** Metrics are computed over the **view**, not the case. Change the preset, the confidence floor or the as-of date and the numbers change, correctly. The **i** beside the count at the foot of the canvas states what was actually computed, and the canvas says how much of the view you cannot see, as far as this case discloses it: a count, or only that something is withheld.
@@ -592,10 +595,10 @@ The header counts what is in the case: for example "20 of 20 entities · 28 rela
 
 #### The inspector
 
-Select anything and the inspector, on the right of every pane, answers **why is it believed**. For an entity:
+Select anything and the inspector answers **why is it believed**. It stands on the right of Graph and Entities, and opens from **Inspect** on the other panes (Chapter 3). Its claims and exhibits are open; the sections under them, from Relationships down, open when you press their headings. For an entity:
 
 - **Assertions**: every claim behind it, with its basis, Admiralty grade, confidence and exhibit, live ones first. Beside each: **Retract**, **Date this claim** where it has no observation date, and the history of what superseded what. **Include retracted** lists the withdrawn ones. Dating a claim replaces it: the old claim is kept as history, is not offered **Retract**, and cannot be retracted through the API either; if the date was wrong, retract the claim that replaced it. An exhibit the old claim carried backs the entity or relationship only through the claim that replaced it, so withdrawing the replacement leaves the exhibit backing nothing there. On a relationship, **Add a claim about this tie...** adds another source for it, or the same tie at another grade, as its own assertion; on an entity, **Correct...** records a graded correction.
-- **Evidence**: the exhibits behind the claims, each with the digest and whether it is verified.
+- **Evidence**: the exhibits behind the claims, each with its type, its size and, behind them, the whole digest. **Show in evidence** opens the exhibit in the Evidence pane, and **Back to** there returns you to this place.
 - **Relationships**: every tie in the case, social or not, each one opening its own inspector. **Link from this...** and **Link to this...** open the Add link form with this end filled in.
 - **Metrics**: **local** measures for this entity (degree, weighted degree, k-core, clustering), each describing the entity's own neighbourhood. Brokerage (betweenness, constraint, key-player) is global, so it lives in the Analysis pane; the line under the metrics says whether this entity is in a run and where to see it.
 - **Tags**: your own organising labels. A tag is not a claim and carries no evidential weight, so it renders as a plain chip, never next to a confidence or a grade.
@@ -717,7 +720,7 @@ The queue is ordered by pattern confidence alone. A watched selector raises the 
 
 #### Dual control: approvals
 
-Below the queue, **Dual control: approvals** is where second signatures are asked for and given (Chapter 6). It shows this case's **merge policy** ("Merges in this case take one signature", with **Require a second signature**), the requests waiting, and the history. A request names the entities, the justification and the exact parameters; you **Approve**, **Reject** or, if it is yours, **Withdraw** (behind a confirmation, and not reversible). A request past its expiry reads **EXPIRED**, because a pending request nobody can act on any more is not pending. A request to lift a legal hold names the exhibit or the case and says what follows once it is lifted; you see it only if you are cleared for what it releases. A collected document's lift belongs to no case, so it is not listed here: it is signed on the document's card (Chapter 19).
+Beside the queue, **Dual control** is where second signatures are asked for and given (Chapter 6). It shows this case's **merge policy** ("Merges in this case take one signature", with **Require a second signature**), the requests waiting, and the history. A request names the entities, the justification and the exact parameters; you **Approve**, **Reject** or, if it is yours, **Withdraw** (behind a confirmation, and not reversible). A request past its expiry reads **EXPIRED**, because a pending request nobody can act on any more is not pending. A request to lift a legal hold names the exhibit or the case and says what follows once it is lifted; you see it only if you are cleared for what it releases. A collected document's lift belongs to no case, so it is not listed here: it is signed on the document's card (Chapter 19).
 
 ### 15. Inbox: notifications
 
@@ -1243,7 +1246,7 @@ A tie between two ends that already have one is a **second tie**: each is a sepa
 
 #### The case record
 
-**Case...** opens **Case record** for the case: its **Code**, **Title**, **Status**, **Closed** (when it is), **Classification**, **Owner**, **Your role**, **Created**, **Lawful basis**, **Authority reference**, **Review due** (marked overdue when it is), **Retention until** and **Summary**. Under **Correct the record**, a holder of `case.update` (the Lead investigator) can change the **Title**, **Summary**, **Authority reference**, **Review due**, **Retention until** and **Classification**, and press **Save corrections**; anybody else is told which permission is missing, and a purged case's record cannot be corrected at all. **Copy link to this view** copies an address that opens this case on the pane you are on.
+**Case record...**, in the **Case** menu, opens the record of the case: its **Code**, **Title**, **Status**, **Closed** (when it is), **Classification**, **Owner**, **Your role**, **Created**, **Lawful basis**, **Authority reference**, **Review due** (marked overdue when it is), **Retention until** and **Summary**. Under **Correct the record**, a holder of `case.update` (the Lead investigator) can change the **Title**, **Summary**, **Authority reference**, **Review due**, **Retention until** and **Classification**, and press **Save corrections**; anybody else is told which permission is missing, and a purged case's record cannot be corrected at all. **Copy link to this view** copies an address that opens this case on the pane you are on.
 
 ![The case record.](../docs/images/manual/case-record.png)
 
@@ -1254,7 +1257,7 @@ A tie between two ends that already have one is a **second tie**: each is a sepa
 
 #### Share
 
-**Share...** opens **Who is on** the case: **who is on this case** and **whether their access works**. An assignment row is only half of access, because the account, its clearance and its compartments have to reach the case too. **Add a colleague** takes a **Work email**, a **Case role** (the list offers `ANALYST`, `REVIEWER`, `CONTRIBUTOR`, `READ_ONLY` and `LIAISON`, that is Analyst, Reviewer, Contributor, Read only and External liaison; the Lead investigator is not offered here) and an optional **Access ends** date and time, in UTC; **Add to case** saves it. The grant is checked: a colleague whose clearance or compartments do not reach the case is refused, not written and then silently filtered out of every read. The refusal says only that the colleague's clearance or compartments do not reach the case, or that the role cannot be given on this case. It names no level, no compartment and no other case, whether the colleague was named by address or by id, and every refused grant is recorded. If you can see who is on a case but cannot change it, your role does not include adding or removing people (`case.grant`; the Lead investigator holds it, with a step-up).
+**Share...**, in the **Case** menu, opens **Who is on** the case: **who is on this case** and **whether their access works**. An assignment row is only half of access, because the account, its clearance and its compartments have to reach the case too. **Add a colleague** takes a **Work email**, a **Case role** (the list offers `ANALYST`, `REVIEWER`, `CONTRIBUTOR`, `READ_ONLY` and `LIAISON`, that is Analyst, Reviewer, Contributor, Read only and External liaison; the Lead investigator is not offered here) and an optional **Access ends** date and time, in UTC; **Add to case** saves it. The grant is checked: a colleague whose clearance or compartments do not reach the case is refused, not written and then silently filtered out of every read. The refusal says only that the colleague's clearance or compartments do not reach the case, or that the role cannot be given on this case. It names no level, no compartment and no other case, whether the colleague was named by address or by id, and every refused grant is recorded. If you can see who is on a case but cannot change it, your role does not include adding or removing people (`case.grant`; the Lead investigator holds it, with a step-up).
 
 ![Who is on a case, and whether their access works.](../docs/images/manual/share.png)
 
@@ -1262,7 +1265,7 @@ An **External liaison** is a **time-boxed, TLP-capped, export-disabled** view of
 
 #### Status
 
-**Status...** opens **Change the status of** the case. It offers only the moves the case's present state allows, says in a line what each one does, and selects nothing for you:
+**Status...**, in the **Case** menu, opens **Change the status of** the case. It offers only the moves the case's present state allows, says in a line what each one does, and selects nothing for you:
 
 - A **draft** goes to **active** (open it for work) or **archived**.
 - An **active** case goes to **dormant** (put it to sleep) or **closed** (the closing time is recorded and the case stops taking new material).
@@ -1278,7 +1281,7 @@ A case still closes, or is archived straight from a draft, when some of its conv
 
 #### Hold
 
-**Hold...** places a **legal hold** on the whole case: a written reason, a sign-in from the last 15 minutes, and `retention.manage`. Lifting it takes a second person, in the same four steps as an exhibit's lift: **Ask for a second signature**, a wait with **Withdraw the request**, a review by a colleague cleared for the same material, and then the lift by the one who asked. The dialog's help says so. Chapter 9 has what it does and what it does not do.
+**Hold...**, in the **Case** menu, places a **legal hold** on the whole case: a written reason, a sign-in from the last 15 minutes, and `retention.manage`. Lifting it takes a second person, in the same four steps as an exhibit's lift: **Ask for a second signature**, a wait with **Withdraw the request**, a review by a colleague cleared for the same material, and then the lift by the one who asked. The dialog's help says so. Chapter 9 has what it does and what it does not do.
 
 ### 27. Help, the tour and your account
 
@@ -1294,7 +1297,7 @@ The first time you sign in on a browser, a six-step tour runs (the browser remem
 
 #### Your account
 
-Click your name at the top right to open **Account**. It shows your **Name**, **Email** and **Session**.
+Click your name at the top right and choose **Account...**. It shows your **Name**, **Email** and **Session**.
 
 - **Recovery codes**: **Generate recovery codes** replaces any earlier set (it needs a sign-in from the last 15 minutes, and asks first). A chip beside your name says **no recovery codes** until you have a set.
 - **Password**: **Change your password** takes the current one, the new one twice, and your authenticator code or a recovery code. At least 12 characters; length is the only rule. Your other sessions are signed out; this one stays.
@@ -1318,13 +1321,13 @@ The sections are **Readiness**, **Accounts**, **Compartments**, **Two-person con
 
 **Readiness** is what this deployment can check about itself, with the evidence beside each line. It has 51 checks (Appendix G lists them all). **Check readiness** runs the register again, and opening the section does too; it says how many checks need attention and when it ran, in UTC, and asks for a sign-in from the last 15 minutes in place.
 
-![Readiness: a red box for the checks that block, then the rest.](../docs/images/manual/readiness.png)
+![Readiness: the checks that block in red, then what needs attention beside what passed with a caveat.](../docs/images/manual/readiness.png)
 
 > **Warning.** **Passing these checks does not make a deployment lawful.** The legal sign-offs (L1 to L5) are decisions people make, and some checks only record that a declaration was made. The register is a list of things the deployment has *confirmed*; "the server would not say" confirms nothing, so an unknown is not a pass.
 
-Each row shows the check's name, a verdict (**PASS** or **ATTENTION**, amber for an ordinary failure and red only on a failing blocker), and **Details**, which opens what it found and what to do about it. **Go to** takes you to where it is settled when that is in the console. A check that passes with a caveat keeps its green PASS and gains an amber **CAVEAT**, and is listed before the checks that pass plainly, which are folded under one line.
+Under the red block the checks are in two columns, **Needs attention** and **Passed with caveats**. Each row is the check's name and a verdict (**PASS**, or an amber **ATTENTION**). Press the name to read what it found, what to do about it, and the name this manual and the server's log use for it, such as `smtp_configured`. **Go to** takes you to where it is settled when that is in the console. A check that passes with a caveat keeps its green PASS and gains an amber **CAVEAT**. The checks that pass plainly are folded under one line at the end.
 
-**Four checks are blocking**: `prohibited_content_policy`, `sample_origin_configured`, `retention_rules_confirmed` and `security_officer_present`. While one fails, **collection polling is refused**, and the red box above the list says what else is refused (sample ingest, every sample download, break-glass and reading the audit trail, from each check's own consequence), what to do about it, and whether it is **settled here in the console** or **needs the API's configuration changed and a restart**. That box has no dismiss button, because it is the one notice on the pane whose job is to still be there. The pane opens on Readiness while anything blocks, and the count shows on the Admin tab and beside the Administration button.
+**Four checks are blocking**: `prohibited_content_policy`, `sample_origin_configured`, `retention_rules_confirmed` and `security_officer_present`. While one fails, **collection polling is refused**, and the red block at the top says what else is refused (sample ingest, every sample download, break-glass and reading the audit trail, from each check's own consequence). Each failing check has its own row there, and the row says whether it is **settled here in the console** or needs you to **change the API's configuration, then restart**. That block has no dismiss button, because it is the one notice on the pane whose job is to still be there. The pane opens on Readiness while anything blocks, and the count shows on the Admin tab and beside the Administration button.
 
 A check **passing with a caveat** is the one to read. The lone Security officer who can invoke break-glass passes on purpose and has no emergency access at all: on a fresh install the one operator holds System administrator, Security officer, Lead investigator and Analyst, so a passing row would hide that. A caveat is amber, never red: nothing is refused on that row's account.
 
@@ -1489,7 +1492,7 @@ Terms are listed alphabetically. A term in **bold** inside a definition has its 
 | **Imphash** | A hash of a Windows binary's imported functions, used to cluster samples. |
 | **Inferred** | A relationship whose basis is an inference. Drawn dashed, excluded from metrics unless the view includes it. |
 | **Ingest key** | A write-only credential for a partner feed. It can submit and read nothing. |
-| **Inspector** | The panel on the right that says why the selected element is believed. |
+| **Inspector** | The panel that says why the selected element is believed. It stands open on Graph and Entities, and opens from **Inspect** elsewhere. |
 | **Invariant** | One of the twelve rules the code enforces whatever anybody clicks. Listed in the README. |
 | **k-core** | How deep an entity sits in the durable core of the network. |
 | **Lead investigator** | The role (`CASE_OWNER`) that leads and controls a case, including access grants. |
@@ -2131,7 +2134,7 @@ None of these is a bug. A refusal you do not understand looks like one, which is
 
 | You see | Do this |
 |---|---|
-| A red box on the Admin pane | A blocking check is failing. **Details** says why and **Go to** takes you to where it is settled. |
+| A red block on the Admin pane | A blocking check is failing. Press its name to read why; **Go to** takes you to where it is settled. |
 | Collection polling is refused | Same: a blocking check. It names what it also refuses. |
 | "The server lists this as a blocking failure but sent no check row for it" | Read the readiness report directly: `GET /api/v1/admin/readiness`. |
 | `alembic downgrade` refuses | Later migrations refuse to undo while append-only history exists. Run the round-trip suites on a fresh database. |
