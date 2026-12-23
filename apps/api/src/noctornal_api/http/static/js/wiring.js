@@ -29,7 +29,9 @@ import { initInbox } from './inbox.js';
 import { initComms } from './comms.js';
 import { initCasePolicy, runMerge } from './merge.js';
 import { loadApprovals } from './approvals.js';
-import { loadTriage, onTriageKey, runCapture, wireTriageLetters } from './triage.js';
+import {
+  loadTriage, onTriageKey, runCapture, wireQueueEntry, wireTriageLetters,
+} from './triage.js';
 import {
   blankAnalytics, onConcorDepthChange, onKppSizeChange, onRegeChange, runAnalysis,
 } from './analytics.js';
@@ -142,6 +144,7 @@ export function wire() {
   initCasePolicy();   // the merge switch
   document.addEventListener('keydown', onTriageKey);
   wireTriageLetters();
+  wireQueueEntry();
   $('an-run').addEventListener('click', runAnalysis);
   /* Changing decay invalidates what is on screen, since every number depends on it: blanked
      through blankAnalytics, so a run still out under the old parameters is dropped rather than

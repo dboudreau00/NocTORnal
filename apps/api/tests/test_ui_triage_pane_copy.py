@@ -303,7 +303,7 @@ console.log(JSON.stringify([
 
 @needs_node
 def test_a_read_only_case_badges_nothing_nobody_can_clear(tmp_path):
-    got = _run([_fn("renderTriageBadge"), _fn("triageBadgeTitle"),
+    got = _run([_fn("renderTriageBadge"), _fn("paintSignJump"), _fn("triageBadgeTitle"),
                 _fn("paintFeedsBadge"), _fn("repaintWorkBadges"),
                 _const("CASE_STATES_SHUT"),
                 _fn("caseReadOnly")], """

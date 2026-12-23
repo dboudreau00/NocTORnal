@@ -1,13 +1,13 @@
 /* The entity list. */
 
 import {
-  $, TLP, caseChanged, caseToken, countOf, debounce, el, fmtWhen, hueClass, onCaseSwitch, opts,
-  show,
-  state, tlpChip, typeName,
+  $, TLP, caseChanged, caseToken, countOf, debounce, el, fmtWhen, hueClass, labelClass,
+  onCaseSwitch, opts, show, state, tlpChip, typeName,
 } from './core.js';
 import { api, cpath } from './api.js';
 import { EDGE_PAGE, ENTITY_PAGE } from './projection.js';
 import { selectNode } from './inspector.js';
+import { caseReadOnly, selectTab } from './cases.js';
 
 /* ── entities ─────────────────────────────────────────────────────────── */
 
@@ -96,6 +96,16 @@ export async function refreshEntityTotal() {
 
 export function wireEntityList() {
   $('ent-find').addEventListener('input', debounce(renderEntities, 120));
+  $('ent-clear').addEventListener('click', () => {
+    $('ent-find').value = '';
+    $('ent-filter').value = '';
+    renderEntities();
+    $('ent-find').focus();
+  });
+  $('ent-add').addEventListener('click', () => {
+    selectTab('add-node');
+    $('node-label').focus();
+  });
   for (const th of document.querySelectorAll('#pane-entities th[data-sort]')) {
     const btn = th.querySelector('button');
     if (!btn) continue;
@@ -132,7 +142,7 @@ export function renderEntities() {
     wrap.appendChild(el('span', null, typeName(n.node_type)));
     tdType.appendChild(wrap);
     tr.appendChild(tdType);
-    tr.appendChild(el('td', null, n.label));
+    tr.appendChild(el('td', labelClass(n.node_type), n.label));
     const tdClass = el('td');
     tdClass.appendChild(tlpChip(n.classification));
     tr.appendChild(tdClass);
@@ -153,6 +163,10 @@ export function renderEntities() {
   }
   body.replaceChildren(built);
   show($('ent-empty'), rows.length === 0);
+  /* A zero the filters made offers to drop them; a case with nothing in it offers the first
+     entity. */
+  show($('ent-clear'), rows.length === 0 && state.nodes.length > 0);
+  show($('ent-add'), state.nodes.length === 0 && !!state.caseRec && !caseReadOnly());
   /* Case totals, not projection totals: this list is the case file, and the
      projection's own counts live next to the canvas where they belong. */
   /* The social split counts the ties loaded, so it is said only when

@@ -2,7 +2,7 @@
 
 import {
   $, ApiError, agree, caseChanged, caseToken, clear, countOf, edgeTypeName, el, fmtTime, hueClass,
-  onCaseSwitch, setMsg, show, state, typeName, visibleText,
+  labelClass, onCaseSwitch, setMsg, show, state, typeName, visibleText,
 } from './core.js';
 import { api, cpath, fail } from './api.js';
 import { closeClause, refusalText } from './failures.js';
@@ -196,7 +196,7 @@ function hitButton(hit, q, kind, onPick) {
   /* Search hits do not pass through `withSafeLabel` at landing, as the bulk loads do
      (loadCaseGraph), so the label and the selector value are made safe here: this is where an
      analyst clicks a name to decide which entity they are looking at. */
-  main.appendChild(el('span', 'hit-label', visibleText(hit.label)));
+  main.appendChild(el('span', 'hit-label ' + labelClass(hit.node_type), visibleText(hit.label)));
   const via = kind === 'evidence' ? exhibitReason(hit)
     : (viaLine(hit, q) || nameReason(hit));
   main.appendChild(el('span', 'hit-via', via));

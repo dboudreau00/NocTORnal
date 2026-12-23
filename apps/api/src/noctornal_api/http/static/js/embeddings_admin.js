@@ -20,8 +20,7 @@ import { withStepUp } from './keys.js';
  */
 const EMB_ADM = { data: null, next: null };
 
-const EMB_STEP_UP_WHY = 'The similarity indexes need a sign-in from the last 15 '
-  + 'minutes. Nothing on screen changes.';
+const EMB_STEP_UP_WHY = 'The similarity indexes need a sign-in from the last 15 minutes.';
 
 const EMB_ROLE_NAME = { WORDING: 'Similar wording', MEANING: 'Similar meaning' };
 

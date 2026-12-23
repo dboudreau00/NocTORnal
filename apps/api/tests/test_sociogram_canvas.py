@@ -82,7 +82,7 @@ def test_a_hollow_node_is_void_inside_with_no_body_and_no_core():
 def test_an_unevidenced_tie_gets_a_shape_not_a_fade_and_not_a_dash():
     """Opacity is confidence and dashed is inferred; E2 on a tie may borrow neither."""
     draw = _fn("draw")
-    start = draw.index("if (lit && edgeUnevidenced(e)) {")
+    start = draw.index("if (edgeUnevidenced(e)) {")
     bead = draw[start:draw.index("\n    }\n", start)]
     assert "PAINT.void" in bead and "ctx.stroke()" in bead, "the bead is gone"
     assert "0.45" not in draw

@@ -2,7 +2,7 @@
 
 import {
   $, caseChanged, caseToken, clear, countOf, edgeTypeName, el, fmtDate, fmtInterval, fmtTime,
-  fmtWhen, hueClass, onCaseSwitch, shortId, show, state, typeName, visibleText,
+  fmtWhen, hueClass, labelClass, onCaseSwitch, shortId, show, state, typeName, visibleText,
 } from './core.js';
 import { api, cpath, fail } from './api.js';
 import { banner } from './failures.js';
@@ -293,6 +293,7 @@ export function renderInspector() {
     classChip.className = 'chip tlp-' + n.classification;
     classChip.textContent = 'TLP:' + n.classification;
     $('insp-label').textContent = n.label;
+    $('insp-label').className = 'insp-label ' + labelClass(n.node_type);
     /* fmtWhen, not a local-time formatter, so a day-precision value does not read back a day
        early west of UTC. The validity interval is the node's world time, which the form records.
        The observed window is painted again once the claims arrive (`paintSeen`). */
@@ -318,6 +319,7 @@ export function renderInspector() {
     /* Through `tieEndLabel`: `/edges` hands back endpoint labels raw, and
        this line names the two actors the analyst is judging. */
     $('insp-label').textContent = tieEndLabel(e, 'src') + ' → ' + tieEndLabel(e, 'dst');
+    $('insp-label').className = 'insp-label ident';
     const signWord = e.sign > 0 ? 'positive tie'
       : (e.sign < 0 ? 'negative tie' : 'neutral tie');
     /* A tie's stored confidence is its strongest live claim (migration 0064), so this and the

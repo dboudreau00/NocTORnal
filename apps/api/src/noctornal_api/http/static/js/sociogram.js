@@ -1056,6 +1056,10 @@ const BEAD_R = 2.2;            // px beyond half the line width
 
 const BEAD_R_SIGN = 7;         // wide enough to hold the + / - mark
 
+/* Where along a tie its sign mark may sit, nearest the midpoint first: two ties that cross at
+   their middles then carry their marks apart. */
+const SIGN_SLOTS = [0.5, 0.42, 0.58, 0.34, 0.66];
+
 /* Parallel ties bow apart by this much at the apex, per step. */
 const PARALLEL_GAP = 9;
 
@@ -1093,6 +1097,25 @@ export function linkGeom(l) {
   // point sits at twice the apex offset.
   return { ax: ax, ay: ay, bx: bx, by: by, mx: mx + nx, my: my + ny,
            cx: mx + nx * 2, cy: my + ny * 2 };
+}
+
+/** The point at `t` (0 to 1) along a tie, on the line that is drawn. */
+function linkPoint(geo, t) {
+  const u = 1 - t;
+  if (geo.cx === null) return [u * geo.ax + t * geo.bx, u * geo.ay + t * geo.by];
+  return [u * u * geo.ax + 2 * u * t * geo.cx + t * t * geo.bx,
+          u * u * geo.ay + 2 * u * t * geo.cy + t * t * geo.by];
+}
+
+/** Where a tie's sign mark goes: the first slot clear of every node and of every mark already
+ *  placed, or null when the tie is too short or too crowded to carry one at this zoom. */
+function signSpot(geo, taken) {
+  const box = BEAD_R_SIGN * 2;
+  for (const t of SIGN_SLOTS) {
+    const p = linkPoint(geo, t);
+    if (!taken.hits(p[0] - BEAD_R_SIGN, p[1] - BEAD_R_SIGN, box, box, null)) return p;
+  }
+  return null;
 }
 
 function traceLink(geo) {
@@ -1340,6 +1363,10 @@ export function draw() {
   const marks = boxHash();
   const rich = g.live.length <= RICH_NODES;
   ctx.lineCap = 'round';
+  /* What a sign mark may not sit on: every node, then every mark placed before it. */
+  const taken = boxHash();
+  for (const n of g.nodes) taken.add(n.sx - n.sr, n.sy - n.sr, n.sr * 2, n.sr * 2, null);
+  const mids = [];
 
   /* edges */
   for (const l of g.links) {
@@ -1377,12 +1404,37 @@ export function draw() {
     traceLink(geo);
     ctx.stroke();
     ctx.setLineDash([]);
-    /* A midpoint + / - gives sign a second, achromatic channel beside its hue (red/green
-       confusion would invert a vouch); not the dash pattern, which means inferred. Held back to
-       closer zooms so the wide view stays readable. */
-    const signMark = lit && e.sign !== 0 &&
-      (scale >= 1.2 || on || (fs && fs.mode === 'path'));
-    if (lit && edgeUnevidenced(e)) {
+    if (!lit || (e.sign === 0 && !edgeUnevidenced(e))) continue;
+    /* The ties at the selection place their marks first, so what is being read keeps its signs
+       where there is not room for all of them. */
+    const near = on || (sel && sel.kind === 'node'
+      && (sel.id === e.src_node_id || sel.id === e.dst_node_id));
+    mids.push({ e: e, geo: geo, alpha: alpha, colour: colour, width: width, near: near,
+                must: on || (fs && fs.mode === 'path') });
+  }
+
+  /* The marks, over every line. A + or - gives sign a second, achromatic channel beside its hue
+     (red/green confusion would invert a vouch), at every zoom; not the dash pattern, which means
+     inferred. A mark that finds no clear place is held back and counted beside the zoom. */
+  let signs = 0, signsDrawn = 0;
+  for (const m of mids.filter((x) => x.near).concat(mids.filter((x) => !x.near))) {
+    const e = m.e, geo = m.geo, alpha = m.alpha, colour = m.colour, width = m.width;
+    let signMark = false;
+    if (e.sign !== 0) {
+      signs += 1;
+      const spot = signSpot(geo, taken);
+      if (spot) { geo.mx = spot[0]; geo.my = spot[1]; }
+      signMark = !!spot || m.must;
+      if (signMark) signsDrawn += 1;
+    }
+    if (signMark && !edgeUnevidenced(e)) {
+      /* An evidenced tie's mark has no bead: the ground behind it, and no ring. */
+      canvasDisc(geo.mx, geo.my, BEAD_R_SIGN);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = PAINT.void;
+      ctx.fill();
+    }
+    if (edgeUnevidenced(e)) {
       const br = signMark ? BEAD_R_SIGN : width / 2 + BEAD_R;
       marks.add(geo.mx - br, geo.my - br, br * 2, br * 2, null);
       canvasDisc(geo.mx, geo.my, br);
@@ -1397,6 +1449,8 @@ export function draw() {
     if (signMark) {
       marks.add(geo.mx - BEAD_R_SIGN, geo.my - BEAD_R_SIGN,
                 BEAD_R_SIGN * 2, BEAD_R_SIGN * 2, null);
+      taken.add(geo.mx - BEAD_R_SIGN, geo.my - BEAD_R_SIGN,
+                BEAD_R_SIGN * 2, BEAD_R_SIGN * 2, null);
       ctx.globalAlpha = 1;
       ctx.fillStyle = edgeColour(e.sign);
       ctx.font = PAINT.signFont;
@@ -1406,6 +1460,8 @@ export function draw() {
     }
   }
   ctx.setLineDash([]);
+  g.signsWanted = signs;
+  g.signsDrawn = signsDrawn;
 
   /* nodes */
   for (const n of g.nodes) {
@@ -1699,7 +1755,7 @@ function drawLabels(g, fs, sel, w, h, withEdges, hash) {
       : (floor === 'MODERATE' ? 'graded MODERATE or above' : '');
     const text = g.shelf.alone
       ? (graded ? 'no tie in this projection is ' + graded : 'no ties in this projection')
-      : g.shelf.count + ' with no tie in this projection';
+      : g.shelf.count + ' with no tie here';
     const tw = labelWidth(g, text);
     const x = clamp(first.sx - first.sr, LABEL_PLATE_X, Math.max(LABEL_PLATE_X, w - tw - LABEL_PLATE_X));
     const y = first.sy - (first.reach || first.sr) - LABEL_GAP - LABEL_H;
@@ -1794,17 +1850,21 @@ function noteView(g, w, h) {
                ' between these two: [ and ] step through them');
   }
   setCanvasText('graph-note', notes.join('. '));
-  setCanvasText('legend-names', g.labelsWanted > g.labelsDrawn
-    ? 'names: ' + g.labelsDrawn + ' of ' + g.labelsWanted + ', zoom in for more'
-    : '');
+  const held = [];
+  if (g.labelsWanted > g.labelsDrawn) {
+    held.push('names: ' + g.labelsDrawn + ' of ' + g.labelsWanted);
+  }
+  if (g.signsWanted > g.signsDrawn) {
+    held.push('signs: ' + g.signsDrawn + ' of ' + g.signsWanted);
+  }
+  setCanvasText('legend-names', held.length ? held.join(', ') + ', zoom in for more' : '');
   noteZoom();
   noteHold(g);
   noteSizeKey(g);
   syncCanvasControls();
 }
 
-/* The zoom level, on the canvas: names and sign marks appear or vanish with it, and the legend
-   speaks of it. */
+/* The zoom level, on the canvas: names, sign marks and tie types find room or lose it with it. */
 function noteZoom() {
   setCanvasText('zoom-level', Math.round(state.view.scale * 100) + '%');
 }

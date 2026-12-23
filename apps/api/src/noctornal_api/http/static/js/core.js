@@ -615,6 +615,16 @@ export function typeName(key) {
   return meta ? meta.display_name : key;
 }
 
+/* The entity types whose label is an identifier somebody compares character by character, not a
+   name written in words. docs/06: every one of them renders monospace, in every pane. */
+const IDENTIFIER_TYPES = new Set(['IDENTITY', 'SELECTOR', 'COMMS_ACCOUNT', 'DEVICE', 'WALLET',
+  'CHANNEL', 'SAMPLE', 'INFRA', 'TRANSACTION']);
+
+/** The class an entity's label takes: `ident` for an identifier, nothing for a name. */
+export function labelClass(nodeType) {
+  return IDENTIFIER_TYPES.has(nodeType) ? 'ident' : '';
+}
+
 /** A relationship type's display name from the ontology, as typeName is an entity type's. The
  *  raw key stands in only when the ontology has not loaded or does not know it. */
 export function edgeTypeName(key) {

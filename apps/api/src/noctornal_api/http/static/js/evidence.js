@@ -14,7 +14,7 @@ import {
 } from './failures.js';
 import { selectTab } from './cases.js';
 import { similarControl } from './search.js';
-import { selectEdge, selectNode } from './inspector.js';
+import { edgeById, labelOf, selectEdge, selectNode } from './inspector.js';
 import { lockExtensionWords } from './caseview.js';
 import { refreshEvidencePickers } from './create.js';
 import { LIFT_TAKES } from './merge.js';
@@ -43,6 +43,11 @@ let evSeq = 0;
  *  Selecting the tab re-reads the register (c13), and that read draws over
  *  a mark made on the page before it. */
 let evFocus = null;
+
+/** Where the jump into the register started, for the way back: the pane, what was selected in it,
+ *  how far it and the inspector were scrolled, the control pressed, and the register's own view
+ *  before the jump replaced it. Null when the register was opened by its tab. */
+let evReturn = null;
 
 /** The register request for what the pane is showing. `only` is one
  *  exhibit asked for by id (search, an assertion card), and wins. */
@@ -92,8 +97,9 @@ export async function loadEvidence(opts) {
     evView.page = page;
     renderEvidence();
     const focus = o.focus || evFocus;
+    const jumped = evFocus !== null;
     evFocus = null;
-    if (focus) markFocusedExhibit(focus);
+    if (focus && markFocusedExhibit(focus) && jumped) focusExhibitTitle(focus);
   } catch (err) {
     if (caseChanged(token) || seq !== evSeq) return;
     showLoadFailure('ev-empty', "This case's exhibits", err, loadEvidence);
@@ -1040,6 +1046,7 @@ export function wireEvidencePane() {
     loadEvidence({ pageOnly: true });
   });
   $('ev-locks-go').addEventListener('click', lengthenLocks);
+  $('ev-return-go').addEventListener('click', returnFromEvidence);
 }
 
 /** The integrity chip on one custody row: [className, text, title], or null for no chip. Three
@@ -1257,7 +1264,74 @@ export async function uploadEvidence(event) {
   }
 }
 
+/** Move the keyboard to the exhibit a jump landed on, once its card is the one that stays. Left
+ *  alone when the analyst has already gone somewhere else in the pane. */
+function focusExhibitTitle(evidenceId) {
+  const at = document.activeElement;
+  if (at && at !== document.body && $('pane-evidence').contains(at)
+      && at !== $('ev-return-go')) return;
+  const title = $('ev-' + evidenceId).querySelector('.ev-title');
+  if (!title) return;
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+}
+
+/** What the way back is called: the entity or the tie the jump was made from when it was pressed
+ *  in the inspector, otherwise the pane by its caption in the rail. */
+function returnName(place) {
+  const sel = place.selection;
+  if (place.fromInspector && sel) {
+    if (sel.kind === 'node') return labelOf(sel.id);
+    const e = edgeById(sel.id);
+    if (e) return visibleText(e.src_label) + ' → ' + visibleText(e.dst_label);
+  }
+  return $('tab-' + place.tab).querySelector('.rail-cap').textContent;
+}
+
+function rememberReturn() {
+  const from = document.activeElement;
+  evReturn = {
+    tab: state.tab,
+    selection: state.selection ? Object.assign({}, state.selection) : null,
+    fromInspector: !!from && $('inspector').contains(from),
+    control: from,
+    paneTop: $('pane-' + state.tab).scrollTop,
+    inspectorTop: $('inspector').scrollTop,
+    view: { offset: evView.offset, q: evView.q, unbacked: evView.unbacked, only: evView.only },
+  };
+  $('ev-return-go').textContent = '← Back to ' + returnName(evReturn);
+  show($('ev-return'), true);
+}
+
+/** Called when another pane is chosen: the way back belongs to one visit. */
+export function dropEvidenceReturn() {
+  evReturn = null;
+  show($('ev-return'), false);
+}
+
+/** Back to the claim: the pane, its selection, both scroll positions and the control that was
+ *  pressed. The graph's camera was never moved, so it is where it was left. */
+function returnFromEvidence() {
+  const back = evReturn;
+  if (!back) return;
+  Object.assign(evView, back.view);
+  $('ev-q').value = back.view.q;
+  $('ev-unbacked').checked = back.view.unbacked;
+  const now = state.selection;
+  if (back.selection && !(now && now.kind === back.selection.kind && now.id === back.selection.id)) {
+    (back.selection.kind === 'node' ? selectNode : selectEdge)(back.selection.id);
+  }
+  selectTab(back.tab);   // drops the way back
+  $('pane-' + back.tab).scrollTop = back.paneTop;
+  $('inspector').scrollTop = back.inspectorTop;
+  const target = back.control && back.control.isConnected ? back.control
+    : (back.fromInspector ? $('insp-label') : $('tab-' + back.tab));
+  target.focus({ preventScroll: true });
+}
+
 export function focusEvidence(evidenceId) {
+  /* A jump made from inside the register keeps the way back it already has. */
+  if (state.tab && state.tab !== 'evidence') rememberReturn();
   if (!$('ev-' + evidenceId)) {
     /* Not on the page on screen: the register is asked for that one exhibit, with "Show every
        exhibit" to go back. */
@@ -1282,6 +1356,7 @@ export function registerEvidence() {
   onCaseSwitch(() => {
     evSeq += 1;
     evFocus = null;
+    dropEvidenceReturn();
     Object.assign(evView, { offset: 0, q: '', unbacked: false, only: null,
                             page: null });
     state.evidenceTotal = 0;

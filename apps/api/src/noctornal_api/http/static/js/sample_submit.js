@@ -1,7 +1,7 @@
 /* The sample submission policy and form. */
 
 import {
-  $, ApiError, TLP, caseChanged, caseToken, clear, el, fmtBytes, setMsg, state,
+  $, ApiError, TLP, caseChanged, caseToken, clear, el, fmtBytes, setMsg, show, state,
 } from './core.js';
 import { api } from './api.js';
 import { banner, failureReason, refusalText } from './failures.js';
@@ -61,8 +61,12 @@ export function smpStatusLine(p) {
 export function paintSubmitGate() {
   const p = smpPolicy;
   const refused = !!p && !p.policy_declared;
-  $('smp-submit').disabled = refused;
-  $('smp-file').disabled = refused;
+  /* The whole form closes, not only the file: a case and a note that still take typing look like
+     a submission under way. */
+  for (const id of ['smp-submit', 'smp-file', 'smp-case', 'smp-class', 'smp-note']) {
+    $(id).disabled = refused;
+  }
+  show($('smp-blocked'), refused);
   setMsg($('smp-refusal'), refused
     ? 'Submissions are refused until an operator declares a '
       + 'prohibited-content policy. ' + smpContact(p)
@@ -92,6 +96,7 @@ export function paintSubmitGate() {
     input.type = 'checkbox';
     input.value = comp;
     input.checked = kept.has(comp);
+    input.disabled = refused;
     label.appendChild(input);
     label.appendChild(el('span', 'label', comp));
     box.appendChild(label);

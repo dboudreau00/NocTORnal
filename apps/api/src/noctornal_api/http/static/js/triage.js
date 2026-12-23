@@ -100,10 +100,19 @@ export function renderTriageBadge() {
   const proposed = caseReadOnly() ? 0 : (state.triageCounts || {}).PROPOSED || 0;
   const mine = (state.waiting || {})[state.caseId] || {};
   const sign = mine.signatures || 0;
+  paintSignJump(sign);
   const waiting = proposed + sign;
   badge.textContent = waiting > 99 ? '99+' : String(waiting);
   show(badge, waiting > 0);
   badge.title = triageBadgeTitle(proposed, sign);
+}
+
+/** The other half of the badge's number, beside the queue's own count: the requests below that
+ *  wait for this person's signature, and the way down to them. */
+function paintSignJump(sign) {
+  const jump = $('triage-sign');
+  jump.textContent = countOf(sign, 'request', 'requests') + ' to sign ↓';
+  show(jump, sign > 0);
 }
 
 /** Both work badges, after the case turned read-only under the console. Closing it here goes
@@ -298,7 +307,34 @@ function renderTriage() {
   if (hadFocus) {
     const on = box.children[state.triageIndex];
     if (on) on.focus({ preventScroll: true });
-  }
+  } else if (enteringQueue && rows.length) enterQueue();
+}
+
+/* Pressing the Triage tab is going there to work the queue, so the keyboard goes to the card the
+   letters act on. Arrowing along the rail only shows each pane and keeps the focus on the rail.
+   Held until the cards are drawn when they are not here yet, and given up as soon as the focus
+   is anywhere but on the tab. */
+let enteringQueue = false;
+
+function enterQueue() {
+  const at = document.activeElement;
+  enteringQueue = false;
+  if (state.tab !== 'triage' || anyDialogOpen()) return;
+  if (at && at !== document.body && at !== $('tab-triage')) return;
+  const card = $('triage-list').children[state.triageIndex];
+  if (card) card.focus({ preventScroll: true });
+}
+
+export function wireQueueEntry() {
+  $('tab-triage').addEventListener('click', () => {
+    enteringQueue = true;
+    if ($('triage-list').children.length) enterQueue();
+  });
+  $('triage-sign').addEventListener('click', () => {
+    const head = $('apr-heading');
+    head.scrollIntoView({ block: 'start' });
+    head.focus({ preventScroll: true });
+  });
 }
 
 /** Make card i the one the keys act on, without rebuilding the list.
@@ -692,6 +728,7 @@ function triageLettersOn() {
 
 function setTriageLetters(on) {
   triageLettersChosen = !!on;
+  show($('triage-keys'), triageLettersChosen);
   try { localStorage.setItem(TRIAGE_KEYS_PREF, on ? 'on' : 'off'); }
   catch (_e) { /* storage blocked: the setting lasts as long as the page */ }
 }
@@ -701,6 +738,7 @@ export function wireTriageLetters() {
   const box = $('keys-triage-letters');
   if (!box) return;
   box.checked = triageLettersOn();
+  show($('triage-keys'), box.checked);
   box.addEventListener('change', () => setTriageLetters(box.checked));
 }
 
