@@ -2,7 +2,7 @@
 
 import {
   $, ApiError, agree, caseChanged, caseToken, clear, copyable, countOf, dayCount, el, fmtDate,
-  fmtTime, fmtWhen, infoTip, onCaseSwitch, setMsg, shortId, show, state, visibleText,
+  fmtTime, fmtWhen, infoTip, onCaseSwitch, plainName, setMsg, shortId, show, state, visibleText,
 } from './core.js';
 import { api, fail, inlineProblem } from './api.js';
 import {
@@ -66,7 +66,8 @@ export async function loadRetention() {
     const pending = (rules.unconfirmed || []).length;
     const said = [pending ? (rules.notice || '') : '', rules.unruled_notice || '']
       .filter(Boolean);
-    notice.textContent = said.join(' ');
+    /* The server names categories by their codes; here they read as the rows do. */
+    notice.textContent = said.join(' ').replace(/\b[A-Z]+(?:_[A-Z]+)+\b/g, plainName);
     show(notice, said.length > 0);
   } catch (err) {
     clear($('ret-rules'));
@@ -124,51 +125,54 @@ export async function loadRetention() {
   }
 }
 
+/** One row of the rules table. The category is a button that puts it in the form beside the table;
+ *  its code, which is what the ingest API is sent, is in the hover text. */
+function ruleCells(category, days, tip, status, live, due) {
+  const row = el('tr');
+  const name = el('td');
+  const pick = el('button', 'link-btn', plainName(category));
+  pick.type = 'button';
+  pick.title = category;
+  pick.addEventListener('click', () => {
+    $('ret-cat').value = category;
+    $('ret-cat').dispatchEvent(new Event('change'));
+    $('ret-days').focus();
+  });
+  name.appendChild(pick);
+  if (tip) name.appendChild(tip);
+  row.appendChild(name);
+  row.appendChild(el('td', 'num', dayCount(days)));
+  const state_ = el('td');
+  state_.appendChild(status);
+  row.appendChild(state_);
+  row.appendChild(el('td', live ? 'num' : 'num absent', live || 'none'));
+  row.appendChild(el('td', due ? 'num' : 'num absent', due || 'none'));
+  return row;
+}
+
 /** A rule, and how much live material on your cases runs on it. */
 function ruleRow(r, use) {
-  const card = el('div', 'card row-card compact');
-  const head = el('div', 'row-head');
-  head.appendChild(el('span', 'row-title', r.category));
-  head.appendChild(el('span', 'chip', dayCount(r.retain_days)));
-  if (r.is_placeholder) head.appendChild(el('span', 'chip warn', 'unconfirmed'));
   /* Why the category carries the period it does: read once, so behind an "i" on the row. */
-  if (r.rationale) head.appendChild(infoTip(r.rationale, 'Why this category carries this period'));
-  card.appendChild(head);
-  const facts = el('div', 'facts');
-  if (!r.is_placeholder) {
-    facts.appendChild(fact('confirmed by',
-      r.confirmed_by_name || 'an account no longer listed'));
-    if (r.confirmed_at) facts.appendChild(fact('on', fmtTime(r.confirmed_at)));
-  }
-  if (use) {
-    facts.appendChild(fact('live on your cases',
-      countOf(use.live_records, 'record', 'records')));
-  }
-  if (facts.childElementCount) card.appendChild(facts);
-  return card;
+  const tip = r.rationale ? infoTip(r.rationale, 'Why this category carries this period') : null;
+  const status = r.is_placeholder ? el('span', 'chip warn', 'unconfirmed')
+    : el('span', 'muted', 'confirmed by ' + (r.confirmed_by_name || 'an account no longer listed')
+      + (r.confirmed_at ? ', ' + fmtTime(r.confirmed_at) : ''));
+  return ruleCells(r.category, r.retain_days, tip, status,
+    use ? countOf(use.live_records, 'record', 'records') : '',
+    use && use.soonest_deadline ? fmtDate(use.soonest_deadline)
+      + ' (' + untilWords(use.soonest_deadline) + ')' : '');
 }
 
 /** A category with live records and no rule: the fallback it runs on, said
  *  as what it is. */
 function unruledRow(c) {
-  const card = el('div', 'card row-card compact');
-  const head = el('div', 'row-head');
-  head.appendChild(el('span', 'row-title', c.category));
-  head.appendChild(el('span', 'chip', dayCount(c.retain_days)));
-  head.appendChild(el('span', 'chip warn',
-    'no rule: ' + c.retain_days + '-day fallback'));
-  head.appendChild(infoTip('No rule has been set for this category. Its records carry the fallback '
-    + 'period. Confirm a rule below.', 'About the fallback period'));
-  card.appendChild(head);
-  const facts = el('div', 'facts');
-  facts.appendChild(fact('live on your cases',
-    countOf(c.live_records, 'record', 'records')));
-  if (c.soonest_deadline) {
-    facts.appendChild(fact('first falls due', fmtDate(c.soonest_deadline)
-      + ' (' + untilWords(c.soonest_deadline) + ')'));
-  }
-  card.appendChild(facts);
-  return card;
+  return ruleCells(c.category, c.retain_days,
+    infoTip('No rule has been set for this category. Its records carry the fallback '
+      + 'period. Confirm a rule in the form.', 'About the fallback period'),
+    el('span', 'chip warn', 'no rule: ' + c.retain_days + '-day fallback'),
+    countOf(c.live_records, 'record', 'records'),
+    c.soonest_deadline ? fmtDate(c.soonest_deadline)
+      + ' (' + untilWords(c.soonest_deadline) + ')' : '');
 }
 
 /** What a due item is, in words a person recognises: an exhibit by its
@@ -181,7 +185,7 @@ function dueItemName(d) {
       : 'Exhibit ' + shortId(d.object_id);
   }
   const noun = TOMB_NOUN[d.object_type] || d.object_type || 'item';
-  return (d.category ? d.category + ' ' : '') + noun + ' ' + shortId(d.object_id);
+  return (d.category ? plainName(d.category) + ' ' : '') + noun + ' ' + shortId(d.object_id);
 }
 
 /** One item due for destruction, now or within the window.

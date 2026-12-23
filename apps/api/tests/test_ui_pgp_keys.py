@@ -92,7 +92,7 @@ def test_the_comparison_is_informative_and_themed():
     assert "'fpr-group ' + (got[i] === g ? 'match' : 'miss')" in body
     css = (STATIC / "app.css").read_text(encoding="utf-8")
     assert re.search(r"\.fpr-group\.match \{ color: var\(--sign-positive\);", css)
-    assert re.search(r"\.fpr-group\.miss \{ color: var\(--danger\);", css)
+    assert re.search(r"\.fpr-group\.miss \{ color: var\(--danger-ink\);", css)
 
 
 def test_an_unattributed_check_says_what_is_missing():

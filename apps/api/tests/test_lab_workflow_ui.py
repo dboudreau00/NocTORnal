@@ -143,15 +143,17 @@ def test_assign_analysis_and_detonation_refuse_a_sample_the_caller_cannot_see():
         "any uuid can still be assigned the sample")
 
 
-def test_the_card_opens_under_its_row_takes_focus_and_marks_the_row():
+def test_the_card_opens_beside_its_row_takes_focus_and_marks_the_row():
     """The card sat after the whole queue and opened off-screen, so Open
-    looked like it did nothing."""
+    looked like it did nothing. It has a column of its own while it is open."""
     open_ = _fn("openSample")
     assert "smpPlaceDetail()" in open_
     assert "heading.focus({ preventScroll: true })" in open_
     assert "scrollIntoView(" in open_
     place = _fn("smpPlaceDetail")
-    assert "row.after($('smp-detail'))" in place
+    assert "$('smp-split').classList.toggle('has-detail', !!smpOpen);" in place
+    css = (STATIC / "app.css").read_text(encoding="utf-8")
+    assert re.search(r"\.smp-split\.has-detail \{ display: grid; grid-template-columns:", css)
     assert "'aria-current', 'true'" in place and "'is-open'" in place
     assert "'aria-expanded'" in place
     tag = re.search(r'<h2[^>]*id="smp-detail-title"[^>]*>', _html())
@@ -159,15 +161,13 @@ def test_the_card_opens_under_its_row_takes_focus_and_marks_the_row():
         "the card's heading cannot take focus")
 
 
-def test_the_card_is_parked_before_the_list_is_redrawn():
-    """The card can sit inside the list; emptying the list with it inside
-    would take it out of the document."""
-    loader = _fn("loadSamples")
-    for render in [m.start() for m in re.finditer(r"renderList\('smp-list'", loader)]:
-        before = loader[:render]
-        assert "smpParkDetail();" in before[before.rfind("\n  ") - 200:], (
-            "the list is redrawn with the card possibly still inside it")
-    assert "smpPlaceDetail();" in loader
+def test_the_card_is_outside_the_list_a_reload_redraws():
+    """Emptying the list with the card inside it would take the card out of the document."""
+    html = _html()
+    split = html[html.index('id="smp-split"'):html.index('id="smp-submit-pane"')]
+    assert re.search(r'<div id="smp-list" class="rows"></div>', split), "the list holds something of its own"
+    assert split.index('id="smp-list"') < split.index('id="smp-detail"')
+    assert "smpPlaceDetail();" in _fn("loadSamples"), "a redrawn row is not marked as the open one"
 
 
 def test_close_puts_focus_back_on_the_row_it_came_from():

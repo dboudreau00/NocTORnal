@@ -1,6 +1,6 @@
 /* The delivery ledger. */
 
-import { $, ApiError, clear, countOf, el, fmtTime, setMsg, show } from './core.js';
+import { $, ApiError, clear, countOf, el, fmtTime, plainName, setMsg, show } from './core.js';
 import { api } from './api.js';
 import { listRefused, refusalText, showLoadFailure } from './failures.js';
 import { renderList } from './shared.js';
@@ -90,7 +90,9 @@ function deliveryRow(d) {
                  STUB: 'Stub left', NOTHING: 'Nothing left' };
   const card = el('div', 'card row-card compact');
   const head = el('div', 'row-head');
-  head.appendChild(el('span', 'row-title', d.kind));
+  const title = el('span', 'row-title', plainName(d.kind));
+  title.title = d.kind;
+  head.appendChild(title);
   const bad = d.outcome === 'REFUSED' || d.outcome === 'FAILED';
   head.appendChild(el('span', 'chip ' + (bad ? 'bad'
     : (d.outcome === 'SENT' ? 'ok' : 'subtle')), d.outcome));

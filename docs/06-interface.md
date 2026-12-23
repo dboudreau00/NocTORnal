@@ -64,7 +64,8 @@ tokens here to the theme's values.
 --sign-negative   #D8636B   /* rip report, dispute, ban */
 --sign-neutral    #8A8C91   /* the neutral tie, the dimmest line on the canvas */
 --alert           #E0A458   /* watch hit, review needed */
---danger          #E0574F   /* destructive, break-glass */
+--danger          #E0574F   /* destructive, break-glass: an edge, a fill, a mark */
+--danger-ink      #EC7D75   /* the same red as words: --danger falls under 4.5:1 on a raised ground */
 
 /* Node type hues: distinguishable at 6px, apart from each other and
    from --sign-positive and --sign-negative by CIE76 20 or more.
@@ -122,28 +123,56 @@ system mono.
 - **Data, selectors, hashes:** JetBrains Mono. Every wallet address, hash,
   handle and ID renders monospace, always. Analysts compare these strings
   visually and proportional type makes that error-prone.
-- Scale: 11 / 12 / 13 / 15 / 18 / 24 / 32. Dense. 13px is the workhorse.
+- Scale: 11 / 12 / 13 / 15 / 17 / 21 / 25. Dense. 13px is the workhorse and
+  nothing is set under 11px. A pane has one title (25px), its sections are
+  17px, and a card or a list inside a section is 15px. Headings and labels are
+  in sentence case: no heading is set in capitals.
   Canvas labels are 11px mono: a handle is an identifier.
 
 ## Layout
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
-│ CASE OP-KESTREL-24        TLP:AMBER    ⏱ as-of: now    ⌘K      │  44px
-├──────┬───────────────────────────────────────────┬─────────────┤
-│      │                                           │             │
-│ RAIL │            SOCIOGRAM CANVAS               │  INSPECTOR  │
-│      │                                           │             │
-│ ◇    │  (--void edge, lit centre, dot lattice)   │  selected   │
-│ ⬡    │                                           │  entity     │
-│ ▤    │                                           │             │
-│ ⚑    │                                           │  assertions │
-│ ⚙    │                                           │  evidence   │
-│      │                                           │  metrics    │
-│ 64px ├───────────────────────────────────────────┤  380px      │
-│      │  TIMELINE SCRUBBER  ◄──────●───────────►  │             │
-└──────┴───────────────────────────────────────────┴─────────────┘
+│ OP-KESTREL-24  TLP  as-of  Ctrl K      Case ▾ Inbox Help You ▾ │  56px
+├────────┬─────────────────────────────────────────┬─────────────┤
+│        │                                         │             │
+│  RAIL  │           SOCIOGRAM CANVAS              │  INSPECTOR  │
+│        │                                         │             │
+│ Graph  │ (--void edge, lit centre, dot lattice)  │  selected   │
+│ ...    │                                         │  entity     │
+│        │                                         │             │
+│        │                                         │  assertions │
+│        │                                         │  evidence   │
+│        │                                         │  metrics    │
+│ 144px  ├─────────────────────────────────────────┤  352-420px  │
+│ + Add  │  TIMELINE SCRUBBER  ◄─────●──────────►  │             │
+└────────┴─────────────────────────────────────────┴─────────────┘
 ```
+
+**The rail** names every pane beside its glyph, in five groups in the order the
+work goes: the case (Graph, Entities, Evidence, Search), what is waiting
+(Triage, Inbox, Feeds), what it means (Analysis, ACH, Report), material
+(Comms, Lab, Deception) and governance (Records, Admin). Add entity and Add
+link are docked under them, always in reach. The groups scroll when the window
+is short; the dock does not.
+
+**The app bar** carries what the reader must never lose: the case, its marking,
+its state, the as-of time, a hold, a break-glass grant. What is done to a case
+(its record, sharing, status, a hold, the case list) is in the Case menu, and
+the account and Log out are in the menu under your name. The bar wraps when it
+must and never scrolls sideways.
+
+**The inspector** stands open on Graph and Entities, where picking something is
+the work. Every other pane has the whole width; when something is selected a
+control at the edge of the pane names it and brings the inspector back. The
+selection, and the inspector's place in it, are kept through every pane and
+dropped on a change of case.
+
+**A pane** opens on one title with its count beside it, then its controls, then
+its work. A list is ruled rows, not a stack of boxes; a raised panel is a task
+(a form, a decision, an opened record) and stands beside the list it acts on.
+One action on a screen is the solid one. A long pane has its section links
+under the title. A sheet that is read keeps its title and Close in view.
 
 **The timeline scrubber is the signature element.** A persistent strip under
 the canvas. Drag it and the graph plays through history, edges appear and
@@ -444,7 +473,7 @@ The console lays out at every width from 320 to 1920 px from one scale of size
 queries, written as a table at the head of the breakpoint section at the end of
 `app.css` (wide 1500, laptop 1320, compact 1180, tablet 900, phone 700; short
 height 820, tiny height 620; coarse pointer). No query uses a value off the scale
-(`test_console_breakpoints`). Below the tablet width the inspector stacks under
-the canvas, at phone width the rail is icons and forms stack one control to a line,
+(`test_console_breakpoints`). Below the tablet width the rail is icons and the
+inspector stacks under the canvas, at phone width forms stack one control to a line,
 and a touch screen gets 44 px targets whatever the width. A pane never scrolls
 sideways: a wide table scrolls inside its own `.scroll-x` box.

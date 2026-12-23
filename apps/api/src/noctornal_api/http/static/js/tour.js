@@ -87,14 +87,14 @@ const TOUR_STEPS = [
   },
   {
     title: 'Your first case',
-    spot: ['#case-form', '#btn-case-edit'],
+    spot: ['#case-form', '#btn-case-menu'],
     blocks: (ctx) => {
       if (ctx.hasCases) {
         return [
           ['p', 'Your cases are on the case list. Click a row to open one.'],
-          ['p', 'With a case open, Case… in the top bar shows its '
+          ['p', 'With a case open, the Case menu in the top bar holds its '
             + 'record: lawful basis, authority, retention and review. All '
-            + 'cases takes you back to the list.'],
+            + 'cases, in the same menu, takes you back to the list.'],
           ['p', 'To start another, fill in New case beside the list.'],
         ];
       }

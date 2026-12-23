@@ -1248,7 +1248,7 @@ export async function showAdmin() {
   show($('view-admin'), true);
   show($('btn-admin'), false);
   show($('adm-blocking-flag'), false);   // the pane itself says it now
-  show($('btn-cases'), true);
+  show($('btn-cases-direct'), true);
   /* No case is open, so none of the case chrome applies. */
   for (const id of ['hdr-tlp', 'hdr-asof', 'btn-case-edit', 'btn-case-share',
                     'btn-case-status', 'btn-case-hold', 'hdr-hold']) {

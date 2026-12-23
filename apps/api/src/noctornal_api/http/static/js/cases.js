@@ -13,9 +13,9 @@ import {
 import { renderGraphEmpty, resizeGraph, stopGraph, stopWorkerLayout } from './sociogram.js';
 import { loadLayout } from './sociogram_input.js';
 import { dropEvidenceReturn, loadEvidence } from './evidence.js';
-import { renderInspector } from './inspector.js';
+import { renderInspector, syncInspector } from './inspector.js';
 import {
-  caseTitle, hideCaseChrome, renderHeaderRole, showCaseChrome, writeLocation,
+  caseTitle, hideCaseChrome, paintHeaderCase, renderHeaderRole, showCaseChrome, writeLocation,
 } from './caseview.js';
 import { loadCaseTags } from './claims.js';
 import { buildPickers } from './create.js';
@@ -227,6 +227,8 @@ export async function showCaseList() {
   show($('view-workspace'), false);
   show($('view-cases'), true);
   show($('btn-cases'), false);
+  show($('case-menu-box'), false);
+  show($('btn-cases-direct'), false);
   show($('hdr-tlp'), false);
   show($('hdr-asof'), false);
   renderCaseState(null);
@@ -303,14 +305,16 @@ export function renderCases() {
   const built = document.createDocumentFragment();
   for (const c of rows) {
     const tr = el('tr', 'case-row');
-    tr.appendChild(el('td', 'num', c.code));
-    tr.appendChild(el('td', null, c.title));
+    const tdCase = el('td');
+    tdCase.appendChild(el('span', 'case-code', c.code));
+    tdCase.appendChild(el('span', 'case-name', visibleText(c.title)));
+    tr.appendChild(tdCase);
     const tdStatus = el('td');
-    tdStatus.appendChild(caseStatusChip(c.status));
+    const chips = el('span', 'case-chips');
+    chips.appendChild(caseStatusChip(c.status));
+    chips.appendChild(tlpChip(c.classification));
+    tdStatus.appendChild(chips);
     tr.appendChild(tdStatus);
-    const tdClass = el('td');
-    tdClass.appendChild(tlpChip(c.classification));
-    tr.appendChild(tdClass);
     tr.appendChild(el('td', c.my_role_name ? null : 'absent',
       c.my_role_name ? visibleText(c.my_role_name) : NO_VALUE));
     const late = reviewOverdue(c);
@@ -491,13 +495,15 @@ export async function openCase(caseId) {
     state.caseRec = rec;
     state.ontology = ontology;
     state.nodeTypeMeta = new Map(ontology.node_types.map((t) => [t.key, t]));
-    $('hdr-case').textContent = rec.code + ' · ' + rec.title;
+    paintHeaderCase(rec);
     const tlp = $('hdr-tlp');
     tlp.className = 'chip tlp-' + rec.classification;
     tlp.textContent = 'TLP:' + rec.classification;
     show(tlp, true);
     renderCaseState(rec);
     show($('btn-cases'), true);
+    show($('case-menu-box'), true);
+    show($('btn-cases-direct'), false);
     showCaseChrome(rec);
     renderHeaderRole();
     loadLookupProviders();   // the inspector's Look up
@@ -575,6 +581,7 @@ export function selectTab(name) {
     tab.tabIndex = on ? 0 : -1;
     show($('pane-' + tab.dataset.tab), on);
   }
+  syncInspector();
   if (name === 'graph') { resizeGraph(); resizeDensity(); }
   /* A canvas in a hidden pane has clientWidth 0, so it has to be sized on
      the way in or the trend draws into nothing and reads as "no data". */

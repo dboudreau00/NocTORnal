@@ -567,7 +567,7 @@ process.stdout.write(JSON.stringify(out));
     assert got["escOne"] == {"confirm": True, "account": False,
                              "focus": "account-codes-new"}, got["escOne"]
     assert got["escTwo"]["account"] is True and got["escTwo"]["inert"] is False
-    assert got["escTwo"]["focus"] == "btn-account"
+    assert got["escTwo"]["focus"] == "btn-user", "the menu Account was opened from has the focus back"
     assert got["escTwo"]["calls"] == [], got["escTwo"]["calls"]
     assert got["lapsed"]["calls"] == [] and got["lapsed"]["open"] is True, got["lapsed"]
     assert got["lapsed"]["tabs"] == ["reauth-submit", "reauth-email", "reauth-password",

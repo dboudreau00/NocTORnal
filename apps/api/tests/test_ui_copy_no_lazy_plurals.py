@@ -115,7 +115,7 @@ def test_the_reviewed_lines_use_the_helpers():
             ("custodyVerdict", "countOf(r.forks, 'fork', 'forks')"),
             ("loadReadiness", "agree(failed, 'needs', 'need')"),
             ("renderBlockingBanner",
-             "countOf(total, 'BLOCKING check', 'BLOCKING checks')"),
+             "countOf(total, 'blocking check', 'blocking checks')"),
             ("loadTombstones", "countOf((body.tombstones || []).length,")):
         assert call in _source(js, fn), (fn, call)
 
@@ -204,6 +204,7 @@ def test_a_delivery_time_is_formatted_and_says_utc(tmp_path):
     the console that did not go through fmtTime."""
     js = _js()
     got = _run(["pad2", "fmtTime", "countOf", "deliveryRow"], """
+const plainName = (code) => code;
 const card = deliveryRow({kind: 'MERGE_PERFORMED', outcome: 'SENT',
   channel: 'EMAIL', recipient: 'Analyst One', address: 'a***@corp.example',
   attempts: 1, attempted_at: '2026-09-23T12:05:09.123456+00:00'});

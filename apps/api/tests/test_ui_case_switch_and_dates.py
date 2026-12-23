@@ -283,12 +283,12 @@ def test_never_polled_is_unknown_when_its_response_did_not_arrive():
 
 def test_the_preview_reads_the_fields_the_server_sends():
     """Both sides of the contract, so a rename on either fails here."""
-    pane = _fn("renderReportBody")
+    pane = _fn("renderReportBody") + _fn("backedCell")
     for dead in ("r.source_label", "r.source_id", "r.target_label",
                  "r.target_id", "r.edge_type", "a.node_type"):
         assert dead not in pane, f"the preview reads {dead}, which is never sent"
-    for live in ("r.src", "r.dst", "r.type", "a.type", "a.has_evidence",
-                 "r.has_evidence", "body.assumptions", "c.legal_basis",
+    for live in ("r.src", "r.dst", "r.type", "a.type", "backedCell(a)",
+                 "backedCell(r)", "row.has_evidence", "body.assumptions", "c.legal_basis",
                  "h.statement", "body.document"):
         assert live in pane, f"the preview does not show {live}"
     # The saved copy is rebuilt when it is cleared, so its Generated line differs; the preview must not
@@ -709,7 +709,7 @@ def test_the_state_strip_does_not_steal_the_workspace_row():
     no track: without explicit rows the workspace would fall into the
     strip's auto row and lose its height."""
     css = re.sub(r"/\*.*?\*/", "", APP_CSS.read_text(encoding="utf-8"), flags=re.S)
-    assert "grid-template-rows: var(--appbar-h) auto 1fr" in css
+    assert "display: grid; grid-template-rows: auto auto minmax(0, 1fr);" in css
     assert ".app > .main { grid-row: 3; }" in css
 
 

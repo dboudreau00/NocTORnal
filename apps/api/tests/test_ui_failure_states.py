@@ -715,7 +715,7 @@ def test_a_due_row_names_its_exhibit_and_links_to_it():
     row = _code(_fn("dueExhibitRow"))
     assert "dueItemName(d)" in row and "focusEvidence(d.object_id)" in row
     assert "d.past_deadline" in row
-    got = _run(_DOM + _const("TOMB_NOUN") + _fn("dueItemName") + r"""
+    got = _run(_DOM + _const("TOMB_NOUN") + _const("CODE_CAPITALS") + _fn("plainName") + _fn("dueItemName") + r"""
 console.log(JSON.stringify([
   dueItemName({ object_type: 'evidence', object_id: '3f2a91bc-aaaa', title: 'Seized ledger' }),
   dueItemName({ object_type: 'evidence', object_id: '3f2a91bc-aaaa', title: null, title_withheld: true }),
@@ -724,7 +724,7 @@ console.log(JSON.stringify([
 """)
     assert got[0] == 'Exhibit "Seized ledger"'
     assert got[1] == "Exhibit 3f2a91bc (title withheld: you may not open it)"
-    assert got[2] == "STEALER_LOG ingest record 9d0e1f2a"
+    assert got[2] == "Stealer log ingest record 9d0e1f2a"
 
 
 def test_the_dry_run_lists_its_items():

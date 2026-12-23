@@ -6,7 +6,7 @@ import {
 import { api, fail } from './api.js';
 import { closeClause, listPending, refusalText, showLoadFailure } from './failures.js';
 import { asSentence } from './comms.js';
-import { fact, renderList } from './shared.js';
+import { fact, renderList, sectionNav } from './shared.js';
 import { selectOption } from './ingest.js';
 import { withStepUp } from './keys.js';
 import { ADM, admStepUpRefused, loadAdminAccess } from './admin.js';
@@ -81,6 +81,7 @@ export async function loadDualControl() {
   }
   const [overview, waiting, history] = got;
   paintDualControl(overview, waiting.approvals || [], history.changes || []);
+  sectionNav($('dual-nav'), [...$('dual-body').querySelectorAll('h2')]);
   focusDualTarget();
 }
 
@@ -88,6 +89,7 @@ export async function loadDualControl() {
  *  role is said as the roles that hold it; anything else is a failure to
  *  read, with a Retry, never an empty list. */
 function paintDualRefused(err) {
+  sectionNav($('dual-nav'), []);
   for (const id of ['dual-ops', 'dual-pairs', 'dual-other']) clear($(id));
   renderList('dual-changes', 'dual-changes-empty', [], (r) => r);
   renderList('dual-history', 'dual-history-empty', [], (r) => r);

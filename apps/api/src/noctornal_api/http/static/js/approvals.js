@@ -255,7 +255,7 @@ function approvalActions(a, title, asker, mine) {
   const write = a.operation === MERGE_OPERATION ? ' case-write' : '';
   if (!mine) {
     for (const [label, approve] of [['Approve', true], ['Reject', false]]) {
-      const b = el('button', 'btn ghost small' + write, label);
+      const b = el('button', 'btn small' + (approve ? '' : ' danger-text') + write, label);
       b.type = 'button';
       if (approve && a.signer_block) {
         b.disabled = true;

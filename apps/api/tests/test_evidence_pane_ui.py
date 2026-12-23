@@ -838,7 +838,7 @@ def test_the_inspector_list_draws_the_cards_lock_chip_and_whole_digest(tmp_path)
           "lock_ends_at": "2027-09-17T03:02:03Z", "lock_lapsed": True,
           "legal_hold": True, "is_hostile_markup": True, "purged_at": None,
           "purged": False, "counts": True, "backing": []}
-    got = _run(tmp_path, ["visibleText", "lockChip", "exhibitIdLine",
+    got = _run(tmp_path, ["visibleText", "lockChip", "exhibitIdLine", "moreDetails",
                           "renderLinkedEvidence"], """
 var state = { selection: null };
 const box = mk('div');

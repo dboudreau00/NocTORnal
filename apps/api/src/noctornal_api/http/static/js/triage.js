@@ -111,7 +111,7 @@ export function renderTriageBadge() {
  *  wait for this person's signature, and the way down to them. */
 function paintSignJump(sign) {
   const jump = $('triage-sign');
-  jump.textContent = countOf(sign, 'request', 'requests') + ' to sign ↓';
+  jump.textContent = countOf(sign, 'request', 'requests') + ' to sign';
   show(jump, sign > 0);
 }
 
@@ -386,7 +386,7 @@ function triageSourceLine(p) {
     line.appendChild(lookupAnswerToggle(p.lookup.result_id));
   }
   if (p.document_id) {
-    const open = el('button', 'btn ghost small', 'Open source');
+    const open = el('button', 'link-btn', 'Open source');
     open.type = 'button';
     open.title = 'Show the captured text around this match, with the match '
       + 'marked.';

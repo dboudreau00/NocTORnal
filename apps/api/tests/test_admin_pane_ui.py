@@ -35,6 +35,8 @@ function mk(tag, cls, text) {
            title: '', value: '', hidden: false, disabled: false, type: '',
            children: [], dataset: {}, listeners: {},
            appendChild(c) { this.children.push(c); return c; },
+           get firstChild() { return this.children[0] || null; },
+           classList: { add() {} },
            append(...cs) { for (const c of cs) this.children.push(c); },
            setAttribute(k, v) { this[k] = v; },
            addEventListener(t, fn) { this.listeners[t] = fn; } };
@@ -56,6 +58,7 @@ function fmtTime(iso, s) { return 'T(' + iso + (s ? ',s' : '') + ')'; }
 function admStepUp(call) { return call(); }
 function admStepUpRefused() { return false; }
 function admStepUpWords(what) { return what; }
+function plainName(code) { return 'The ' + code; }
 """
 
 
@@ -100,7 +103,7 @@ def test_the_banner_headline_says_everything_the_failures_refuse(tmp_path):
         _check("e", False, False),
         _check("f", True, True),
     ])
-    got = _run(["countOf", "agree", "closeClause", "moreDetails", "readinessDetail",
+    got = _run(["countOf", "agree", "moreDetails", "readinessDetail",
                 "renderBlockingBanner"], """
 const painted = [];
 function paintAdminBlocking(names) { painted.push(names); }
@@ -111,13 +114,16 @@ console.log(JSON.stringify({head: text(box.children[0]), hidden: box.hidden,
   items: box.children[1].children.map(text), painted: painted}));
 """ % checks, tmp_path)
     head = got["head"]
-    assert head.startswith("5 BLOCKING checks failing."), head
+    assert head.startswith("5 blocking checks failing."), head
     for said in ("Collection polling is refused until every one is settled.",
                  "Sample ingest is refused.", "Every sample download is refused.",
-                 "Break-glass is refused, and nobody can read the audit trail.",
-                 "2 are settled here in the console",
-                 "3 need a change to the API's configuration, then a restart."):
+                 "Break-glass is refused, and nobody can read the audit trail."):
         assert said in head, (said, head)
+    items = got["items"]
+    assert len(items) == 5 and [i.startswith("The " + n) for i, n in zip(items, "abcdz", strict=True)] == [True] * 5, items
+    # How each is settled is said on its own row, where it is acted on.
+    assert ["Settled here in the console" in i for i in items] == [False, False, True, True, False], items
+    assert ["Change the API's configuration, then restart" in i for i in items] == [True, True, False, False, False]
     assert "CollectionService" not in head and "ROUTE" not in head, (
         "the design rationale is back in the operator's headline")
     assert got["hidden"] is False
@@ -127,16 +133,15 @@ console.log(JSON.stringify({head: text(box.children[0]), hidden: box.hidden,
 
 
 @needs_node
-def test_one_failing_blocker_says_how_it_is_settled_in_the_singular(tmp_path):
-    got = _run(["countOf", "agree", "closeClause", "moreDetails", "readinessDetail",
+def test_one_failing_blocker_is_said_in_the_singular(tmp_path):
+    got = _run(["countOf", "agree", "moreDetails", "readinessDetail",
                 "renderBlockingBanner"], """
 function paintAdminBlocking() {}
 function readinessGoTo() { return null; }
 renderBlockingBanner({checks: [%s], blocking_failures: ['c']});
 console.log(JSON.stringify(text($('rdy-blocking').children[0])));
 """ % _check("c", False, True, "", "governance/retention"), tmp_path)
-    assert got == ("1 BLOCKING check failing. Collection polling is refused "
-                   "until it is settled. It is settled here in the console."), got
+    assert got == "1 blocking check failing. Collection polling is refused until it is settled.", got
 
 
 @needs_node
@@ -151,17 +156,17 @@ function refusalText(err, fallback) { return fallback; }
 (async () => {
   reply = {ready: false, checked_at: '2026-09-23T12:00:05Z', checks: [
     {check: 'p1', ok: true}, {check: 'f1', ok: false}, {check: 'p2', ok: true},
-    {check: 'f2', ok: false}]};
+    {check: 'f2', ok: false}, {check: 'b1', ok: false, blocking: true}]};
   await loadReadiness();
-  const list = $('rdy-list');
+  const [cols, more] = $('rdy-list').children;
   console.log(JSON.stringify({summary: $('rdy-summary').textContent,
-    top: list.children.map((c) => c.tag + ':' + c.textContent),
-    folded: list.children[2].children.map(text)}));
+    cols: cols.children.map((c) => c.children.map(text)), folded: more.children.map(text)}));
 })();
 """, tmp_path)
-    assert got["summary"] == ("2 of 4 checks need attention. Checked "
+    assert got["summary"] == ("3 of 5 checks need attention. Checked "
                               "T(2026-09-23T12:00:05Z,s)."), got["summary"]
-    assert got["top"] == ["div:f1", "div:f2", "details:"], got["top"]
+    # The failing blocker is counted, and drawn once: in the banner, never again here.
+    assert got["cols"] == [["Needs attention · 2", "f1", "f2"]], got["cols"]
     assert got["folded"] == ["2 checks pass", "p1", "p2"], got["folded"]
 
 
@@ -187,33 +192,27 @@ function refusalText(err, fallback) { return fallback; }
 
 
 @needs_node
-def test_attention_is_amber_unless_the_check_blocks(tmp_path):
-    got = _run(["infoTip", "moreDetails", "readinessDetail", "readinessRow"], """
+def test_an_ordinary_failure_is_amber_and_its_detail_is_behind_its_name(tmp_path):
+    got = _run(["moreDetails", "readinessDetail", "readinessRow"], """
 function readinessGoTo() { return null; }
 const rows = [
   readinessRow({check: 'smtp', ok: false, blocking: false, evidence: 'e', action: 'a'}),
-  readinessRow({check: 'policy', ok: false, blocking: true, evidence: 'e', action: 'a'}),
   readinessRow({check: 'kek', ok: true, blocking: false, evidence: 'e', action: ''}),
 ];
 console.log(JSON.stringify(rows.map((r) => ({
-  chips: r.children[0].children.slice(1).map((c) => c.className).filter((c) => c.startsWith('chip')),
-  tips: r.children[0].children.filter((c) => c.className === 'info').map((c) => c.dataset.tip),
-  body: r.children.slice(1).map(text)}))));
+  chips: r.children[0].children.slice(1).map((c) => c.className + ':' + c.textContent),
+  fold: [r.children[0].children[0].tag, ...r.children[0].children[0].children.map(text)],
+  rest: r.children.slice(1).map(text)}))));
 """, tmp_path)
-    smtp, policy, kek = got
-    assert smtp["chips"] == ["chip warn"], smtp
-    assert policy["chips"] == ["chip bad", "chip bad"], policy
-    assert kek["chips"] == ["chip good"], kek
-    assert policy["body"] == [], "a failing blocker prints its evidence twice again"
-    assert policy["tips"] == ["What it refuses and how to settle it are in the red box above."], (
-        "the pointer to the red box is a sentence on every failing blocker again, or is gone")
-    assert smtp["tips"] == [] and kek["tips"] == [], "only a failing blocker points at the red box"
+    smtp, kek = got
+    assert smtp == {"chips": ["chip warn:ATTENTION"], "fold": ["details", "The smtp", "smtpea"], "rest": []}
+    assert kek == {"chips": ["chip good:PASS"], "fold": ["details", "The kek", "keke"], "rest": []}
 
 
 def test_the_readiness_intro_no_longer_overclaims():
     """readiness-help-overclaims."""
     pane = _pane_html()
-    intro = pane[pane.index('<div id="adm-readiness"'):pane.index('id="btn-readiness"')]
+    intro = pane[pane.index('<div id="adm-readiness"'):pane.index('id="rdy-blocking"')]
     visible = re.sub(r"<!--.*?-->", "", intro, flags=re.S)
     assert "code-side half" not in visible
     assert "nothing here can close" not in visible
@@ -301,7 +300,7 @@ function refusalText(err, fallback) { return fallback; }
     await loadReadiness();
     const list = $('rdy-list');
     out.push({summary: $('rdy-summary').textContent,
-      top: list.children.map((c) => c.tag + ':' + c.textContent),
+      cols: list.children[0].children.map((c) => c.children.map(text)),
       folded: list.children[list.children.length - 1].children.map(text)});
   }
   console.log(JSON.stringify(out));
@@ -310,12 +309,13 @@ function refusalText(err, fallback) { return fallback; }
     ready, not_ready = got
     assert ready["summary"] == ("Every check in this register passes, and 1 "
                                 "carries a caveat."), ready["summary"]
-    assert ready["top"] == ["div:officer", "details:"], (
-        "the caveat is folded away with the clean passes again", ready["top"])
+    caveats = ["Passed with caveats · 1", "officer"]
+    assert ready["cols"] == [caveats], (
+        "the caveat is folded away with the clean passes again", ready["cols"])
     assert ready["folded"] == ["3 other checks pass", "p1", "f1", "p2"], ready
     assert not_ready["summary"] == ("1 of 4 checks needs attention. 1 passing "
                                     "check carries a caveat."), not_ready
-    assert not_ready["top"] == ["div:f1", "div:officer", "details:"], not_ready
+    assert not_ready["cols"] == [["Needs attention · 1", "f1"], caveats], not_ready
 
 
 @needs_node
@@ -333,13 +333,12 @@ console.log(JSON.stringify(rows.map((r) => ({cls: r.className,
   body: r.children.slice(1).map((c) => c.className + ':' + text(c))}))));
 """, tmp_path)
     officer, kek = got
-    assert "rdy-row-caveat" in officer["cls"] and "row-incomplete" not in officer["cls"]
+    assert "rdy-row-caveat" in officer["cls"]
     assert officer["chips"] == ["chip good:PASS", "chip warn:CAVEAT",
                                 "chip subtle:BLOCKING"], officer["chips"]
-    assert officer["body"] == ["help warn:refused to them", "more:Detailsev",
-                               "go:Go admin/accounts"], officer["body"]
+    assert officer["body"] == ["help warn:refused to them", "go:Go admin/accounts"], officer["body"]
     assert "rdy-row-caveat" not in kek["cls"]
-    assert kek["chips"] == ["chip good:PASS"] and kek["body"] == ["more:Detailsev"], kek
+    assert kek["chips"] == ["chip good:PASS"] and kek["body"] == [], kek
 
 
 @needs_node

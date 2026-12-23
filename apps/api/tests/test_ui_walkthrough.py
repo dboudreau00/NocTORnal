@@ -239,7 +239,7 @@ def test_the_steps_use_the_words_the_console_uses():
     for label in ("New case", "Create case", "Upload exhibit", "Source entity",
                   "Target entity", "Check readiness", "All cases"):
         assert label in html, label
-    assert "Case\u2026" in html
+    assert 'aria-controls="case-menu">Case</button>' in html
     assert re.search(r'data-subtab="readiness"[^>]*>Readiness', html)
     # The grading words the fifth step names are the forms' own.
     assert "Source reliability" in html and "Info credibility" in html
@@ -534,7 +534,7 @@ console.log(JSON.stringify({ empty, named, unsafe, some }));
     assert "New case" in out["empty"]["text"] and "Create case" in out["empty"]["text"]
     # With cases, the Case button and the list are what is pointed at.
     assert out["some"]["code"] == []
-    assert "Case\u2026" in out["some"]["text"] and "All cases" in out["some"]["text"]
+    assert "Case menu" in out["some"]["text"] and "All cases" in out["some"]["text"]
 
 
 def test_the_spotlight_follows_the_step_and_never_traps_a_missing_target():

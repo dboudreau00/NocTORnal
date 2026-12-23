@@ -2,8 +2,8 @@
 
 import {
   $, BASES, CONFIDENCE, CREDIBILITY, INFERENCE_BASES, RELIABILITY, TLP, agree, caseChanged,
-  caseToken, clear, countOf, debounce, el, onCaseSwitch, opts, setMsg, show, state, typeName,
-  visibleText, withSafeLabel,
+  caseToken, clear, countOf, debounce, el, labelClass, onCaseSwitch, opts, setMsg, show, state,
+  typeName, visibleText, withSafeLabel,
 } from './core.js';
 import { api, cpath, inlineProblem } from './api.js';
 import { failureReason } from './failures.js';
@@ -852,6 +852,51 @@ function onNodeFormInput() {
 }
 
 /** The form's own wiring for the check, from `wire()`'s create-form block. */
+/* The line beside the Create button: what pressing it records, and how many of the four grades are
+   still to be chosen. Said there because the button is a form away from where they are asked. */
+const GRADES = ['basis', 'conf', 'rel', 'cred'];
+
+function chosenText(id) {
+  const sel = $(id);
+  const opt = sel.selectedOptions && sel.selectedOptions[0];
+  return sel.value && opt ? opt.textContent.replace(/\s*\([A-Z_]+\)\s*$/, '').trim() : '';
+}
+
+function paintCreateFoot(prefix) {
+  const line = $(prefix + '-sum');
+  clear(line);
+  if (prefix === 'edge') {
+    /* The pickers print the type after the name; here the name is enough. */
+    const bare = (id) => chosenText(id).replace(/\s*\([^()]*\)$/, '');
+    const src = bare('edge-src'), dst = bare('edge-dst');
+    if (src && dst) {
+      line.appendChild(el('span', 'ident', src + ' → ' + dst));
+      const rest = [chosenText('edge-type'), $('edge-class').value].filter(Boolean).join(' · ');
+      line.appendChild(el('span', 'muted', rest));
+    }
+  } else {
+    const label = $('node-label').value.trim();
+    if (label) {
+      line.appendChild(el('span', labelClass($('node-type').value), visibleText(label)));
+      line.appendChild(el('span', 'muted',
+        [chosenText('node-type'), $('node-class').value].filter(Boolean).join(' · ')));
+    }
+  }
+  const left = GRADES.filter((g) => !$(prefix + '-' + g).value).length;
+  $(prefix + '-left').textContent = left ? countOf(left, 'grade', 'grades') + ' to choose' : '';
+}
+
+export function wireCreateFoot() {
+  for (const prefix of ['node', 'edge']) {
+    const form = $(prefix + '-form');
+    /* After the form's own listeners: a filter or a swap changes a select without an event. */
+    const later = () => setTimeout(() => paintCreateFoot(prefix), 0);
+    for (const kind of ['input', 'change', 'click', 'reset']) form.addEventListener(kind, later);
+    $('tab-add-' + (prefix === 'node' ? 'node' : 'edge')).addEventListener('click', later);
+    later();
+  }
+}
+
 export function wireNodeCheck() {
   $('node-label').addEventListener('input', onNodeFormInput);
   $('node-type').addEventListener('change', () => {

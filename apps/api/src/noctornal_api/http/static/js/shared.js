@@ -1,6 +1,6 @@
 /* Sub-tabs, permission wording and the shared list renderer. */
 
-import { $, NO_VALUE, agree, el, show, visibleText } from './core.js';
+import { $, NO_VALUE, agree, clear, el, show, visibleText } from './core.js';
 import { clearLoadFailure, showEmptyState } from './failures.js';
 
 /* ── FEEDS and LIFECYCLE ─────────────────────────────────────────────────
@@ -49,6 +49,28 @@ export function initSubtabs(paneId, onSelect) {
     });
   });
   return select;
+}
+
+/** The sections of a long pane as a row of buttons: each named by its heading (the words before
+ *  any "i" or chip in it), in the order they are given. A press brings the heading to the top and
+ *  gives it the focus, so the keyboard goes on from there. The address is left alone, because its
+ *  fragment says which case this is. Headings out of sight are left out. */
+export function sectionNav(nav, heads) {
+  const seen = heads.filter((h) => h && !h.closest('[hidden]'));
+  clear(nav);
+  for (const h of seen) {
+    const first = h.firstChild;
+    const b = el('button', null, (h.dataset.nav || (first ? first.textContent : '')).trim());
+    b.type = 'button';
+    h.classList.add('nav-target');
+    b.addEventListener('click', () => {
+      h.tabIndex = -1;
+      h.scrollIntoView({ block: 'start' });
+      h.focus({ preventScroll: true });
+    });
+    nav.appendChild(b);
+  }
+  show(nav, seen.length > 1);
 }
 
 /** Signed days from now. Negative reads as overdue, which is the point. */

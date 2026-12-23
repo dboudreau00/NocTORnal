@@ -391,7 +391,7 @@ console.log(JSON.stringify(out));
     assert "NaN" not in got["legacy"] and "undefined" not in got["legacy"]
 
     flags = _fn("renderAnalyticsFlags")
-    assert "rc.proposed || rc.disputed || rc.rejected ? 'warn' : 'note'" in flags
+    assert "if (rc.proposed || rc.disputed || rc.rejected) flags.push(['warn', reviewCoverageText(rc)]);" in flags
     render = _fn("renderAnalytics")
     assert "(rc.disputed ? ', disputed ' + rc.disputed : '')" in render
 

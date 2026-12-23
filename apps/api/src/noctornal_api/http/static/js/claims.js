@@ -2,7 +2,7 @@
 
 import {
   $, ApiError, BASES, CONF_RANK, CREDIBILITY, RELIABILITY, agree, caseChanged, caseToken, clear,
-  copyable, countOf, el, fmtBytes, fmtTime, fmtWhen, num, onCaseSwitch, ordinal, setMsg, shortId,
+  copyable, countOf, el, fmtBytes, fmtTime, fmtWhen, moreDetails, num, onCaseSwitch, ordinal, setMsg, shortId,
   show, state, tlpChip, visibleText, withSafeLabel,
 } from './core.js';
 import { api, cpath, fail, inlineProblem } from './api.js';
@@ -1365,7 +1365,7 @@ function renderEvidenceLinker(box, sel) {
   if (!free.length) return;
 
   const row = el('div', 'insp-linker');
-  const pick = el('select', 'input small');
+  const pick = el('select', 'select small');
   pick.setAttribute('aria-label', 'Exhibit to link');
   /* An empty value, so the prompt is not itself sent: an option with no
      value attribute submits its text, and Link would have posted to
@@ -1485,9 +1485,10 @@ export function renderLinkedEvidence(box, list) {
       top.appendChild(chip);
     }
     item.appendChild(top);
-    item.appendChild(exhibitIdLine('SHA-256', ev.sha256, 'the SHA-256 digest'));
-    item.appendChild(el('div', 'ev-meta',
-      ev.media_type + ' · ' + fmtBytes(ev.byte_size)));
+    /* The type and the size in view; the whole digest behind them, to select or copy. */
+    item.appendChild(moreDetails(
+      ev.media_type + ' · ' + fmtBytes(ev.byte_size) + ' · SHA-256',
+      exhibitIdLine('SHA-256', ev.sha256, 'the SHA-256 digest')));
     for (const b of (ev.backing || [])) item.appendChild(backingLine(b));
     if (!ev.counts) {
       item.appendChild(el('p', 'help warn', 'Purged: the record says these '

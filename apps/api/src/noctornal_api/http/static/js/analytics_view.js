@@ -334,9 +334,9 @@ export function renderAnalyticsFlags(a) {
   if (a.eigenvector_meaningful === false) flags.push(['note', a.eigenvector_note]);
   const rc = a.review_coverage;
   if (rc && rc.ties) {
-    /* A disputed tie is a recorded doubt, so it warns as an unreviewed one does. */
-    flags.push([rc.proposed || rc.disputed || rc.rejected ? 'warn' : 'note',
-      reviewCoverageText(rc)]);
+    /* A disputed tie is a recorded doubt, so it warns as an unreviewed one does. With nothing
+       outstanding the run's own line has already said both counts. */
+    if (rc.proposed || rc.disputed || rc.rejected) flags.push(['warn', reviewCoverageText(rc)]);
   } else if (!rc) {
     flags.push(['note', 'Stored before review and evidence coverage were recorded. '
       + 'Run the analysis again to see it.']);
@@ -519,6 +519,9 @@ export function renderAnalyticsTable(a) {
   const rows = sortedActors((a.nodes || []).filter(
     (n) => !filter || String(n.community) === filter));
   const built = document.createDocumentFragment();
+  /* The bar beside a betweenness is that value against the largest in the run, never against the
+     rows a cluster filter leaves. */
+  const most = Math.max(0, ...(a.nodes || []).map((n) => Number(n.betweenness) || 0));
   for (const n of rows) {
     const tr = el('tr');
     tr.dataset.id = n.id;
@@ -540,15 +543,17 @@ export function renderAnalyticsTable(a) {
        one number. Accusations are shown alongside only when there are any. */
     const vouch = el('td', null,
       n.positive_in_degree + ' / ' + n.positive_out_degree);
+    vouch.title = 'Vouches received ' + n.positive_in_degree + ', given '
+      + n.positive_out_degree;
     if (n.negative_in_degree || n.negative_out_degree) {
-      const bad = el('span', 'muted small',
-        '  accused ' + n.negative_in_degree + ' / accuser ' +
-        n.negative_out_degree);
-      vouch.appendChild(bad);
+      vouch.appendChild(el('span', 'muted small', '  accused '
+        + n.negative_in_degree + ' / ' + n.negative_out_degree));
+      vouch.title += '. Accusations received ' + n.negative_in_degree + ', made '
+        + n.negative_out_degree;
     }
     tr.appendChild(vouch);
     tr.appendChild(rankCell(n.betweenness, n.betweenness_rank,
-                            n.betweenness_percentile, a.node_count));
+                            n.betweenness_percentile, a.node_count, most));
     tr.appendChild(rankCell(n.constraint, n.constraint_rank,
                             n.constraint_percentile, a.node_count));
     tr.appendChild(el('td', absentClass(n.effective_size),
@@ -585,21 +590,29 @@ export function renderAnalyticsTable(a) {
 }
 
 /** Raw value with its rank and percentile, because "3rd of 214" is the
- *  part an analyst can actually act on (docs/03). */
-function rankCell(value, rank, percentile, total) {
-  const td = el('td');
+ *  part an analyst can actually act on (docs/03). `most`, when given, draws the value as a bar
+ *  against it. */
+function rankCell(value, rank, percentile, total, most) {
+  const td = el('td', 'an-rank');
   if (value === null || value === undefined) {
     td.appendChild(el('span', 'muted', 'not defined'));
     td.title = 'Undefined for this entity (an isolate has no structural '
              + 'position to measure).';
     return td;
   }
-  td.appendChild(document.createTextNode(metricNum(value, 3)));
-  const meta = el('span', 'muted small',
-    '  ' + ordinal(rank) + ' of ' + total +
-    (percentile === null || percentile === undefined
-      ? '' : ' · p' + num(percentile, 0)));
-  td.appendChild(meta);
+  if (most) {
+    const bar = el('meter', 'an-bar');
+    bar.max = most;
+    bar.value = value;
+    bar.setAttribute('aria-hidden', 'true');
+    td.appendChild(bar);
+  }
+  td.appendChild(el('span', 'num', metricNum(value, 3)));
+  const known = percentile !== null && percentile !== undefined;
+  td.appendChild(el('span', 'muted small',
+    '  #' + rank + (known ? ' p' + num(percentile, 0) : '')));
+  td.title = ordinal(rank) + ' of ' + total
+    + (known ? ', percentile ' + num(percentile, 0) : '');
   return td;
 }
 
@@ -637,6 +650,9 @@ export async function loadMetricHistory(nodeId, label) {
   const stale = () => caseChanged(token) || gen !== state.analyticsHistoryGen;
   state.analyticsHistoryNode = nodeId;
   state.analyticsHistoryLabel = label || '';
+  $('an-hist-box').classList.add('on');
+  $('an-hist-back').textContent = 'Return to ' + visibleText(state.analyticsHistoryLabel);
+  resizeHistory();
   const metric = $('an-hist-metric').value;
   state.analyticsHistoryMetric = metric;
   $('an-hist-who').textContent = 'loading ' + metric.replace(/_/g, ' ')
@@ -674,6 +690,14 @@ function revealTrend() {
   const head = $('an-hist-head');
   head.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
   head.focus({ preventScroll: true });
+}
+
+/** From the chart back to the row it was opened from. */
+export function returnToChartedRow() {
+  const btn = $('an-body').querySelector('tr.charted button[aria-pressed]');
+  if (!btn) return;
+  btn.scrollIntoView({ block: 'nearest' });
+  btn.focus({ preventScroll: true });
 }
 
 function markChartedRow(nodeId) {
