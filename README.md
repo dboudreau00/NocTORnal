@@ -337,7 +337,7 @@ export DATABASE_URL=postgresql+psycopg://noctornal:dev_only_change_me@127.0.0.1:
 .venv/bin/python -m pytest apps/api/tests packages/ontology -q
 ```
 
-With the containers up, expect **no failures** across **9842 tests** (`def test_`
+With the containers up, expect **no failures** across **9864 tests** (`def test_`
 functions across both pytest roots, maintained by
 `scripts/refresh_counters.py`; each parametrises to one or more collected
 items, and the collected total for a given release is in
@@ -382,9 +382,10 @@ chain between two crews, so removing any one of them already cuts it. The
 panel searches for the removal set that fragments the network most, which
 here keeps only one of the three, and prints the top three by betweenness
 beside it with the fragmentation each reaches, so the difference is on
-screen rather than taken on trust. Above them, one actor's betweenness
-across past runs, each with the date it describes and its preset, because
-a rising betweenness is a claim about a person. Roles (CONCOR) and regular
+screen rather than taken on trust. The entities are ranked on the left; on
+the right are the brokers worth a look and, on request, one actor's
+betweenness across past runs, each with the date it describes and its
+preset, because a rising betweenness is a claim about a person. Roles (CONCOR) and regular
 roles (REGE) find entities in the same position whether or not they are
 tied; forums and wallets can be projected to ties between the entities they
 link, marked derived and never drawn; and any run can count accepted ties
@@ -543,18 +544,17 @@ separate action, through the egress gate, and is recorded either way.
 Neither form will complete until you grade the claim yourself: a basis, an
 Admiralty reliability and credibility, and an ICD 203 confidence, none of
 them chosen for you. That is invariant 1 at the console's point of entry:
-there is no "add it now, justify it later" path. Beside the form, the
-inspector shows what a recorded claim keeps: its grade, its reference and
-the passage of the exhibit that backs it.
+there is no "add it now, justify it later" path. What is being recorded is
+on the left and the claim that justifies it is on the right, and the line
+under both says what will be written and how many grades are still to
+choose.
 
 ![Add link](docs/images/16-add-edge.png)
 
 A link is graded the same way, and an inference must also state its
 reasoning: choose Analyst inference and the rationale is marked required,
 and the form will not record the tie without one. Types are offered only
-where the ontology permits the pair, and none is chosen for you. On the
-right, an inference already on the case shows the reasoning it was
-recorded with, and says plainly that no exhibit backs it.
+where the ontology permits the pair, and none is chosen for you.
 
 ---
 
@@ -701,7 +701,7 @@ enforces it.
 
 ### Testing
 
-**9842 tests** (`def test_` functions across two pytest roots, maintained by
+**9864 tests** (`def test_` functions across two pytest roots, maintained by
 `scripts/refresh_counters.py`). Every invariant has a test named
 after it. About half are database-backed and gated on `DATABASE_URL`; the
 rest need no services at all.
@@ -783,8 +783,12 @@ noctornal/
 
 **Beta. Unaudited. Not certified for evidential use. Not lawful to operate against real material until the five blocking items above are settled.** It is fit for other people to try on synthetic or published, non-personal data.
 
-This is Beta 1.7, release 0.9.7, tag `v0.9.7-beta`: Beta 1.6e reorganised for consistency
-and speed, with no migration and one fix (release/CHANGELOG.md). The console script is a
+This is Beta 1.8, release 0.9.8, tag `v0.9.8-beta`: Beta 1.7 with a redesigned console and
+no migration (release/CHANGELOG.md). Every pane is named in the sidebar beside its icon, a
+case's actions are in one menu, a pane has the whole width until the inspector is asked
+for, lists are ruled rows, a form or a decision stands beside the list it acts on, and an
+exhibit followed from a claim has a way back to it. Beta 1.7 was Beta 1.6e reorganised for consistency
+and speed, with no migration and one fix. The console script is a
 set of modules loaded by the browser with no build step, the console lays out at every
 width from a phone to a wide screen, and four large services are packages. Beta 1.6e was
 Beta 1.6d with the fixes for the eight
@@ -853,7 +857,7 @@ reads, selectors, search and the audit log hold at 100,000 entities and
 about 5,000 entities a case, and the ego network and the path search stop at
 5,000. That load was measured from a Windows host with Postgres in WSL2.
 
-Beyond what the tour shows, Beta 1.7 has entity merge under the two-person
+Beyond what the tour shows, Beta 1.8 has entity merge under the two-person
 policy; PGP verification and vendor keys; collection from feeds, forums and
 Telegram under a two-person authority (the operator's end-to-end Telegram
 check is `docs/17` F31); ingest; similarity search; Jira, the delivery
