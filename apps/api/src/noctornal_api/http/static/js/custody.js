@@ -1,6 +1,8 @@
 /* The custody chain check and retention rule confirmation. */
 
-import { $, ApiError, agree, clear, countOf, dayCount, el, fmtTime, opts, setMsg } from './core.js';
+import {
+  $, ApiError, agree, clear, countOf, dayCount, el, fmtTime, opts, plainName, setMsg,
+} from './core.js';
 import { api, fail } from './api.js';
 import { refusalText } from './failures.js';
 import { loadRetention } from './retention.js';
@@ -166,9 +168,9 @@ export function fillRetentionCategories(rules, unruled) {
      the server's upsert accepts them. */
   retUnruled = new Map((unruled || []).map((c) => [c.category, c]));
   opts(sel, rules.map((r) => [r.category,
-    r.category + (r.is_placeholder ? ' (unconfirmed)' : ' (confirmed)')])
+    plainName(r.category) + (r.is_placeholder ? ' (unconfirmed)' : ' (confirmed)')])
     .concat((unruled || []).map((c) => [c.category,
-      c.category + ' (no rule: ' + c.retain_days + '-day fallback)'])), keep);
+      plainName(c.category) + ' (no rule: ' + c.retain_days + '-day fallback)'])), keep);
   syncRuleForm(false);
 }
 
@@ -178,12 +180,13 @@ export function fillRetentionCategories(rules, unruled) {
  *  typed is not overwritten. */
 function syncRuleForm(force) {
   const cat = $('ret-cat').value;
+  const said = plainName(cat);
   const r = retRules.get(cat);
   const note = $('ret-cat-state');
   const bare = retUnruled.get(cat);
   if (!r && bare) {
     if (force || !$('ret-days').value) $('ret-days').value = String(bare.retain_days);
-    note.textContent = cat + ' has no rule. Its '
+    note.textContent = said + ' has no rule. Its '
       + countOf(bare.live_records, 'record', 'records') + ' on your cases '
       + agree(bare.live_records, 'runs', 'run') + ' on the '
       + dayCount(bare.retain_days) + ' fallback, a period nobody chose. '
@@ -193,9 +196,9 @@ function syncRuleForm(force) {
   if (!r) { note.textContent = ''; return; }
   if (force || !$('ret-days').value) $('ret-days').value = String(r.retain_days);
   note.textContent = r.is_placeholder
-    ? cat + ' runs on ' + dayCount(r.retain_days) + ', a placeholder shipped '
+    ? said + ' runs on ' + dayCount(r.retain_days) + ', a placeholder shipped '
       + 'with the build that nobody has confirmed.'
-    : cat + ' was confirmed at ' + dayCount(r.retain_days) + ' by '
+    : said + ' was confirmed at ' + dayCount(r.retain_days) + ' by '
       + (r.confirmed_by_name || 'an account no longer listed')
       + (r.confirmed_at ? ' on ' + fmtTime(r.confirmed_at) : '')
       + '. Confirming again replaces their decision.';

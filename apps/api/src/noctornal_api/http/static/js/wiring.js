@@ -16,12 +16,12 @@ import { clearPins, initCanvas, saveLayout } from './sociogram_input.js';
 import { renderEntities, wireEntityList } from './entities.js';
 import { loadEvidence, uploadEvidence, wireEvidencePane } from './evidence.js';
 import { runSearch } from './search.js';
-import { renderInspector } from './inspector.js';
+import { renderInspector, wireInspectorPlace } from './inspector.js';
 import { wireAuditVerify, wireCaseActions, wireCaseHold, wireElementActions } from './caseview.js';
 import {
   buildEndpointSelect, createEdge, createForms, createNode, onEdgeTypeChange, onEndpointFilterKey,
   refreshEdgeTypes, resetGrading, swapEndpoints, syncRationaleHint, watchCreatePanes,
-  wireCreatedNote, wireNodeCheck,
+  wireCreateFoot, wireCreatedNote, wireNodeCheck,
 } from './create.js';
 import { initPalette } from './palette.js';
 import { wireTour } from './tour.js';
@@ -37,7 +37,7 @@ import {
 } from './analytics.js';
 import {
   communityNo, loadMetricHistory, pairsWithin, renderAnalyticsTable, renderMetricHistory,
-  resizeHistory, showSetOnGraph, sortAnalysisBy,
+  resizeHistory, returnToChartedRow, showSetOnGraph, sortAnalysisBy,
 } from './analytics_view.js';
 import { wireCustodyVerify, wireRetentionConfirm } from './custody.js';
 import { wireDeliveries } from './deliveries.js';
@@ -71,6 +71,16 @@ function wirePanels() {
       /* The size key is a canvas, drawn only while it has a size. */
       if (open && state.graph) { redrawSizeKey(state.graph); }
     });
+  }
+  /* A menu's item closes it before it acts, and the focus is on the menu's button by then: that is
+     the control a dialog returns to, since the item is out of sight. */
+  for (const menu of document.querySelectorAll('.menu-pop')) {
+    menu.addEventListener('click', (e) => {
+      if (!(e.target instanceof Element) || !e.target.closest('button')) return;
+      const opener = buttons.find((b) => panelOf(b) === menu);
+      closeAll(null);
+      opener.focus({ preventScroll: true });
+    }, true);
   }
   document.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('.panel-pop, .panel-btn')) return;
@@ -124,6 +134,8 @@ export function wire() {
   initAccountPassword();
   $('btn-logout').addEventListener('click', doLogout);
   $('btn-cases').addEventListener('click', showCaseList);
+  $('btn-cases-direct').addEventListener('click', showCaseList);
+  wireInspectorPlace();
   $('case-form').addEventListener('submit', createCase);
   $('ent-filter').addEventListener('change', renderEntities);
   wireEntityList();
@@ -184,6 +196,7 @@ export function wire() {
                        + 'emphasised on the whole projection with the ties '
                        + 'inside it.' });
   });
+  $('an-hist-back').addEventListener('click', returnToChartedRow);
   $('an-hist-all').addEventListener('change', () => {
     if (state.analyticsHistory) renderMetricHistory();
   });
@@ -214,6 +227,7 @@ export function wire() {
     });
   }
   wireNodeCheck();
+  wireCreateFoot();
   watchCreatePanes();
   wireCreatedNote();
 

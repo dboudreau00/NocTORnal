@@ -1,11 +1,11 @@
 /* Reports. */
 
 import {
-  $, ApiError, caseChanged, caseToken, clear, countOf, el, fmtDate, fmtTime, onCaseSwitch, setMsg,
-  shortId, show, state, typeName, visibleText,
+  $, ApiError, caseChanged, caseToken, clear, countOf, edgeTypeName, el, fmtDate, fmtTime,
+  labelClass, onCaseSwitch, setMsg, shortId, show, state, typeName, visibleText,
 } from './core.js';
 import { api, cpath, inlineProblem, signedIn } from './api.js';
-import { fact } from './shared.js';
+import { fact, sectionNav } from './shared.js';
 import { SESSION, confirmIdentity, stepUpStale } from './session.js';
 
 /* --- Report (docs/08) ---------------------------------------------------
@@ -66,6 +66,7 @@ function resetReport() {
   setMsg($('rep-msg'), '');
   clear($('rep-redaction'));
   clear($('rep-body'));
+  show($('rep-nav'), false);
   show($('rep-release-box'), false);
   show($('rep-empty'), true);
 }
@@ -129,6 +130,7 @@ export async function buildReport() {
     renderRedaction(state.report);
     renderReportBody(body);
     show($('rep-release-box'), true);
+    sectionNav($('rep-nav'), [...$('rep-body').querySelectorAll('h2'), $('rep-release-title')]);
   } catch (err) {
     if (caseChanged(token) || gen !== reportGen) return;
     reportPending = false;
@@ -269,6 +271,49 @@ function reportList(box, title, rows, render, none) {
   box.appendChild(list);
 }
 
+/** A named list whose rows have the same parts, as a table: what stands behind a row is read down
+ *  its last column. `cells(row)` gives each cell as text, or as [text, class], or as a node. */
+function reportTable(box, title, heads, rows, cells) {
+  if (!rows.length) { reportList(box, title, rows); return; }
+  box.appendChild(el('h2', 'h-sm', title + ' (' + rows.length + ')'));
+  const wrap = el('div', 'scroll-x');
+  const table = el('table', 'table rep-table');
+  const top = el('tr');
+  for (const head of heads) {
+    const th = el('th', null, head);
+    th.scope = 'col';
+    top.appendChild(th);
+  }
+  const thead = el('thead'), body = el('tbody');
+  thead.appendChild(top);
+  for (const row of rows.slice(0, 100)) {
+    const tr = el('tr');
+    for (const cell of cells(row)) {
+      const td = el('td');
+      if (cell instanceof Node) td.appendChild(cell);
+      else {
+        const [text, cls] = Array.isArray(cell) ? cell : [cell, ''];
+        td.className = cls;
+        td.textContent = visibleText(text);
+      }
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  table.appendChild(thead);
+  table.appendChild(body);
+  wrap.appendChild(table);
+  box.appendChild(wrap);
+  if (rows.length > 100) {
+    box.appendChild(el('p', 'help', (rows.length - 100) + ' more are in the full text below.'));
+  }
+}
+
+/** Whether an exhibit stands behind a row, said in words either way. */
+function backedCell(row) {
+  return row.has_evidence ? 'on an exhibit' : el('span', 'chip warn', 'not evidenced');
+}
+
 /** A preview row: the text, then any flags as chips. */
 function reportRow(text, flags) {
   const row = el('div', 'entry-row');
@@ -335,7 +380,6 @@ function renderReportBody(body) {
      (`type`, `src`, `dst`) names its ends through the actor list, which always holds both:
      the projection admits a tie only when both ends are visible at this classification. */
   const labelOf = new Map((body.actors || []).map((a) => [a.id, a.label]));
-  const unevidenced = ['not evidenced', 'warn'];
 
   const assumptions = body.assumptions || [];
   const assumptionsWithheld = (body.redaction || {}).assumptions_withheld || 0;
@@ -353,16 +397,14 @@ function renderReportBody(body) {
       + ' withheld with the case header.'));
   }
 
-  reportList(box, 'Entities', body.actors || [], (a) => reportRow(
-    (a.label || a.id) + ' (' + typeName(a.type) + ', ' + a.classification + ')',
-    a.has_evidence ? [] : [unevidenced]));
-  reportList(box, 'Relationships', body.relationships || [], (r) => reportRow(
-    (labelOf.get(r.src) || shortId(r.src)) + ' → '
-      + (labelOf.get(r.dst) || shortId(r.dst)) + ' (' + r.type + ', '
-      + (REPORT_SIGN[r.sign] || r.sign) + ', ' + r.confidence + ')',
-    r.has_evidence ? [] : [unevidenced]));
-  reportList(box, 'Exhibits', body.evidence || [], (e) => reportRow(
-    (e.title || e.id) + (e.sha256 ? ' · sha256 ' + String(e.sha256).slice(0, 12) : '')));
+  reportTable(box, 'Entities', ['Entity', 'Type', 'Classification', 'Evidence'], body.actors || [],
+    (a) => [[a.label || a.id, labelClass(a.type)], typeName(a.type), a.classification, backedCell(a)]);
+  reportTable(box, 'Relationships', ['From', 'To', 'Relationship', 'Sign', 'Confidence', 'Evidence'],
+    body.relationships || [],
+    (r) => [[labelOf.get(r.src) || shortId(r.src), 'ident'], [labelOf.get(r.dst) || shortId(r.dst), 'ident'],
+      edgeTypeName(r.type), REPORT_SIGN[r.sign] || String(r.sign), r.confidence, backedCell(r)]);
+  reportTable(box, 'Exhibits', ['Exhibit', 'SHA-256'], body.evidence || [],
+    (e) => [e.title || e.id, [e.sha256 ? String(e.sha256).slice(0, 12) + '…' : 'none', 'ident']]);
   if (body.hypotheses && body.hypotheses.hypotheses) {
     /* The statements, not a count: they often name suspects, and they are in the file. With
        the status the document prints, so a ruled-out alternative reads as one. */

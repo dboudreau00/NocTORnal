@@ -155,6 +155,15 @@ export function showCaseChrome(rec) {
   renderCaseHold(rec);
 }
 
+/** The open case in the app bar: its code over its title, both whole in the hover text. */
+export function paintHeaderCase(rec) {
+  const node = $('hdr-case');
+  clear(node);
+  node.appendChild(el('span', 'hdr-code', rec.code));
+  node.appendChild(el('span', 'hdr-title', visibleText(rec.title)));
+  node.title = rec.code + ' · ' + visibleText(rec.title);
+}
+
 /** Who the signed-in person is here: their role on the open case, and their clearance. */
 export function renderHeaderRole() {
   const node = $('hdr-role');
@@ -172,7 +181,7 @@ function applyCaseRecord(rec) {
   state.caseRec = rec;
   const at = (state.cases || []).findIndex((c) => c.id === rec.id);
   if (at >= 0) state.cases[at] = Object.assign({}, state.cases[at], rec);
-  $('hdr-case').textContent = rec.code + ' · ' + rec.title;
+  paintHeaderCase(rec);
   const tlp = $('hdr-tlp');
   tlp.className = 'chip tlp-' + rec.classification;
   tlp.textContent = 'TLP:' + rec.classification;
@@ -263,7 +272,7 @@ export function holdDialogKeys(scrimId, close) {
   });
 }
 
-/* --- Case…: the record ------------------------------------------------- */
+/* --- the case record ---------------------------------------------------- */
 
 let caseRecordReturn = null;
 

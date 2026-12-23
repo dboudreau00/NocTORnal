@@ -709,8 +709,7 @@ console.log(JSON.stringify({ calls, read, title,
 def test_the_case_list_leads_with_open_work_and_flags_an_overdue_review():
     heads = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>',
                        _html()[_html().index('id="cases-table"'):])[:7]
-    assert heads == ["Code", "Title", "Status", "Classification", "Your role",
-                     "Review due", "Created"], heads
+    assert heads[:5] == ["Case", "Status", "Your role", "Review due", "Created"], heads
     got = _run(r"""
 const state = { cases: [
   { code: 'A', status: 'CLOSED', created_at: '2026-09-01', review_due: '2020-01-01' },
@@ -748,7 +747,7 @@ console.log(JSON.stringify(out));
 
 def test_the_header_says_role_and_clearance_not_analyst():
     html = _html()
-    pill = html[html.index('<button id="btn-account"'):]
+    pill = html[html.index('<button id="btn-user"'):]
     pill = pill[:pill.index("</button>")]
     assert ">analyst<" not in pill, "every account is still called analyst"
     assert 'id="hdr-role"' in pill
@@ -781,9 +780,8 @@ def test_the_graph_pane_scrolls_instead_of_clipping_at_deep_zoom():
     for block in (narrow, short):
         assert re.search(r"\.pane\.pane-graph \{ overflow-y: auto; \}", block), block[:80]
     assert "max-height: 38%" not in _css(), "the projection controls are capped again"
-    assert re.search(r"@media \(max-width: 1180px\), \(max-height: 620px\) \{\s*"
-                     r"\.appbar \{ scrollbar-width: thin; \}", _css()), (
-        "the app bar overflows with no cue")
+    bar = re.search(r"(?m)^\.appbar \{([^}]*)\}", _css()).group(1)
+    assert "flex-wrap: wrap" in bar and "overflow" not in bar, "the app bar runs off the side with no cue"
 
 
 # A keyboard selection on the canvas is announced, and the canvas keys are documented
@@ -879,18 +877,18 @@ console.log(JSON.stringify(out));
 # The rail names its tabs the same at every height
 
 def test_the_rail_names_its_tabs_the_same_at_every_height():
-    """`display: none` on the captions below 820px took them out of the
-    accessibility tree: the tabs were named from their titles there, and
-    Lab from its badge alone, "6"."""
-    for query in ("(max-height: 820px)", "(max-width: 700px)"):
-        block = _media(query)
-        cap = re.search(r"\.rail-cap \{([^}]*)\}", block)
-        assert cap, query
-        assert "display: none" not in cap.group(1) and "clip: rect(0 0 0 0)" in cap.group(1), (
-            f"the captions leave the accessibility tree under {query}")
-    reveal = _media("(max-width: 700px), (max-height: 820px)")
-    assert ".rail-btn:focus-visible .rail-cap" in reveal, "a focused tile shows no name"
-    assert re.search(r"\.rail \{\s*background:[^}]*local", _css()), "the rail gives no scroll cue"
+    """`display: none` on the captions took them out of the accessibility
+    tree: the tabs were named from their titles there, and Lab from its
+    badge alone, "6". The names are in view at every height and hidden
+    from sight only where the rail is icons."""
+    for query in ("(max-height: 820px)", "(max-height: 620px)"):
+        assert ".rail-cap" not in _media(query), f"a short window drops the names: {query}"
+    icons = _media("(max-width: 900px)")
+    cap = re.search(r"\n  \.rail-cap \{([^}]*)\}", icons).group(1)
+    assert "display: none" not in cap and "clip: rect(0 0 0 0)" in cap, (
+        "the captions leave the accessibility tree where the rail is icons")
+    assert ".rail-btn:focus-visible .rail-cap" in icons, "a focused tile shows no name"
+    assert re.search(r"\.rail-list \{\s*background:[^}]*local", _css()), "the rail gives no scroll cue"
 
 
 # Tertiary text contrast in the inspector

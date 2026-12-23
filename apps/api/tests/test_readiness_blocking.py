@@ -452,37 +452,34 @@ def test_the_report_is_not_kept_anywhere_nothing_reads_it():
 
 
 def test_a_failing_blocker_wears_the_banner_s_red_and_not_the_ordinary_amber():
-    """One colour rule, three places that must agree. app.css argues the banner must be --danger because
-    --alert already carries the ordinary failed check "and a blocker in the same amber would be
-    indistinguishable from an SMTP host nobody has set", so `readinessRow` must not dress a FAILING
-    blocker's chip in `chip warn`, which resolves to that amber.
+    """One colour rule. The banner is --danger because --alert already carries the ordinary failed check
+    and a blocker in the same amber would be indistinguishable from an SMTP host nobody has set. A failing
+    blocker is drawn only in the banner, in red; a passing one keeps a quiet chip in the list.
 
     Read as tokens rather than as prose: what has to agree is which variable each class resolves to, not
     how either file describes it.
     """
     pane = _readiness_pane()
+    assert "body.checks.filter((c) => !c.ok && !c.blocking)" in pane, (
+        "a failing blocker is drawn a second time under the banner")
     row = pane[pane.index("function readinessRow("):]
-    chip = row[row.index("if (c.blocking) {"):]
-    chip = chip[:chip.index("\n  }")]
-    assert "'subtle'" in chip, (
+    assert "if (c.blocking) head.appendChild(el('span', 'chip subtle', 'BLOCKING'));" in row, (
         "a PASSING blocker no longer wears the quiet chip; which four are "
         "the gate is a standing fact, not a warning")
-    assert "'bad'" in chip, (
-        "a FAILING blocker's chip is not `chip bad`, so it does not carry "
-        "the colour of the banner that names it")
-    assert "'warn'" not in chip, (
+    banner = pane[pane.index("function renderBlockingBanner("):pane.index("function readinessRow(")]
+    assert banner.count("el('span', 'chip bad', 'BLOCKING')") == 2, (
+        "a FAILING blocker's chip does not carry the colour of the banner that names it")
+    assert "chip warn" not in banner, (
         "the BLOCKING chip is still amber on some path; on this pane "
         "amber means an ordinary check needs attention")
 
     css = (STATIC / "app.css").read_text(encoding="utf-8")
     for rule, token in ((r"\.chip\.bad", "--danger"),
                         (r"\.chip\.warn", "--alert"),
-                        (r"\.rdy-row-blocking", "--danger"),
                         (r"\.rdy-blocking\b", "--danger")):
         assert re.search(rule + r"\s*\{[^}]*var\(" + token + r"\)", css), (
-            f"{rule} no longer resolves to {token}; the banner, the row "
-            f"rule and the chip are the same claim in three places and "
-            f"they have to agree")
+            f"{rule} no longer resolves to {token}; the banner and the chip "
+            f"are the same claim in two places and they have to agree")
 
 
 def test_the_pane_styles_the_banner_by_class_and_never_by_element_style():
@@ -495,7 +492,7 @@ def test_the_pane_styles_the_banner_by_class_and_never_by_element_style():
         "the readiness pane writes to element.style; the CSP drops it")
     css = (STATIC / "app.css").read_text(encoding="utf-8")
     for cls in ("rdy-blocking", "rdy-blocking-head", "rdy-blocking-list",
-                "rdy-blocking-item", "rdy-blocking-name", "rdy-row-blocking"):
+                "rdy-blocking-item", "rdy-blocking-name"):
         assert f".{cls}" in css, f"app.css has no rule for .{cls}"
 
 

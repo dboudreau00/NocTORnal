@@ -414,7 +414,7 @@ def test_the_ranking_ties_each_card_to_its_matrix_column_and_colours_against():
         "the key is the stable number, never the rank")
     assert "' against'" in card and "' hot'" not in card
     assert "'against ' + achNum(h.inconsistency)" in card, "the score is labelled"
-    assert "var(--danger)" in _rule(".score.against")
+    assert "var(--danger-ink)" in _rule(".score.against")
     assert "var(--accent)" in _rule(".score.hot"), (
         "`.score.hot` is shared with triage, lifecycle and deception and "
         "keeps its meaning there")

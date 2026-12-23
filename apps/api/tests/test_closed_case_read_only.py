@@ -596,7 +596,7 @@ CONSOLE_CONTENT = {
         ("drawn", ".case-write", "approvalActions",
          "const write = a.operation === MERGE_OPERATION ? ' case-write' : '';"),
         ("drawn", ".case-write", "approvalActions",
-         "el('button', 'btn ghost small' + write, label)"),
+         "el('button', 'btn small' + (approve ? '' : ' danger-text') + write, label)"),
     ],
     "approvalRow": [
         ("drawn", ".case-write", "approvalRow",

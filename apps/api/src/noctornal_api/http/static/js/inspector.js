@@ -1,7 +1,8 @@
 /* Selecting an entity or tie, the inspector, the relationships list and tags. */
 
 import {
-  $, caseChanged, caseToken, clear, countOf, edgeTypeName, el, fmtDate, fmtInterval, fmtTime,
+  $, caseChanged, caseToken, clear, copyable, countOf, edgeTypeName, el, fmtDate, fmtInterval,
+  fmtTime,
   fmtWhen, hueClass, labelClass, onCaseSwitch, shortId, show, state, typeName, visibleText,
 } from './core.js';
 import { api, cpath, fail } from './api.js';
@@ -131,8 +132,66 @@ export function edgeById(id) {
                                 dst_label: labelOf(g.dst_node_id) });
 }
 
+/* ── where the inspector stands ────────────────────────────────────────
+ *
+ * It keeps its column on the two panes that are read beside it, Graph and Entities, so selecting
+ * never moves what is under the pointer. Every other pane has the width to itself, and the
+ * inspector comes when something is selected there. A selection made elsewhere is kept, and named
+ * in the pane's head as the way back to it. */
+const INSPECTOR_HOME = new Set(['graph', 'entities']);
+
+/** The visiting panes where it was opened, until it is closed there or the case changes. */
+const inspectorAt = new Set();
+
+/** The selection in a few words: an entity by its label, a tie by its two ends. */
+function selectionName(sel) {
+  if (sel.kind === 'node') return visibleText(labelOf(sel.id));
+  const e = edgeById(sel.id) || relTieCache.get(sel.id);
+  return e ? visibleText(e.src_label) + ' → ' + visibleText(e.dst_label) : 'a tie';
+}
+
+export function syncInspector() {
+  const ws = $('view-workspace');
+  const sel = state.selection;
+  const home = INSPECTOR_HOME.has(state.tab);
+  const open = home || (!!sel && inspectorAt.has(state.tab));
+  const was = ws.classList.contains('insp-off');
+  ws.classList.toggle('insp-off', !open);
+  ws.classList.toggle('insp-none', !sel);
+  show($('insp-close'), open && !home);
+  const recall = $('insp-recall');
+  show(recall, !open && !!sel);
+  if (!open && sel) {
+    recall.textContent = 'Inspect · ' + selectionName(sel) + ' →';
+    recall.title = 'Open the inspector on this selection';
+    const head = $('pane-' + state.tab).querySelector('.pane-title');
+    if (head && recall.parentNode !== head) head.appendChild(recall);
+  }
+  return was === open;   // its column came or went
+}
+
+/** Open it on the pane on screen, for a selection made there or for the way back. */
+function openInspectorHere() {
+  if (!INSPECTOR_HOME.has(state.tab)) inspectorAt.add(state.tab);
+  syncInspector();
+}
+
+export function wireInspectorPlace() {
+  $('insp-recall').addEventListener('click', () => {
+    openInspectorHere();
+    $('insp-label').focus({ preventScroll: true });
+  });
+  $('insp-close').addEventListener('click', () => {
+    inspectorAt.delete(state.tab);
+    syncInspector();
+    const recall = $('insp-recall');
+    if (!recall.hidden) recall.focus({ preventScroll: true });
+  });
+}
+
 export function selectNode(id) {
   state.selection = { kind: 'node', id: id };
+  openInspectorHere();
   noteRecentEntity(id);   // the palette's first screen
   renderEntities();
   renderInspector();
@@ -199,6 +258,7 @@ export function saySelection() {
 
 export function selectEdge(id) {
   state.selection = { kind: 'edge', id: id };
+  openInspectorHere();
   renderInspector();
   draw();
 }
@@ -257,11 +317,11 @@ function seenWords(n, assertions) {
   return assertions ? 'no claim dates an observation' : '';
 }
 
-/** The whole sub-line: id, validity interval, observed window. Pure. */
+/** The whole sub-line: observed window, validity interval. Pure. The id has a fold of its own. */
 function nodeSubLine(n, assertions) {
   const seen = seenWords(n, assertions);
-  return n.id + ' · ' + fmtInterval(n.valid_from, n.valid_to)
-    + (seen ? ' · ' + seen : '');
+  const line = (seen ? seen + ' · ' : '') + fmtInterval(n.valid_from, n.valid_to);
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 /** Repaint the sub-line once the claims are in, if the same entity is
@@ -277,6 +337,7 @@ export function renderInspector() {
   const sel = state.selection;
   show($('insp-empty'), !sel);
   show($('insp-body'), !!sel);
+  syncInspector();
   /* What a create just made, on the element it made (post-create-state). */
   syncCreatedNote(sel);
   if (!sel) return;
@@ -340,6 +401,10 @@ export function renderInspector() {
     show($('insp-metrics-sec'), false);
     show($('insp-merge-sec'), false);
   }
+
+  const ident = $('insp-ident');
+  clear(ident);
+  ident.appendChild(copyable(el('code', 'sel-val', sel.id), sel.id, 'the identifier'));
 
   show($('insp-actions'), true);
   /* Linking starts from an entity, never from a tie. */
@@ -707,6 +772,7 @@ function renderRelationships(sel, seq) {
 function focusRelationships() {
   const sec = $('insp-rel-sec'), box = $('insp-rel');
   if (!sec || sec.hidden || !box) return false;
+  sec.open = true;
   const target = box.querySelector('button') || box;
   target.focus();
   return true;
@@ -836,6 +902,7 @@ export function registerInspector() {
     state.inspSeq = (state.inspSeq || 0) + 1;
     state.linkedEvidenceIds = [];
     relTieCache.clear();
+    inspectorAt.clear();
     relShowAll = null;
     assertLoad = null;
   });

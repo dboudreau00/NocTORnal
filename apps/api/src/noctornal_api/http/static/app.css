@@ -23,24 +23,26 @@ body {
   margin: 0;
   background: var(--surface-0);
   color: var(--text-primary);
-  font: 13px/1.45 var(--ui);
+  font: 13px/1.48 var(--ui);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
-.h-lg { font-size: 24px; }
-.h-md { font-size: 18px; }
-.h-sm { font-size: 13px; letter-spacing: 0.02em; text-transform: uppercase;
-        color: var(--text-secondary); font-weight: 600; }
+/* The type scale: 25 a page's name, 17 a section, 15 a section in the inspector or a sheet, 14 a
+   subhead, 13 reading, 12 labels and table heads, 11 chips. Sentence case throughout. */
+.h-lg, .h-page { font-size: 25px; line-height: 1.25; letter-spacing: -0.03em; }
+.h-md { font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; }
+.h-sm { font-size: 15px; line-height: 1.35; letter-spacing: -0.01em; color: var(--text-primary); }
 p { margin: 0; }
 
 .mono { font-family: var(--mono); font-size: 12px; }
-.small { font-size: 11px; }
+.small { font-size: 12px; }
 .muted { color: var(--text-secondary); }
-.eyebrow { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
-           color: var(--text-tertiary); }
-.req { font-size: 11px; color: var(--alert); text-transform: uppercase;
-       letter-spacing: 0.06em; font-weight: 600; }
+.eyebrow { font-size: 12px; color: var(--text-secondary); }
+/* "required", beside a label: words in the label's own tone, a middle dot before them. */
+.req { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.label > .req::before { content: "\00b7\00a0"; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -65,9 +67,8 @@ p { margin: 0; }
 .skip-link:focus { top: 8px; }
 
 .kbd {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0;
-  border: 1px solid var(--hairline); border-bottom-width: 2px;
-  border-radius: var(--r-sm); padding: 1px 5px; color: var(--text-secondary);
+  font: 11px/18px var(--mono); letter-spacing: 0;
+  border: 0; border-radius: var(--r-sm); padding: 1px 7px; color: var(--text-primary);
   background: var(--wash-3); white-space: nowrap;
 }
 
@@ -78,7 +79,7 @@ p { margin: 0; }
 .info, .info-glyph {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 16px; height: 16px; margin-left: var(--s-1); padding: 0; cursor: help;
-  font: 600 10px/1 var(--mono); color: var(--text-tertiary); vertical-align: middle;
+  font: 600 11px/1 var(--mono); color: var(--text-secondary); vertical-align: middle;
   background: transparent; border: 1px solid var(--hairline-strong); border-radius: 50%;
   transition: color var(--motion-fast) var(--ease-out),
               border-color var(--motion-fast) var(--ease-out),
@@ -95,10 +96,10 @@ p { margin: 0; }
 /* "About this", where a line of help had no heading to hang its "i" on. */
 .info-link {
   display: inline-flex; align-items: center; gap: var(--s-1); margin: 0 0 var(--s-2); padding: 0;
-  font: inherit; font-size: 11px; color: var(--text-tertiary); cursor: help;
+  font: inherit; font-size: 12px; color: var(--text-secondary); cursor: help;
   background: none; border: 0; border-radius: var(--r-sm);
 }
-.info-link:hover, .info-link:focus-visible { color: var(--text-secondary); }
+.info-link:hover, .info-link:focus-visible { color: var(--text-primary); }
 .info-link .info-glyph { margin-left: 0; }
 .tip-bubble {
   position: fixed; z-index: 120; max-width: min(340px, calc(100vw - 16px));
@@ -120,6 +121,17 @@ p { margin: 0; }
   border: 1px solid var(--hairline-strong); border-radius: var(--r-card);
   box-shadow: var(--shadow-pop);
 }
+/* A menu under its button in the app bar: the case's own actions, and the account. */
+.hdr-menu { position: relative; }
+.panel-pop.menu-pop {
+  left: auto; right: 0; top: calc(100% + var(--s-2)); bottom: auto;
+  width: max-content; min-width: 190px; max-width: min(320px, calc(100vw - 16px));
+  padding: var(--s-1); background: var(--surface-2); backdrop-filter: none;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.menu-pop .btn { width: 100%; text-align: left; justify-content: flex-start; padding: 7px 10px; }
+
+.menu-caret::after { content: "\25BE"; margin-left: 6px; color: var(--text-secondary); font-size: 11px; }
 
 /* ── banners ───────────────────────────────────────────────────────── */
 /* Below the app bar, never over it, so a failure cannot cover All cases, the identity and
@@ -148,7 +160,7 @@ p { margin: 0; }
 .banner-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 /* "3 times": identical banners are counted on one card, not stacked. */
 .banner-count {
-  flex: none; font-size: 11px; color: var(--text-secondary);
+  flex: none; font-size: 12px; color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 .banner-retry { margin-top: var(--s-2); }
@@ -165,33 +177,35 @@ p { margin: 0; }
 
 /* ── controls ──────────────────────────────────────────────────────── */
 .btn {
-  font: inherit; color: var(--text-secondary);
-  background: var(--wash-1);
-  border: 1px solid var(--field-edge);
-  border-radius: var(--r-ctl); padding: 7px 13px; cursor: pointer;
+  font: 500 12px/1.35 var(--ui); color: var(--text-primary);
+  background: var(--wash-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-ctl); padding: 6px 12px; min-height: 32px; cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-out),
               border-color var(--motion-fast) var(--ease-out),
               color var(--motion-fast) var(--ease-out);
 }
-.btn:hover { background: var(--wash-3); border-color: var(--text-tertiary);
+.btn:hover { background: var(--wash-3); border-color: var(--field-edge);
              color: var(--text-primary); }
 .btn:active { background: var(--wash-1); }
-/* The primary action is the one place chrome is allowed to carry accent
-   as a FILL. The label is --accent-soft, not --accent: accent on a 12%
-   accent wash measures under 4.5:1, and this is the button that submits. */
+/* The one solid light button on a screen: the action that moves the task on. Ink on paper, so it
+   is found without a hue, which docs/06 keeps for meaning. */
 .btn.primary {
-  background: var(--accent-wash); border-color: var(--accent-edge);
-  color: var(--accent-soft); font-weight: 600;
+  background: var(--text-primary); border-color: var(--text-primary);
+  color: var(--surface-0); font-weight: 600; padding: 7px 16px;
 }
 .btn.primary:hover {
-  background: var(--accent-wash-strong); border-color: var(--accent);
-  color: var(--accent-soft);
+  background: var(--text-secondary); border-color: var(--text-secondary);
+  color: var(--void);
 }
-.btn.ghost { background: transparent; border-color: transparent; }
-.btn.ghost:hover { background: var(--wash-3); border-color: var(--field-edge); }
-.btn.small { padding: var(--s-1) 9px; font-size: 12px; border-radius: var(--r-sm); }
-.btn[disabled] { opacity: 0.45; cursor: default; }
-.btn[disabled]:hover { background: var(--wash-1); border-color: var(--field-edge);
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.btn.ghost:hover { background: var(--wash-3); border-color: transparent; color: var(--text-primary); }
+.btn.small { padding: 4px 10px; min-height: 28px; }
+.btn.small.primary { padding: 4px 14px; }
+/* Off, and still readable: a dashed edge, not a fade. */
+.btn[disabled] { background: none; border: 1px dashed var(--hairline-strong); cursor: default;
+                 color: var(--text-secondary); font-weight: 500; }
+.btn[disabled]:hover { background: none; border-color: var(--hairline-strong);
                        color: var(--text-secondary); }
 .btn[aria-pressed="true"] {
   background: var(--accent-wash); border-color: var(--accent-edge);
@@ -199,15 +213,15 @@ p { margin: 0; }
 }
 
 input, select, textarea {
-  font: inherit; color: var(--text-primary);
-  background: var(--wash-1);
+  font: 13px/1.4 var(--ui); color: var(--text-primary);
+  background: var(--surface-2);
   border: 1px solid var(--field-edge);
-  border-radius: var(--r-ctl); padding: 7px 10px; width: 100%;
+  border-radius: var(--r-ctl); padding: 8px 10px; width: 100%; min-width: 0;
   transition: background-color var(--motion-fast) var(--ease-out),
               border-color var(--motion-fast) var(--ease-out);
 }
 input:hover, select:hover, textarea:hover { border-color: var(--text-tertiary); }
-input:focus, select:focus, textarea:focus { background: var(--wash-2); }
+input:focus, select:focus, textarea:focus { background: var(--surface-3); }
 input.mono, textarea.mono { font-family: var(--mono); }
 textarea { resize: vertical; }
 input[type="file"] { padding: var(--s-1); }
@@ -221,14 +235,14 @@ input[type="file"]::file-selector-button {
 input[type="file"]::file-selector-button:hover {
   color: var(--text-primary); border-color: var(--text-tertiary);
 }
-input[type="checkbox"] { width: auto; accent-color: var(--accent-dim); }
+input[type="checkbox"] { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--accent); }
 input[type="range"] {
   background: transparent; border: 0; padding: 0; height: 18px;
   accent-color: var(--accent); cursor: ew-resize; display: block;
 }
 input[type="range"][disabled] { opacity: 0.4; cursor: default; }
-input::placeholder { color: var(--text-tertiary); }
-select.select { appearance: none; padding-right: 24px; }
+input::placeholder, textarea::placeholder { color: var(--text-secondary); opacity: 0.85; }
+select.select { appearance: none; padding-right: 26px; }
 /* The chevron that `appearance: none` removes, put back so a select does not read as a text
    field. Two gradient halves, no image, so the CSP's img-src is not involved. Repeated with
    :focus because the base `select:focus` rule resets the `background` shorthand. A listbox
@@ -255,17 +269,17 @@ input[type="file"]:disabled::file-selector-button { opacity: 0.45; cursor: defau
 /* A fieldset is as wide as its widest child unless told otherwise, which pushed a form wider than
    a phone. */
 fieldset { min-width: 0; }
-.field { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field.inline { flex-direction: row; align-items: center; gap: var(--s-2); }
 .field.inline .label { white-space: nowrap; }
 .field.grow { flex: 1; min-width: min(12em, 100%); }
-.label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
-         color: var(--text-secondary); }
-.help { font-size: 11px; color: var(--text-tertiary); }
+.field.inline select.select, .field.inline input { padding-top: 6px; padding-bottom: 6px; font-size: 12px; }
+.label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.help { font-size: 12px; max-width: 80ch; color: var(--text-secondary); }
 /* Help on the raised sheets and the sign-in card takes the secondary tier: tertiary is below
-   AA for 11px text there (3.75:1 on a sheet's --surface-2, 4.07:1 on the card's wash). */
+   AA for small text there (3.75:1 on a sheet's --surface-2, 4.07:1 on the card's wash). */
 .palette .help, .login-card .help { color: var(--text-secondary); }
-.check { display: flex; align-items: center; gap: 6px; font-size: 12px;
+.check { display: flex; align-items: center; gap: 8px; font-size: 12px;
          color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
 /* A row of radios with its legend, in the Comms pane's PGP forms. A fieldset keeps the choice
    one control for assistive technology; its browser border and padding are not wanted. */
@@ -276,7 +290,7 @@ fieldset { min-width: 0; }
 .pgp-choice input[type="radio"] { width: auto; accent-color: var(--accent-dim); }
 
 .form-error {
-  font-size: 12px; color: var(--danger);
+  font-size: 12px; color: var(--danger-ink);
   border-left: 2px solid var(--danger); padding-left: var(--s-2);
   overflow-wrap: anywhere;
 }
@@ -288,21 +302,57 @@ fieldset { min-width: 0; }
   overflow-wrap: anywhere;
 }
 
-/* A card is a sheet of lit glass over whatever it sits on -- a wash and a
-   hairline, never an opaque fill. That is what lets a card inside a panel
-   inside the ground read as three depths instead of three greys. */
+/* A raised area belongs to a parallel task with its own controls: a form, a decision, a rule to
+   confirm. Records are rows with one rule under them (.row-card), and a plain section is space
+   and a heading, so a screen is not a stack of boxes. */
 .card {
-  background: var(--wash-1);
+  background: var(--surface-1);
   border: 1px solid var(--hairline);
-  border-radius: var(--r-card); padding: var(--s-4);
-  box-shadow: var(--shadow-glass);
+  border-radius: var(--r-card); padding: 20px 22px;
 }
+.card .card { background: var(--wash-1); padding: var(--s-3) var(--s-4); }
+/* A folded card is one quiet line until it is opened. */
+details.card:not([open]) { background: none; border-color: transparent; padding: 0; }
+details.card > summary { font-size: 13px; font-weight: 550; color: var(--text-secondary); cursor: pointer;
+                         padding: var(--s-2) 0; }
+details.card > summary:hover, details.card[open] > summary { color: var(--text-primary); }
+details.card[open] > summary { padding-top: 0; }
+
+/* A pane's head: its name, what it holds, and at the far end the way back to a kept selection. */
+.pane-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3);
+              min-height: 34px; margin-bottom: var(--s-4); }
+.pane-title > .h-page { flex: none; }
+.pane-title .insp-recall { margin-left: auto; }
+.insp-recall { border: 0; border-left: 1px solid var(--hairline-strong); border-radius: 0; background: none;
+               padding: 4px 0 4px 14px; font: 12px var(--ui); color: var(--text-secondary); cursor: pointer;
+               max-width: 34ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp-recall:hover { color: var(--accent-soft); }
+/* Work on the left, what decides or supports it on the right. */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 30%); gap: 32px;
+         align-items: start; }
+.split > * { min-width: 0; }
+.split > aside { position: sticky; top: 0; }
+/* A consequence, beside what it governs. */
+.note-warn { padding: 10px 14px; margin: var(--s-3) 0; border-left: 3px solid var(--alert);
+             background: var(--alert-wash); color: var(--text-primary); line-height: 1.55; }
+.note-warn.urgent { border-left-color: var(--danger); background: var(--danger-soft); }
+/* The sections of a long pane, by name and count. A press moves the pane and the keyboard. */
+.section-nav { display: flex; flex-wrap: wrap; gap: 0 22px; margin-bottom: var(--s-4);
+               border-bottom: 1px solid var(--hairline); position: sticky; top: calc(-1 * var(--pane-top)); z-index: 4;
+               background: var(--surface-0); }
+.section-nav button { background: none; border: 0; padding: 8px 0 11px; font: 13px var(--ui);
+                      color: var(--text-secondary); cursor: pointer; }
+.section-nav button:hover, .section-nav button[aria-current="true"] {
+  color: var(--text-primary); box-shadow: inset 0 -2px var(--accent); }
+.nav-target { scroll-margin-top: 56px; }
+.rep-table td { padding-top: 7px; padding-bottom: 7px; }
+#rep-body > h2.h-sm { font-size: 17px; }
 .stack { display: flex; flex-direction: column; gap: var(--s-3); }
 .narrow { max-width: 620px; }
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .row > .field { flex: 1; }
 .row-form { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; }
-.empty { color: var(--text-tertiary); font-size: 12px; padding: 10px 2px; }
+.empty { color: var(--text-secondary); font-size: 13px; padding: 10px 0; }
 /* A refusal written into an empty line (`listRefused`). It is about the reader's access, not
    the list's answer, so it takes the alert tone and an edge rather than the grey of `.empty`. */
 .empty.refused {
@@ -319,30 +369,28 @@ fieldset { min-width: 0; }
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
 .load-failed-text {
-  font-size: 12px; color: var(--danger); margin: 0; flex: 1 1 240px;
+  font-size: 12px; color: var(--danger-ink); margin: 0; flex: 1 1 240px;
   overflow-wrap: anywhere;
 }
 
 /* ── chips ─────────────────────────────────────────────────────────── */
+/* A passive word or value. Its ground carries the tone; the word says the state. */
 .chip {
-  display: inline-block; font-size: 10px; letter-spacing: 0.06em;
-  padding: 2px var(--s-2); border-radius: var(--r-pill);
-  border: 1px solid var(--hairline); background: var(--wash-1);
-  color: var(--text-secondary);
-  font-family: var(--mono); white-space: nowrap;
+  display: inline-block; font: 11px/18px var(--mono);
+  padding: 1px 7px; border-radius: var(--r-sm);
+  border: 1px solid transparent; background: var(--wash-3);
+  color: var(--text-secondary); white-space: nowrap;
 }
 .tlp-CLEAR { color: var(--text-secondary); }
-.tlp-GREEN { color: var(--sign-positive); border-color: var(--sign-positive); }
-.tlp-AMBER { color: var(--alert); border-color: var(--alert); }
-.tlp-AMBER { background: var(--alert-soft); border-color: var(--alert-edge); }
+.tlp-GREEN { color: var(--sign-positive); background: var(--positive-soft); }
+.tlp-AMBER { color: var(--alert); background: var(--alert-soft); }
 .tlp-AMBER_STRICT { color: var(--alert); border-color: var(--alert);
                     background: var(--alert-soft); font-weight: 600; }
-.tlp-RED { color: var(--danger); border-color: var(--danger);
+.tlp-RED { color: var(--danger-ink); border-color: var(--danger);
            background: var(--danger-soft); font-weight: 600; }
-.chip.flag { color: var(--accent-soft); border-color: var(--accent-edge);
-             background: var(--accent-wash); }
-.chip.stale { color: var(--text-tertiary); }
-.chip.bad { color: var(--danger); border-color: var(--danger); }
+.chip.flag { color: var(--accent-soft); background: var(--accent-wash); }
+.chip.stale { color: var(--text-secondary); }
+.chip.bad { color: var(--text-primary); background: var(--danger-soft); border-left: 3px solid var(--danger); }
 /* The case's lifecycle state. ACTIVE, the expected state, is quiet; anything else is bright and
    bold so it cannot be read past. No TLP colour: beside the handling marking an amber chip
    reads as a second TLP:AMBER. Quiet is secondary, not tertiary, which is below AA at 10px on a
@@ -365,7 +413,7 @@ fieldset { min-width: 0; }
 .hue-artefact-malware { --hue: var(--artefact-malware); }
 .hue-context { --hue: var(--context); }
 
-.type-chip { color: var(--hue, var(--text-secondary)); }
+.type-chip { color: var(--hue, var(--text-secondary)); background: var(--wash-1); }
 .swatch {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   background: var(--hue, var(--text-tertiary)); margin-right: 5px;
@@ -414,7 +462,7 @@ fieldset { min-width: 0; }
    long values wrap inside the card instead of running out of it. */
 .creds .copyable { display: flex; align-items: flex-start; max-width: 100%; }
 .creds .copy-btn {
-  opacity: 1; font-size: 11px; padding: 3px var(--s-2);
+  opacity: 1; font-size: 12px; padding: 3px var(--s-2);
   border: 1px solid var(--hairline-strong); color: var(--text-secondary);
 }
 .creds-value {
@@ -474,7 +522,7 @@ fieldset { min-width: 0; }
   display: grid; grid-template-columns: auto 1fr; gap: var(--s-1) var(--s-3);
   margin: 0; font-size: 12px;
 }
-.account-facts dt { color: var(--text-tertiary); }
+.account-facts dt { color: var(--text-secondary); }
 .account-facts dd { margin: 0; overflow-wrap: anywhere; }
 /* Your own password, folded until asked for: four empty password fields on a sheet that is
    mostly read look like something that needs doing. */
@@ -485,10 +533,14 @@ fieldset { min-width: 0; }
    than run out of its cell. */
 .ident { font-family: var(--mono); overflow-wrap: anywhere; }
 
+/* A name in a table that does something when pressed. */
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.link-btn:hover { color: var(--accent-soft); }
+
 /* ── app shell ─────────────────────────────────────────────────────── */
 .app {
   height: 100vh; height: 100dvh;
-  display: grid; grid-template-rows: var(--appbar-h) auto 1fr;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr);
 }
 /* Rows placed explicitly: the case-state strip between them is `hidden`
    most of the time, and a hidden grid child takes no track, which would
@@ -516,8 +568,8 @@ fieldset { min-width: 0; }
    "in front of" rather than "on top of". The fallback is the same colour
    at full opacity, which is what a browser without backdrop-filter gets. */
 .appbar {
-  display: flex; align-items: center; gap: var(--s-3);
-  padding: 0 var(--s-3);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3);
+  padding: 0 22px; min-height: var(--appbar-h);
   background: var(--surface-1);
   border-bottom: 1px solid var(--hairline);
   min-width: 0; position: relative; z-index: 20;
@@ -525,17 +577,21 @@ fieldset { min-width: 0; }
 @supports (backdrop-filter: blur(1px)) {
   .appbar { background: var(--appbar-bg); backdrop-filter: blur(18px); }
 }
-.brand { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+.brand-mark { width: 25px; height: 25px; margin-right: calc(-1 * var(--s-1)); }
+.brand { font-size: 15px; font-weight: 650; letter-spacing: -0.04em; margin-right: var(--s-1); }
 /* The TOR in NocTORnal, in the accent on purpose: identity is the accent's one use that is not
    a state (docs/06), so it is confined to these three letters. A span, not a second font, so
    the bar's text is still the single word "NocTORnal". */
 .brand-tor { color: var(--accent); }
-.appbar-sep { width: 1px; height: 16px; background: var(--hairline); }
+.appbar-sep { width: 1px; height: 30px; background: var(--hairline-strong); }
 /* `min-width: 0` lets this ellipsise: a flex item defaults to min-content width, so without it
    the case id pushes the bar wider than the viewport and scrolls the page sideways. */
-.hdr-case { font-size: 12px; color: var(--text-secondary); font-family: var(--mono);
+.hdr-case { font-size: 12px; font-weight: 600; color: var(--text-primary);
             overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
             min-width: 0; flex-shrink: 1; }
+/* The code over the title, each on its own line. */
+.hdr-case .hdr-code { display: block; font: 11px/1.35 var(--mono); color: var(--text-secondary); }
+.hdr-case .hdr-title { display: block; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
 .hdr-asof { color: var(--text-secondary); white-space: nowrap; }
 .hdr-asof.past { color: var(--alert); }
 
@@ -554,61 +610,47 @@ fieldset { min-width: 0; }
                        font-weight: 500; }
 /* A floor on that shrink: which case this is matters more than the bar not scrolling, so past
    this width the bar scrolls. */
-.hdr-case { min-width: 18ch; }
+.hdr-case { min-width: 14ch; }
 
 /* The palette affordance. Bordered rather than ghost: it is the primary
    way to navigate this console and it competes for attention with nothing
    else in the bar. */
 .appbar-search {
   display: flex; align-items: center; gap: var(--s-2);
-  padding: var(--s-1) 5px var(--s-1) var(--s-2); border-radius: var(--r-pill);
-  color: var(--text-tertiary); flex: none;
+  padding: var(--s-1) 6px var(--s-1) 10px; border-radius: var(--r-ctl);
+  background: var(--surface-2); color: var(--text-secondary); flex: none;
 }
 .appbar-search:hover { color: var(--text-primary); }
 .appbar-search svg { width: 13px; height: 13px; flex: none; }
 .appbar-search-label { font-size: 12px; }
 
-/* The case identifier reads as an identifier: mono, on its own quiet
-   ground, so it separates from the wordmark beside it. */
-.hdr-case {
-  padding: 3px var(--s-2); border-radius: var(--r-sm);
-  background: var(--wash-1);
-}
-
-/* Who you are signed in as, as one object. The value in it is truncated (13ch below) so it
-   cannot push the bar into overflow; the full value stays in the title and the text. */
+/* Who you are signed in as, and the menu under it. The name is truncated so it cannot push the
+   bar into a second row; the full value stays in the title and the text. */
 .hdr-user {
-  padding: 3px var(--s-2) 3px 5px; border-radius: var(--r-pill);
-  border: 1px solid var(--hairline); background: var(--wash-1);
-  flex: none; min-width: 0;
+  display: flex; align-items: center; gap: 6px; flex: none; min-width: 0;
+  padding: 5px var(--s-2); border: 0; border-radius: var(--r-ctl); background: none;
+  color: var(--text-secondary);
 }
-.hdr-user code {
-  max-width: 13ch; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap;
+.hdr-user .hdr-name {
+  max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 12px var(--ui); color: var(--text-secondary);
 }
-
-/* The last line of defence. Whatever the case buttons and the identifier
-   add up to, the BAR scrolls -- the page never does. A console that scrolls
-   sideways moves the canvas out from under the pointer. */
-.appbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
-.appbar::-webkit-scrollbar { height: 0; }
 .hdr-user::before {
   content: ""; width: 6px; height: 6px; border-radius: 50%;
   background: var(--accent-dim); flex: none;
 }
-
-.hdr-user { display: flex; align-items: center; gap: 6px;
-            color: var(--text-tertiary); }
-.hdr-user code { color: var(--text-secondary); }
-/* The pill is the Account button: a button's font and cursor, the pill's look otherwise. */
 button.hdr-user { font: inherit; cursor: pointer; }
-button.hdr-user:hover { background: var(--wash-3); border-color: var(--field-edge); }
+button.hdr-user:hover, button.hdr-user[aria-expanded="true"] { background: var(--wash-3); }
+button.hdr-user:hover .hdr-name { color: var(--text-primary); }
+/* The last line of defence: whatever the bar holds, it takes a second row before anything in it
+   is cut. The case, its marking and the as-of time come first in it, so they stay on the first. */
+
 /* No recovery codes: the pill's dot turns to the alert colour at every
    width, and the words show beside it where the bar has room. Below that
    they stay in the accessible name and the title, so the case title is
    not squeezed out at laptop widths to make room for them. */
 button.hdr-user.codes-low::before { background: var(--alert); }
-.hdr-user .chip { font-size: 10px; }
+
 /* The role on the case and the clearance, seen where the bar has room; below that, like the
    codes flag, they stay in the button's accessible name so the case code keeps its width. */
 .hdr-role { white-space: nowrap; }
@@ -620,11 +662,16 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 
 /* ── case list ─────────────────────────────────────────────────────── */
 .cases-view {
-  height: 100%; overflow: auto; padding: var(--s-6);
-  display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--s-6);
+  height: 100%; overflow: auto; padding: 24px clamp(24px, 2.1vw, 44px);
+  display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 32px;
   align-content: start;
 }
 .cases-col { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+
+.case-code { display: block; font: 13px var(--mono); }
+.case-name { display: block; margin-top: 3px; }
+.cases-view .table td { vertical-align: top; padding-top: var(--s-3); padding-bottom: var(--s-3); }
+.case-chips { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 
 /* Administration opened from the case list: the workspace tab's #pane-admin, moved in here
    without the grid's full-height scroll box and centred at a reading width. */
@@ -638,14 +685,13 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .table th {
-  text-align: left; font-size: 10px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--text-tertiary); font-weight: 600;
-  font-family: var(--mono);
-  padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--hairline);
+  text-align: left; font: 500 12px var(--ui); color: var(--text-secondary);
+  padding: 9px var(--s-3); border-bottom: 1px solid var(--hairline);
+  background: var(--surface-1); white-space: nowrap;
 }
 .table td {
-  padding: var(--s-2) var(--s-3);
-  border-bottom: 1px solid var(--hairline-soft);
+  padding: 9px var(--s-3);
+  border-bottom: 1px solid var(--hairline);
   vertical-align: middle;
 }
 /* A sortable column's header is a button that looks like the header; aria-sort on the cell
@@ -655,6 +701,7 @@ button.hdr-user.codes-low::before { background: var(--alert); }
   font: inherit; letter-spacing: inherit; text-transform: inherit;
   color: inherit;
 }
+.table th .th-note { display: block; font-size: 11px; }
 .table th .th-sort:hover,
 .table th[aria-sort="ascending"] .th-sort,
 .table th[aria-sort="descending"] .th-sort { color: var(--text-primary); }
@@ -666,7 +713,7 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .table tbody tr:hover { background: var(--wash-2); }
 .table tbody tr.selected {
   background: var(--accent-wash);
-  box-shadow: inset 2px 0 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 0 var(--accent);
 }
 .table tbody tr[tabindex] { cursor: pointer; }
 /* The case list's rows open the case. */
@@ -695,28 +742,32 @@ button.hdr-user.codes-low::before { background: var(--alert); }
    covers scroll with the content (`local`) and hide each band once its end is reached; the
    bands stay put (`scroll`). */
 .rail {
+  background: var(--surface-1); border-right: 1px solid var(--hairline);
+  display: flex; flex-direction: column; min-height: 0; padding: var(--s-3) var(--s-2);
+}
+/* The panes, in five groups: the case, the work waiting, the thinking, the specialist desks, the
+   record keeping. Only this part scrolls. */
+.rail-list {
   background:
     linear-gradient(var(--surface-1) 40%, transparent) top / 100% 28px no-repeat local,
     linear-gradient(transparent, var(--surface-1) 60%) bottom / 100% 28px no-repeat local,
     radial-gradient(farthest-side at 50% 0, var(--hairline-strong), transparent) top / 100% 12px no-repeat scroll,
     radial-gradient(farthest-side at 50% 100%, var(--hairline-strong), transparent) bottom / 100% 12px no-repeat scroll,
     var(--surface-1);
-  border-right: 1px solid var(--hairline);
-  display: flex; flex-direction: column; align-items: center;
-  padding: var(--s-2) var(--s-1); gap: 2px;
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px;
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
 }
-.rail::-webkit-scrollbar { width: 0; height: 0; }
-.rail-gap { flex: 1; }
-/* Rounded tiles rather than full-bleed bars. A tile that does not touch
-   its neighbours makes the selected one readable at a glance, which a
-   stack of seventeen edge-to-edge bars never was. */
+.rail-list::-webkit-scrollbar { width: 0; height: 0; }
+.rail-sep { flex: none; height: 1px; margin: clamp(2px, 0.6vh, 6px) 10px; background: var(--hairline); }
+/* The two things that add to the case, always in reach. */
+.rail-dock { flex: none; display: flex; flex-direction: column; gap: 2px; margin-top: var(--s-2);
+             padding-top: var(--s-2); border-top: 1px solid var(--hairline); }
+.rail-dock .rail-btn { background: var(--wash-2); color: var(--text-primary); }
 .rail-btn {
-  font: inherit; background: none; border: 0;
-  color: var(--text-tertiary); cursor: pointer;
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 3px;
-  width: var(--rail-tile); min-height: 50px; padding: var(--s-2) 2px;
+  font: 500 12px var(--ui); background: none; border: 0;
+  color: var(--text-secondary); cursor: pointer; text-align: left;
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+  width: 100%; min-height: clamp(33px, 4.5vh, 46px); padding: 0 10px;
   border-radius: var(--r-ctl); flex: none;
   transition: background-color var(--motion-fast) var(--ease-out),
               color var(--motion-fast) var(--ease-out);
@@ -727,39 +778,26 @@ button.hdr-user.codes-low::before { background: var(--alert); }
    size varied per machine, and two of the seventeen (U+2751, U+25E9) have
    no coverage in the stock Windows UI font and rendered as tofu. */
 .rail-glyph { display: block; line-height: 0; }
-.rail-glyph svg { width: 18px; height: 18px; display: block; }
-/* Clipped so a long caption cannot run out of the narrow rail over the pane; ellipsis rather
-   than wrap because a two-line caption shifts every button below it. */
+.rail-glyph svg { width: 17px; height: 17px; display: block; }
+/* Clipped so a long caption cannot run out of the rail over the pane. */
 .rail-cap {
-  font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; display: block;
-  /* Secondary, not tertiary: tertiary measures 4.28:1 for 9px text on --surface-1. */
   color: var(--text-secondary);
 }
-.rail-btn:hover .rail-cap, .rail-btn[aria-selected="true"] .rail-cap {
+.rail-btn:hover .rail-cap, .rail-btn[aria-selected="true"] .rail-cap,
+.rail-dock .rail-cap {
   color: inherit;
 }
-/* The two create tiles ("Add entity", "Add link") are the last in the rail, so their captions
-   may take two lines without shifting anything. */
-.rail-cap.rail-cap-two { white-space: normal; text-align: center;
-                         line-height: 1.15; }
-.rail-btn[aria-selected="true"] {
-  color: var(--text-primary); background: var(--accent-wash);
-}
-.rail-btn[aria-selected="true"] .rail-glyph { color: var(--accent); }
-/* The active marker is a short rounded bar pinned to the rail edge, not a
-   full-height border: a border on a tile that has a radius reads as a
-   drawing error. */
-.rail-btn[aria-selected="true"]::before {
-  content: ""; position: absolute; left: -4px; top: 50%;
-  width: 2px; height: 22px; margin-top: -11px;
-  border-radius: 0 var(--r-pill) var(--r-pill) 0;
-  background: var(--accent);
+/* Which pane this is: a wash, a bar at the edge and the brighter word, so it never rests on hue. */
+.rail-btn[aria-selected="true"], .rail-btn[aria-selected="true"]:hover {
+  color: var(--accent-soft); background: var(--accent-wash); font-weight: 650;
+  box-shadow: inset 3px 0 var(--accent);
 }
 
 .work-main { min-width: 0; min-height: 0; position: relative; }
-.pane { height: 100%; overflow: auto; padding: var(--s-4); }
+.pane { --pane-top: 24px; height: 100%; overflow: auto; position: relative;
+        padding: var(--pane-top) clamp(24px, 2.1vw, 44px) 48px; }
 .pane.pane-graph {
   padding: 0; overflow: hidden;
   /* The canvas row has a floor, not `minmax(0, 1fr)`: as the projection bar wraps on a narrow
@@ -840,7 +878,7 @@ button.hdr-user.codes-low::before { background: var(--alert); }
   border-radius: var(--r-ctl); padding: 3px var(--s-2);
 }
 .cs-chip.cs-warn { color: var(--alert); border-color: var(--alert-edge); }
-.cs-chip.coverage-none { color: var(--danger); border-color: var(--danger-edge); }
+.cs-chip.coverage-none { color: var(--danger-ink); border-color: var(--danger-edge); }
 .cs-chip.coverage-low { color: var(--alert); border-color: var(--alert-edge); }
 .cs-chip.cs-hold { color: var(--text-primary); border-color: var(--accent-edge); }
 .cs-chip .cs-btn { pointer-events: auto; padding: 1px 6px; }
@@ -854,7 +892,7 @@ button.hdr-user.codes-low::before { background: var(--alert); }
    through the words, so here the words go quiet instead. */
 .canvas-tools .btn[disabled],
 .canvas-tools .btn[disabled]:hover {
-  opacity: 1; background: var(--glass); color: var(--text-tertiary);
+  opacity: 1; background: var(--glass); color: var(--text-secondary);
   border-color: var(--hairline);
 }
 .zoom-btn { min-width: 26px; font-family: var(--mono); }
@@ -864,7 +902,7 @@ button.hdr-user.codes-low::before { background: var(--alert); }
   border-radius: var(--r-ctl); padding: 3px var(--s-1);
 }
 .cs-note {
-  font-family: var(--mono); font-size: 11px; color: var(--text-tertiary);
+  font-family: var(--mono); font-size: 11px; color: var(--text-secondary);
   background: var(--glass); backdrop-filter: blur(10px) saturate(130%); border: 1px solid var(--hairline);
   border-radius: var(--r-ctl); padding: 3px var(--s-2);
 }
@@ -889,8 +927,8 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .lg-group { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-4);
             padding: var(--s-2) 0; }
 .lg-group + .lg-group { border-top: 1px solid var(--hairline-soft); }
-.lg-head { flex: 0 0 112px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
-           color: var(--text-tertiary); }
+.lg-head { flex: 0 0 112px; font-size: 11px;
+           color: var(--text-secondary); }
 .legend-more { width: min(760px, calc(100% - var(--s-6))); }
 .keys-more { left: auto; right: var(--s-4); width: min(560px, calc(100% - var(--s-6))); }
 .line { display: inline-block; width: 16px; height: 0;
@@ -961,27 +999,47 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .tl-track .tl-density { grid-column: 2; grid-row: 1; }
 .tl-track input[type="range"] { grid-column: 2; grid-row: 2; width: 100%; margin: 0; }
 .tl-track .tl-max { grid-column: 3; grid-row: 1 / span 2; }
-.tl-density { display: block; width: 100%; height: 20px; }
+.tl-density { display: block; width: 100%; height: 24px; }
 /* Metric-history trend. Sized here and drawn in JS for the same reason the
    density strip is: the CSP leaves no inline style to place a point with.
    No animation of any kind — a chart that fades in is a chart that can be
    missing, and this one is read as a claim about a person. */
 .hist-chart { display: block; width: 100%; height: 132px; }
-.scrubber.dead .tl-current { color: var(--text-tertiary); }
+.scrubber.dead .tl-current { color: var(--text-secondary); }
 
 /* ── evidence ──────────────────────────────────────────────────────── */
-.ev-list { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-3); }
+.ev-list { margin-top: var(--s-2); }
 .ev-item {
-  background: var(--wash-1); border: 1px solid var(--hairline);
-  border-radius: var(--r-card); padding: var(--s-3) var(--s-4);
-  transition: border-color var(--motion-fast) var(--ease-out);
+  padding: var(--s-4) 20px; border-bottom: 1px solid var(--hairline);
+  scroll-margin-top: 76px;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
-.ev-item:hover { border-color: var(--hairline-strong); }
-.ev-item.focused { border-color: var(--accent-edge); background: var(--accent-wash); }
+.ev-item:hover { background: var(--wash-1); }
+.ev-item.focused { background: var(--accent-wash); box-shadow: inset 3px 0 var(--accent); }
 .ev-top { display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; }
 .ev-title { font-weight: 600; }
+.ev-item .ev-title { font-size: 15px; letter-spacing: -0.01em; }
+/* An exhibit's facts beside its two long strings, and its standing beside its verbs. */
+.ev-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s-2) 28px;
+           margin-top: var(--s-2); }
+.ev-ids .fact-k { width: 68px; }
+.ev-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+           gap: var(--s-2) var(--s-4); margin-top: var(--s-3); }
+.ev-standing { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-4);
+               font-size: 12px; min-width: 0; }
+.ev-standing .ev-backs, .ev-standing .ev-last { margin: 0; }
+.ev-foot .ev-actions { margin: 0; }
+/* The pane's head stays while a long register scrolls under it: the way back is in it. */
+#head-evidence { position: sticky; top: calc(-1 * var(--pane-top)); z-index: 5; background: var(--surface-0);
+                 margin: calc(-1 * var(--pane-top)) 0 0; padding: calc(var(--pane-top) * 0.75) 0 var(--s-3); }
+/* Finding an exhibit and adding one, on one line until the form is opened. */
+.ev-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-3); }
+.ev-tools > .ev-find { order: -1; flex: 1 1 420px; margin: 0; }
+.ev-tools > .ev-find .field.grow { max-width: 500px; }
+.ev-tools > #ev-box { flex: none; }
+.ev-tools > #ev-box[open] { flex: 1 1 100%; }
 .ev-meta { display: flex; gap: var(--s-3); flex-wrap: wrap; margin-top: var(--s-1);
-           font-size: 11px; color: var(--text-tertiary); }
+           font-size: 12px; color: var(--text-secondary); }
 /* The register: provenance as labelled facts, the whole digest and the exhibit id as
    selectable text beside a copy button, what the exhibit backs, and its last check. */
 .ev-full { flex-basis: 100%; }
@@ -992,7 +1050,7 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .ev-locks { margin-top: var(--s-2); gap: var(--s-2); align-items: baseline; flex-wrap: wrap; }
 .ev-locks .help { margin: 0; }
 .ev-facts { margin-top: var(--s-1); }
-.ev-desc { margin: var(--s-1) 0 0; font-size: 12px; color: var(--text-secondary);
+.ev-desc { margin: 0 0 var(--s-1); font-size: 13px; color: var(--text-primary); max-width: 80ch;
            overflow-wrap: anywhere; white-space: pre-wrap; }
 .ev-id { display: flex; align-items: baseline; gap: 6px; margin-top: var(--s-1);
          min-width: 0; }
@@ -1000,26 +1058,28 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 /* The label keeps its line in the narrow inspector (it would break at the hyphen of "SHA-256");
    the digest beside it is what wraps. */
 .ev-id .fact-k { flex: none; white-space: nowrap; }
-.ev-digest { color: var(--text-secondary); overflow-wrap: anywhere;
+.ev-digest { font-size: 11.5px; color: var(--text-primary); overflow-wrap: anywhere;
              word-break: break-all; user-select: text; }
 .ev-backs { display: flex; flex-direction: column; align-items: flex-start;
             gap: var(--s-1); margin-top: 6px; font-size: 12px; }
 .ev-backs-none { color: var(--alert); }
 .ev-backs-list { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.ev-backs .btn.ghost { margin-left: -10px; }
+#pane-entities .table td { padding-top: clamp(3px, calc(2.2vh - 15px), 9px); padding-bottom: clamp(3px, calc(2.2vh - 15px), 9px); }
 .ev-backed { text-align: left; }
 .ev-last { margin: 6px 0 0; }
-.ev-last.fail { color: var(--danger); font-weight: 600; }
-.ev-item.purged .ev-title { color: var(--text-tertiary); }
+.ev-last.fail { color: var(--danger-ink); font-weight: 600; }
+.ev-item.purged .ev-title { color: var(--text-secondary); }
 .ev-actions { display: flex; gap: var(--s-2); align-items: center; margin-top: var(--s-2);
               flex-wrap: wrap; }
 .ev-verdict { font-size: 12px; }
 .ev-verdict.ok { color: var(--sign-positive); }
-.ev-verdict.fail { color: var(--danger); font-weight: 600; }
+.ev-verdict.fail { color: var(--danger-ink); font-weight: 600; }
 .custody { margin-top: var(--s-2); border-top: 1px solid var(--hairline);
            padding-top: var(--s-2); display: flex; flex-direction: column; gap: var(--s-1); }
 .custody-row { display: flex; gap: 10px; font-size: 12px; flex-wrap: wrap; }
-.custody-row .when { color: var(--text-tertiary); font-family: var(--mono);
-                     font-size: 11px; }
+.custody-row .when { color: var(--text-secondary); font-family: var(--mono);
+                     font-size: 12px; }
 /* A row recording a failed hash check. The red chip says what; the rule down the edge makes the
    row findable in a long log at a glance. */
 .custody-row.bad { border-left: 2px solid var(--danger); padding-left: 6px; }
@@ -1053,20 +1113,22 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .hit-chips { display: flex; flex-wrap: wrap; justify-content: flex-end;
              align-content: flex-start; gap: var(--s-1); flex: none; max-width: 45%; }
 /* A deception record's time where an entity's rank sits. */
-.hit .hit-when { color: var(--text-tertiary); font-size: 11px;
+.hit .hit-when { color: var(--text-secondary); font-size: 12px;
                  white-space: nowrap; }
 /* The entity's name, and under it the selector that matched when the name does not show why the
    entity is here. A wallet is 42 characters without a break, so it wraps anywhere. */
+.hit > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.hit > :last-child:not(:first-child) { flex: none; align-self: flex-start; }
 .hit-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .hit-label { overflow-wrap: anywhere; }
-.hit-via { font-family: var(--mono); font-size: 11px;
+.hit-via { font-family: var(--mono); font-size: 12px;
            color: var(--text-secondary); overflow-wrap: anywhere; }
 /* A document's excerpt or a claim's rationale: the words that were found. */
 .hit-excerpt { font-size: 12px; color: var(--text-secondary);
                overflow-wrap: anywhere; }
 /* A kind the caller may not search, said in its own column. */
 .not-searched { color: var(--text-secondary); }
-.hit-count { font-size: 11px; color: var(--text-secondary); margin: 0 0 2px; }
+.hit-count { font-size: 12px; color: var(--text-secondary); margin: 0 0 2px; }
 .hit-more { align-self: flex-start; margin-top: var(--s-1); }
 .search-help { margin-top: var(--s-2); max-width: 72ch; }
 .search-scope { margin-top: var(--s-3); font-size: 12px; color: var(--text-secondary);
@@ -1082,10 +1144,10 @@ button.hdr-user.codes-low::before { background: var(--alert); }
                    font-size: 12px; color: var(--text-secondary);
                    white-space: nowrap; }
 .band-chip { background: var(--accent-wash); border-color: var(--accent-edge); }
-.shared-terms { font-size: 11px; color: var(--text-secondary);
+.shared-terms { font-size: 12px; color: var(--text-secondary);
                 overflow-wrap: anywhere; }
-.coverage-line { font-size: 11px; color: var(--text-tertiary); margin: var(--s-1) 0 0; }
-.similar-note { font-size: 11px; margin: var(--s-1) 0 0; }
+.coverage-line { font-size: 12px; color: var(--text-secondary); margin: var(--s-1) 0 0; }
+.similar-note { font-size: 12px; margin: var(--s-1) 0 0; }
 .similar-control { display: flex; flex-direction: column; gap: var(--s-1);
                    align-items: flex-start; }
 .similar-panel { border-left: 2px solid var(--hairline-strong);
@@ -1107,15 +1169,29 @@ button.hdr-user.codes-low::before { background: var(--alert); }
            padding: var(--s-1) 0; }
 
 /* ── assertion fieldset ────────────────────────────────────────────── */
+/* The two creation forms: what is being recorded, and beside it how it is known. Both halves fit a
+   window, so the button is under them and not a scroll away; with less room they stack. */
+.create-form { max-width: 1440px; }
+.create-cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-4) 44px; }
+.create-what { flex: 1 1 340px; min-width: 0; padding-top: 18px; }
+.create-cols > .assertion { flex: 1.05 1 430px; min-width: 0; }
+.create-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2) var(--s-3);
+               margin-top: 18px; padding-top: var(--s-3); border-top: 1px solid var(--hairline); }
+.create-sum { flex: 1 1 240px; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); min-width: 0; font-weight: 600; }
+.create-sum .muted { font-weight: 400; }
+.create-form > .form-error, .create-form > .form-ok { margin-top: var(--s-3); }
+.plain-set { border: 0; margin: var(--s-2) 0 0; padding: var(--s-4) 0 0; border-top: 1px solid var(--hairline);
+             display: flex; flex-direction: column; gap: var(--s-3); }
+#pane-report:has(#rep-release-box:not([hidden])) #rep-build { background: var(--wash-2); color: var(--text-primary);
+                                                              border-color: var(--hairline-strong); font-weight: 500; }
+legend.h-md { font-weight: 600; }
+.field.inline select.select { width: auto; }
+/* A legend that behaves as a heading: out of the fieldset's edge and on a line of its own. */
+.plain-set > legend, .assertion > legend { float: left; width: 100%; padding: 0; }
+.plain-set > legend + *, .assertion > legend + * { clear: both; }
 .assertion {
-  border: 1px solid var(--hairline); border-radius: var(--r-card);
-  padding: var(--s-4);
-  margin: 0; display: flex; flex-direction: column; gap: var(--s-3);
-  background: var(--wash-2);
+  margin: 0; display: flex; flex-direction: column; gap: 14px;
 }
-.assertion legend { font-size: 11px; letter-spacing: 0.08em;
-                    text-transform: uppercase; color: var(--text-secondary);
-                    padding: 0 6px; }
 .assertion-note { border-left: 2px solid var(--accent-dim); padding-left: var(--s-2);
                   color: var(--text-secondary); }
 /* The explicit "same grading as the last entry" offer: sized to its text,
@@ -1132,16 +1208,19 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 /* ── inspector ─────────────────────────────────────────────────────── */
 .inspector {
   background: var(--surface-1); border-left: 1px solid var(--hairline);
-  overflow: auto; padding: var(--s-3); min-width: 0;
+  overflow: auto; padding: var(--s-4) 20px; min-width: 0; font-size: 12px; position: relative;
 }
-.insp-heading { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
-                color: var(--text-tertiary); font-weight: 600; }
+/* Closed on the panes that do not need it (syncInspector), and its column goes to the work. */
+.workspace.insp-off { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+.workspace.insp-off > .inspector { display: none; }
+.insp-close { position: absolute; top: var(--s-3); right: var(--s-3); }
 /* Small text in the inspector reads in --text-secondary: --text-tertiary is below AA there
    (4.28:1 on the ground, 3.98:1 on a card, 3.51:1 on an assertion in a card).
    test_ui_signin_and_cases measures the stack. */
-.insp-empty { margin-top: 14px; color: var(--text-secondary); font-size: 12px; }
-.insp-id { display: flex; gap: 6px; flex-wrap: wrap; margin: var(--s-3) 0 6px; }
-.insp-label { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.insp-empty { color: var(--text-secondary); font-size: 13px; }
+.insp-id { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; padding-right: 32px; }
+.insp-label { font-size: 21px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+.insp-sub { margin-top: 6px; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 /* What the last create made, under the name of the element it made: the accent edge for a
    finished entry, the alert edge when its claim has no exhibit behind it or its selector was
    already held. In the flow, so it never covers the name it sits under. */
@@ -1155,14 +1234,16 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .insp-created.warn { border-left-color: var(--alert); background: var(--alert-soft); }
 .insp-created-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .insp-created-text p + p { margin-top: var(--s-1); }
-/* Each inspector section is its own glass card. The previous version
-   separated them with a hairline and 18px of air, which made a scrolled
-   inspector read as one undifferentiated column of text. */
-.insp-sec {
-  margin-top: var(--s-3); border: 1px solid var(--hairline);
-  border-radius: var(--r-card); background: var(--wash-1);
-  padding: var(--s-3); box-shadow: var(--shadow-glass);
-}
+/* A section is a rule and a 15px heading. What is read on every visit (claims, exhibits, the
+   review) is open; the rest folds to its name and stays as it was left from one selection to the
+   next. */
+.insp-sec { margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--hairline); }
+details.insp-sec { margin-top: 0; padding-top: 0; border-top: 0; }
+details.insp-sec > summary { padding: 6px 0; font-weight: 550; color: var(--text-secondary); cursor: pointer; }
+details.insp-sec > summary:hover, details.insp-sec[open] > summary { color: var(--text-primary); }
+details.insp-sec[open] { padding-bottom: var(--s-3); }
+details.insp-sec .h-sm { display: inline; font-size: 13px; color: inherit; font-weight: 550; }
+.insp-folds { margin-top: 15px; padding-top: 9px; border-top: 1px solid var(--hairline); }
 .insp-sec-head { display: flex; justify-content: space-between;
                  align-items: center; gap: var(--s-2); }
 .insp-list { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
@@ -1174,36 +1255,34 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .metric-k { font-size: 12px; color: var(--text-secondary); }
 .metric-k.on { color: var(--text-primary); font-weight: 600; }
 .metric-v { font-family: var(--mono); font-size: 12px; text-align: right; }
-.metric-rank { font-family: var(--mono); font-size: 11px;
+.metric-rank { font-family: var(--mono); font-size: 12px;
                color: var(--text-secondary); white-space: nowrap; }
-.metric-note { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+.metric-note { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
 
-.assert {
-  background: var(--wash-2); border: 1px solid var(--hairline);
-  border-radius: var(--r-ctl); padding: var(--s-2) var(--s-3);
-}
-.assert.dead { border-style: dashed; opacity: 0.62; }
+/* A claim hangs from a rule down its left edge; a dead one from a dashed rule. */
+.assert { border-left: 2px solid var(--hairline-strong); padding: 0 0 2px var(--s-3); }
+.assert + .assert { margin-top: var(--s-2); }
+.assert.dead { border-left-style: dashed; opacity: 0.62; }
 .assert-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .assert-basis { font-weight: 600; font-size: 12px; }
+.assert-top .conf { margin-left: auto; }
 /* The Admiralty grade in words, under the chip that codes it. */
-.assert-grade { margin-top: 3px; font-size: 11px; color: var(--text-secondary); }
+.assert-grade { margin-top: 5px; font-size: 12px; color: var(--text-primary); }
 .grading {
-  font-family: var(--mono); font-size: 12px; font-weight: 600;
-  border: 1px solid var(--hairline); border-radius: var(--r-sm);
-  padding: 0 6px; background: var(--wash-2);
+  font: 11px/18px var(--mono); border: 0; border-radius: var(--r-sm);
+  padding: 1px 7px; background: var(--wash-3);
   color: var(--text-primary); cursor: help;
 }
 /* Confidence: opacity, plus a word — never colour alone. */
-.conf { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
-        color: var(--text-primary); }
+.conf { font-size: 12px; color: var(--text-primary); }
 .conf-HIGH { opacity: var(--conf-high); }
 .conf-MODERATE { opacity: var(--conf-moderate); }
 .conf-LOW { opacity: var(--conf-low); }
 .assert-rationale { margin-top: 6px; font-size: 12px;
                     color: var(--text-secondary); overflow-wrap: anywhere; }
 .assert-rationale.none { color: var(--text-secondary); font-style: italic; }
-.assert-meta { margin-top: 6px; font-size: 11px; color: var(--text-secondary);
-               font-family: var(--mono); overflow-wrap: anywhere; }
+.assert-meta { margin-top: 6px; font-size: 11.5px; color: var(--text-secondary);
+               overflow-wrap: anywhere; }
 /* What the assertion claims and where it came from. The claim line reads as primary text: it
    answers "what is being asserted". */
 .assert-claim { margin-top: 6px; font-size: 12px; color: var(--text-primary);
@@ -1215,12 +1294,11 @@ button.hdr-user.codes-low::before { background: var(--alert); }
    the accent tone keeps it apart from claims about the world. */
 .assert.correction { border-left: 2px solid var(--accent-dim); }
 .assert:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.sel-item { background: var(--wash-2); border: 1px solid var(--hairline);
-            border-radius: var(--r-ctl); padding: var(--s-2) var(--s-3); }
+.sel-item + .sel-item { padding-top: var(--s-3); border-top: 1px solid var(--hairline-soft); }
 .sel-val { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 /* A purged exhibit still listed, flagged, and dashed like a dead
    assertion: it no longer counts as evidence. */
-.sel-item.purged { border-style: dashed; }
+.sel-item.purged { border-left: 2px dashed var(--hairline-strong); padding-left: var(--s-3); }
 /* How an exhibit is attached: carried by an assertion, or linked. */
 .ev-backing { display: flex; flex-wrap: wrap; align-items: center;
               gap: var(--s-1) var(--s-2); margin-top: 6px; font-size: 12px;
@@ -1236,33 +1314,32 @@ button.hdr-user.codes-low::before { background: var(--alert); }
   display: flex; flex-wrap: wrap; align-items: baseline;
   justify-content: space-between; gap: 2px var(--s-2);
   width: 100%; text-align: left; font: inherit; cursor: pointer;
-  color: var(--text-primary); background: var(--wash-2);
-  border: 1px solid var(--hairline); border-radius: var(--r-ctl);
-  padding: var(--s-1) var(--s-3);
+  color: var(--text-primary); background: none;
+  border: 1px solid transparent; border-bottom-color: var(--hairline-soft); border-radius: var(--r-sm);
+  padding: 5px var(--s-1);
   transition: background-color var(--motion-fast) var(--ease-out),
               border-color var(--motion-fast) var(--ease-out);
 }
 .tie-item:hover { background: var(--wash-3); border-color: var(--hairline-strong); }
 /* Not drawn in this projection: dashed, like an inferred edge is drawn,
    and never dimmed, because the row still has to be read. */
-.tie-item.undrawn { border-style: dashed; }
-.tie-who { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.tie-item.undrawn { border-style: dashed; border-color: var(--hairline-strong); }
+.tie-who { font: 600 12px var(--mono); overflow-wrap: anywhere; }
 .tie-facts { display: flex; flex-wrap: wrap; align-items: baseline;
-             gap: 2px var(--s-2); font-size: 11px; }
-.tie-type { font-family: var(--mono); color: var(--text-secondary); }
+             gap: 2px var(--s-2); font-size: 12px; }
+.tie-type { color: var(--text-secondary); }
 .tie-sign { font-family: var(--mono); font-weight: 700; }
 .tie-sign.positive { color: var(--sign-positive); }
 .tie-sign.negative { color: var(--sign-negative); }
 .tie-sign.neutral { color: var(--sign-neutral); }
-.tie-flag { font-family: var(--mono); color: var(--text-secondary);
-            text-transform: uppercase; letter-spacing: 0.04em; }
+.tie-flag { color: var(--text-secondary); }
 /* A tie waiting on a person, or doubted by one, reads ahead of the quiet
    facts, in the words the tie's Review chip uses (no hue, docs/06). */
 .tie-flag.review-PROPOSED,
 .tie-flag.review-DISPUTED { color: var(--text-primary); }
 .tie-ends { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) 6px; }
 .tie-ends .tie-end { overflow-wrap: anywhere; text-align: left; }
-.tie-arrow { color: var(--text-tertiary); }
+.tie-arrow { color: var(--text-secondary); }
 
 /* ── command palette ───────────────────────────────────────────────── */
 .palette-scrim {
@@ -1292,23 +1369,19 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .pal-opt[aria-selected="true"] {
   background: var(--accent-wash); border-color: var(--accent-edge);
 }
-.pal-kind {
-  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--text-tertiary); font-family: var(--mono);
-  min-width: 74px; flex: none;
-}
+.pal-kind { font-size: 12px; color: var(--text-secondary); min-width: 74px; flex: none; }
 .pal-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.pal-hint { font-size: 11px; color: var(--text-tertiary); text-align: right;
+.pal-hint { font-size: 12px; color: var(--text-secondary); text-align: right;
             flex: none; max-width: 45%; overflow-wrap: anywhere; }
 .pal-foot { display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
-            font-size: 10px; color: var(--text-tertiary); }
+            font-size: 11px; color: var(--text-secondary); }
 /* The selector lookup's state: searching, failed, or capped. */
-.pal-remote { font-size: 11px; color: var(--text-secondary); margin: 0; }
+.pal-remote { font-size: 12px; color: var(--text-secondary); margin: 0; }
 
 /* -- evidence coverage + retraction (E2, E3) -------------------------- */
 /* Zero coverage is not a neutral fact in a system whose thesis is chain of
    custody, so it does not read like one. */
-.coverage-none { color: var(--danger); }
+.coverage-none { color: var(--danger-ink); }
 .coverage-low { color: var(--alert); }
 
 .assert-actions { margin-top: var(--s-2); }
@@ -1319,22 +1392,24 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .date-claim .field { display: flex; flex-direction: column; gap: var(--s-1); }
 .date-claim input { width: 100%; box-sizing: border-box; }
 .assert-retraction {
-  margin-top: 6px; font-size: 11px; line-height: 1.5;
-  color: var(--danger); font-style: italic;
+  margin-top: 6px; font-size: 12px; line-height: 1.5;
+  color: var(--danger-ink); font-style: italic;
 }
-.btn.small.danger { color: var(--danger); border-color: var(--hairline); }
-.btn.small.danger:hover { border-color: var(--danger); }
+/* What takes something away: its edge is the danger hue and its letters stay readable. It asks
+   before it acts. */
+.btn.small.danger, .btn.danger-text { color: var(--text-primary); border-color: var(--danger-edge); background: none; }
+.btn.small.danger:hover, .btn.danger-text:hover { border-color: var(--danger); background: var(--danger-soft); }
 
 /* -- analysis panel ---------------------------------------------------- */
 #pane-analytics { overflow-y: auto; padding-bottom: var(--s-6); }
 /* Section headings inside any pane: governance, the collection pane and the watch list use the
    class too. */
 .h3 {
-  font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
-  margin: 22px 0 6px; color: var(--text-primary);
+  font-size: 17px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em;
+  margin: 28px 0 10px; color: var(--text-primary);
 }
 .h4 {
-  font-size: 12px; font-weight: 600; margin: 0 0 var(--s-2);
+  font-size: 14px; font-weight: 600; margin: 0 0 var(--s-2);
   color: var(--text-primary);
 }
 .card > .h3:first-child { margin-top: 0; }
@@ -1352,15 +1427,38 @@ button.hdr-user.codes-low::before { background: var(--alert); }
    number as more certain than it is. A warning changes what the number is
    allowed to mean, so it reads louder than a note. */
 .an-flag {
-  font-size: 12px; line-height: 1.5; margin: 6px 0;
-  padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl);
-  border-left: 3px solid var(--hairline); background: var(--wash-1);
+  font-size: 13px; line-height: 1.5; margin: 6px 0; padding: 10px 14px;
+  border-left: 3px solid var(--hairline-strong); background: var(--wash-1);
   color: var(--text-secondary);
 }
-.an-flag-warn { border-left-color: var(--alert); color: var(--text-primary); }
+.an-flag-warn { border-left-color: var(--alert); background: var(--alert-wash); color: var(--text-primary); }
 .an-flag-note { border-left-color: var(--accent-dim); }
+.an-split { grid-template-columns: minmax(0, 1fr) clamp(316px, 27%, 396px); gap: 24px; margin-top: var(--s-4); }
+.split > aside.an-side { position: static; }
+.an-side > .h-md { margin: 22px 0 var(--s-2); padding-top: 18px; border-top: 1px solid var(--hairline); }
+.an-side .card { background: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+.an-side .card p { max-width: none; }
+.an-table-head { justify-content: space-between; margin-bottom: 0; }
+.an-table-head > .h-md { flex: 1 1 auto; }
+.an-legend { margin-top: var(--s-2); }
+#an-table td, #an-table th { padding: 8px 6px; font-size: 12px; }
+#an-table td:first-child { max-width: 190px; overflow-wrap: anywhere; }
+#an-table td { padding-top: 5px; padding-bottom: 5px; }
+.an-hist-box .table { white-space: nowrap; }
+#an-table .an-rank { white-space: nowrap; }
+.an-rank .num { font: 600 12px var(--mono); }
+/* A value against the largest in the run. The number beside it is what is read; the bar is for
+   finding the drop. */
+.an-bar { width: 44px; height: 6px; margin-right: 8px; vertical-align: middle; appearance: none;
+          border: 0; border-radius: var(--r-sm); background: var(--wash-3); overflow: hidden; }
+.an-bar::-webkit-meter-bar { background: var(--wash-3); border: 0; border-radius: var(--r-sm); height: 6px; }
+.an-bar::-webkit-meter-optimum-value { background: var(--text-secondary); border-radius: var(--r-sm); }
+.an-bar::-moz-meter-bar { background: var(--text-secondary); }
+.an-hist-box { display: none; }
+.an-hist-box.on { display: block; }
+.an-hist-box .table td, .an-hist-box .table th { padding: 6px; font-size: 12px; }
 
-.an-leads-card { margin: var(--s-3) 0 var(--s-1); }
+.an-leads-card { margin: 0; }
 .an-lead { padding: var(--s-2) 0; border-top: 1px solid var(--hairline); }
 .an-lead:first-of-type { border-top: 0; padding-top: 0; }
 .an-lead-head { margin: 0 0 3px; font-size: 12px; }
@@ -1368,16 +1466,12 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 /* The two broker leads are kept visibly apart. */
 .an-lead-group + .an-lead-group { margin-top: 10px; }
 .an-lead-kind {
-  font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
-  text-transform: uppercase; color: var(--text-secondary);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
 }
 .an-lead-rule { margin-top: 10px; }
 .an-graph-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
-#an-projection {
-  font-family: var(--mono); font-size: 11px; line-height: 1.6;
-  margin: 10px 0 var(--s-1); word-break: break-word;
-}
+#an-projection { font-size: 13px; line-height: 1.6; margin: var(--s-2) 0 var(--s-1); max-width: 110ch; }
 /* The row is inert and the name is the control: a real button, reachable by Tab, that reads
    as a link. */
 .an-entity {
@@ -1389,9 +1483,9 @@ button.hdr-user.codes-low::before { background: var(--alert); }
 .an-entity:hover, .an-entity:focus-visible {
   color: var(--accent); text-decoration-color: var(--accent);
 }
-/* The row whose trend is charted below (trend-click-no-visible-response). */
-#an-body tr.charted td { background: var(--accent-wash); }
-#an-hist-body tr.other-projection td { color: var(--text-tertiary); }
+/* The row whose trend is charted beside the table. */
+#an-body tr.charted { background: var(--accent-wash); box-shadow: inset 3px 0 0 0 var(--accent); }
+#an-hist-body tr.other-projection td { color: var(--text-secondary); }
 /* Sortable headings (communities-anonymous-table-unsortable). */
 .th-sort {
   background: none; border: 0; padding: 0; margin: 0; font: inherit;
@@ -1411,7 +1505,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 #an-status { flex: 1 1 24em; min-width: 0; }
 #an-hist-head:focus { outline: none; }
 #an-hist-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#pane-analytics .chip.small { font-size: 10px; margin-left: 6px; }
+#pane-analytics .chip.small { font-size: 11px; margin-left: 6px; }
 /* Venues projected to entities: folded under its summary, and given the whole row when open so
    the help reads as a paragraph. */
 .an-onemode { margin: 0; }
@@ -1424,7 +1518,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .an-image td.on-positive { background: var(--positive-soft); }
 .an-image td.on-negative { background: var(--danger-soft); }
 .an-image td.on-neutral { background: var(--wash-2); }
-.an-image-mark { font-size: 10px; color: var(--text-secondary); }
+.an-image-mark { font-size: 11px; color: var(--text-secondary); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
@@ -1437,32 +1531,42 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .capture > *:not(summary) { margin-top: 10px; }
 .capture textarea { font-family: var(--mono); font-size: 12px; }
 
-/* The way back from an exhibit to the claim it was opened from. Pinned, because the jump centres
-   the exhibit and the top of the pane is then out of view. */
-.ev-return { position: sticky; top: calc(-1 * var(--s-4)); z-index: 5;
-             margin: calc(-1 * var(--s-4)) calc(-1 * var(--s-4)) var(--s-3);
-             padding: var(--s-3) var(--s-4); background: var(--surface-0);
-             border-bottom: 1px solid var(--hairline); }
 .ev-item .ev-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px;
                                    border-radius: var(--r-sm); }
+/* A suggestion: what it would write, why, where from, and its three verbs at the end of the last
+   line. Two columns so the verbs of every card line up. */
 .triage-card {
-  border: 1px solid var(--hairline); border-left: 3px solid var(--hairline);
-  border-radius: var(--r-card); padding: var(--s-3) var(--s-4);
-  margin-bottom: var(--s-2);
-  background: var(--wash-1); cursor: pointer;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-4);
+  border-bottom: 1px solid var(--hairline);
+  padding: var(--s-4); cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-out),
               border-color var(--motion-fast) var(--ease-out);
 }
 /* The keyboard cursor has to be obvious: J/K navigation is useless if you
    cannot see where you are. */
-.triage-card.on { border-left-color: var(--accent); background: var(--accent-wash); }
+.triage-card > * { grid-column: 1 / -1; }
+.triage-card > .triage-source-line { grid-column: 1; align-self: center; margin: 0; }
+.triage-card > .triage-actions { grid-column: 2; align-self: center; margin: 0; }
+/* The card the letters would act on is edged in grey until they do: the bright edge, the wash and
+   the key line come with the focus. */
+.triage-card.on { box-shadow: inset 3px 0 var(--hairline-strong); background: var(--wash-1); }
+#triage-list:focus .triage-card.on, .triage-card.on:focus, .triage-card.on:focus-within {
+  box-shadow: inset 3px 0 var(--accent); background: var(--accent-wash); }
+.triage-card:focus-visible { outline-offset: -2px; border-radius: var(--r-ctl); }
+/* One solid button on the pane: Accept on the current card. */
+.triage-card:not(.on) .btn.primary { background: var(--wash-2); border-color: var(--hairline-strong);
+                                     color: var(--text-primary); font-weight: 500; }
+.triage-card:not(.on) .btn.primary:hover { background: var(--wash-3); }
+.apr-panel .card { background: none; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; padding: var(--s-4) 0; }
+.apr-panel > .h-md { margin-bottom: var(--s-3); }
 /* The key line keeps its place while it is out of sight, so the queue does not jump. */
 .triage-keys { color: var(--text-secondary); visibility: hidden; }
 #pane-triage:has(#triage-list:focus, .triage-card:focus) .triage-keys { visibility: visible; }
 .smp-blocked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 .smp-blocked p { margin: 0; }
 .triage-head { display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; }
-.triage-label { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.triage-head > .chip[class*="tlp-"] { margin-left: auto; }
+.triage-label { font: 600 14px var(--mono); overflow-wrap: anywhere; }
 .triage-why { margin: 6px 0 2px; font-size: 12px; line-height: 1.55;
               color: var(--text-secondary); }
 .triage-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
@@ -1481,7 +1585,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
                       flex-wrap: wrap; }
 .triage-source { flex-basis: 100%; margin-top: 6px; cursor: text; }
 .triage-source-text {
-  font-family: var(--mono); font-size: 11px; line-height: 1.55;
+  font-family: var(--mono); font-size: 12px; line-height: 1.55;
   white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px;
   overflow: auto; margin: var(--s-1) 0 0; padding: var(--s-2) var(--s-3);
   border: 1px solid var(--hairline); border-radius: var(--r-sm);
@@ -1493,24 +1597,23 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 
 /* Work waiting, visible from any tab. */
 .rail-badge {
-  position: absolute; top: 4px; right: 6px; min-width: 15px;
-  padding: 0 var(--s-1); border-radius: var(--r-pill); background: var(--accent);
-  color: var(--void); font-size: 10px; font-weight: 700;
-  line-height: 15px; text-align: center;
+  flex: none; margin-left: auto; min-width: 19px;
+  padding: 0 6px; border-radius: var(--r-pill); background: var(--wash-3);
+  color: var(--text-primary); font: 600 11px/19px var(--mono); text-align: center;
 }
 .rail-btn { position: relative; }
 /* Failing blocking checks on the Admin tab: red, the banner's colour, because the accent means
    "work waiting" and this means "work refused". */
-.rail-badge.danger { background: var(--danger); }
+.rail-badge.danger { background: var(--danger); color: var(--void); }
 /* An urgent notification nobody has acknowledged marks the badge, which otherwise counts unread
    alone. The hue is a state, not a type, and the title says it in words. */
-.rail-badge.urgent, .hdr-badge.urgent { background: var(--danger); }
+.rail-badge.urgent, .hdr-badge.urgent { background: var(--danger); color: var(--void); }
 /* The header's Inbox, reachable with no case open. Its badge sits inline rather than on a
    corner: the button is text, not an icon. */
 .hdr-badge {
-  display: inline-block; min-width: 15px; margin-left: 6px; padding: 0 var(--s-1);
-  border-radius: var(--r-pill); background: var(--accent); color: var(--void);
-  font-size: 10px; font-weight: 700; line-height: 15px; text-align: center;
+  display: inline-block; min-width: 19px; margin-left: 6px; padding: 0 6px;
+  border-radius: var(--r-pill); background: var(--wash-3); color: var(--text-primary);
+  font: 600 11px/19px var(--mono); text-align: center;
 }
 
 
@@ -1518,13 +1621,23 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    The unread marker is a left border rather than a background wash: the
    panel is a stack of cards on a dark surface, and a wash on some of them
    reads as a different KIND of card rather than as an unread one. */
-.row.space-between { justify-content: space-between; align-items: baseline; }
-.notification { border-left: 2px solid transparent; }
-.notification.unread { border-left-color: var(--accent); }
+
+.card.notification {
+  display: grid; grid-template-columns: 144px minmax(0, 1fr) 176px; gap: var(--s-4);
+  background: none; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0;
+  border-left: 3px solid transparent; padding: 20px;
+}
+.card.notification.unread { border-left-color: var(--accent); }
+.notification-when { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.notification-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) 10px; }
+.notification-verbs { display: flex; flex-direction: column; gap: var(--s-2); }
+.notification-acks { display: flex; flex-direction: column; gap: 2px; }
+.notification-verbs .btn { width: 100%; }
+.push { margin-left: auto; }
 .notification-body {
-  margin: var(--s-2) 0;
-  font-size: 12px;
-  color: var(--text-secondary);
+  margin: var(--s-2) 0 0; max-width: 76ch;
+  font-size: 13px;
+  color: var(--text-primary);
   /* Notification bodies carry an authored reason, and a reason is a
      paragraph. Preserve the line breaks the author wrote. */
   white-space: pre-wrap;
@@ -1532,8 +1645,8 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .notification .tags { display: flex; gap: 6px; }
 /* Unacknowledged and urgent: pinned first by the server, marked here, and saying when it
    escalates. */
-.notification.escalating { border-left-color: var(--danger); }
-.escalation-line { margin: 6px 0 0; font-size: 12px; color: var(--danger); }
+.card.notification.escalating { border-left-color: var(--danger); background: var(--danger-soft); }
+.escalation-line { max-width: 76ch; margin: 10px 0 0; }
 .pref-row { align-items: center; flex-wrap: wrap; gap: var(--s-2); }
 .pref-row .label { min-width: 64px; }
 .pref-row input[type="time"] { width: 92px; }
@@ -1557,9 +1670,9 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
  * mapping is the product (docs/10), so what an identifier reduces to, and why, must be visible
  * before an analyst commits to it and legible after. */
 
-.hint { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; }
+.hint { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
 .hint.warn { color: var(--alert); }
-.hint.mono-sm { font-family: var(--mono); font-size: 11px; }
+.hint.mono-sm { font-family: var(--mono); font-size: 12px; }
 /* The claim a check will confirm, with its Clear. */
 .pgp-binding { display: flex; align-items: center; gap: var(--s-2);
                flex-wrap: wrap; color: var(--text-secondary); }
@@ -1574,17 +1687,16 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    the card. */
 .preview-row { display: flex; flex-direction: column; align-items: flex-start;
                gap: 2px; }
-.preview .label { font-size: 11px; color: var(--text-tertiary);
-                  text-transform: uppercase; letter-spacing: .04em; }
+.preview .label { font-size: 12px; color: var(--text-secondary); letter-spacing: .04em; }
 /* Overflow-wrap, because a 64-hex public key is the normal case here and
    a preview that clips the value it exists to show is worse than none. */
 .preview code { overflow-wrap: anywhere; }
-.preview code.bad { color: var(--danger); font-style: italic; }
+.preview code.bad { color: var(--danger-ink); font-style: italic; }
 
 .pill {
-  font-size: 10px; text-transform: uppercase; letter-spacing: .05em;
+  font-size: 11px; letter-spacing: .05em;
   padding: 1px 6px; border: 1px solid var(--hairline); border-radius: var(--r-pill);
-  color: var(--text-tertiary); white-space: nowrap;
+  color: var(--text-secondary); white-space: nowrap;
 }
 .pill.ok { color: var(--sign-positive); border-color: var(--sign-positive); }
 .pill.warn { color: var(--alert); border-color: var(--alert); }
@@ -1608,7 +1720,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   margin-top: var(--s-6); margin-bottom: var(--s-1);
 }
 .rep-document-text {
-  font-family: var(--mono); font-size: 11px; line-height: 1.5;
+  font-family: var(--mono); font-size: 12px; line-height: 1.5;
   white-space: pre-wrap; overflow-wrap: anywhere;
   max-height: 420px; overflow: auto; margin: var(--s-2) 0 0;
   color: var(--text-secondary);
@@ -1620,15 +1732,15 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
  */
 
 .subtabs {
-  display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 14px;
+  display: flex; flex-wrap: wrap; gap: 0 22px; margin-bottom: 18px;
   border-bottom: 1px solid var(--hairline);
 }
 .subtab {
   background: none; border: none; border-bottom: 2px solid transparent;
-  color: var(--text-tertiary); font: inherit; font-size: 12px;
-  padding: 6px var(--s-3); cursor: pointer;
+  color: var(--text-secondary); font: 500 13px var(--ui);
+  padding: 8px 0 10px; cursor: pointer;
 }
-.subtab:hover { color: var(--text-secondary); }
+.subtab:hover { color: var(--text-primary); }
 .subtab[aria-selected="true"] {
   color: var(--text-primary); border-bottom-color: var(--accent);
 }
@@ -1638,15 +1750,19 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .subtab-badge {
   display: inline-block; margin-left: 6px; min-width: 15px; padding: 0 var(--s-1);
   border-radius: var(--r-pill); background: var(--danger); color: var(--void);
-  font-size: 10px; font-weight: 700; line-height: 15px; text-align: center;
+  font-size: 11px; font-weight: 700; line-height: 15px; text-align: center;
 }
 .subtab-badge[hidden] { display: none; }
 /* Amber on Readiness when nothing blocks and a blocking check passes with a caveat: it wants
    reading and refuses nothing, so it takes the ordinary failed check's colour, never red. */
 .subtab-badge.warn { background: var(--alert); }
 
-.row-card { padding: 10px var(--s-3); margin-bottom: 6px; }
-.row-card.compact { padding: 7px var(--s-3); }
+/* A record in a list: a row with one rule under it. Its state is a bar at its left edge and a
+   word, never the box it sits in. */
+.row-card, .card.row-card { background: none; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0;
+                            padding: 14px var(--s-4); margin: 0; }
+.row-card.compact, .card.row-card.compact { padding: 11px var(--s-4); }
+.row-card:hover { background: var(--wash-1); }
 /* Verify this claim, under a queue card. */
 .unverified-verify { margin-top: 6px; }
 
@@ -1701,7 +1817,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap;
 }
 .row-title {
-  font-weight: 600; font-size: 13px; overflow-wrap: anywhere;
+  font-weight: 600; font-size: 14px; overflow-wrap: anywhere;
 }
 
 /* The triage score. Tabular figures so a column of them lines up, which is
@@ -1709,7 +1825,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    inspection. */
 .score {
   font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px;
-  min-width: 2.6em; text-align: right; color: var(--text-tertiary);
+  min-width: 2.6em; text-align: right; color: var(--text-secondary);
 }
 .score.hot { color: var(--accent); }
 
@@ -1717,17 +1833,14 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   display: flex; flex-wrap: wrap; gap: var(--s-1) 14px; margin-top: 5px;
 }
 .fact { display: inline-flex; align-items: baseline; gap: 5px; }
-.fact-k {
-  font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
-  color: var(--text-tertiary);
-}
+.fact-k { font-size: 12px; color: var(--text-secondary); }
 .fact-v {
-  font-size: 12px; color: var(--text-secondary);
+  font-size: 12px; color: var(--text-primary);
   font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
-.fact.bad .fact-v { color: var(--danger); }
+.fact.bad .fact-v { color: var(--danger-ink); }
 .fact.warn .fact-v { color: var(--alert); }
-.fact.muted .fact-v { color: var(--text-tertiary); font-style: italic; }
+.fact.muted .fact-v { color: var(--text-secondary); font-style: italic; }
 /* A vendor key's fingerprint in groups of four, and the live comparison with a published one,
    group by group. The comparison is informative: the server decides. */
 .pgpkey-fpr { font-family: var(--mono); font-size: 12px;
@@ -1738,13 +1851,13 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
              border-radius: var(--r-sm); }
 .fpr-group.match { color: var(--sign-positive);
                    border-color: var(--sign-positive); }
-.fpr-group.miss { color: var(--danger); border-color: var(--danger); }
+.fpr-group.miss { color: var(--danger-ink); border-color: var(--danger); }
 .pgpkey-panel { display: flex; flex-direction: column; gap: 6px; }
 /* A reference line under a row: a label and a copyable id, quieter than
    the facts because it is for pasting, not reading. */
 .adm-id, .tomb-ref { display: flex; align-items: center; gap: 6px;
                      margin: 6px 0 0; }
-.adm-id code, .tomb-ref code { font-size: 11px; color: var(--text-secondary);
+.adm-id code, .tomb-ref code { font-size: 12px; color: var(--text-secondary);
                                overflow-wrap: anywhere; }
 /* A compartment's rename fields wrap to a line each on a phone rather than squeezing the label. */
 .adm-rename .row-form > .field { flex: 1 1 14em; }
@@ -1815,14 +1928,14 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 /* The reason a row looks the way it does. A score with no reason is a
    number an analyst learns to ignore. */
 .why {
-  font-size: 11px; color: var(--text-tertiary); margin: 6px 0 0;
+  font-size: 12px; color: var(--text-secondary); margin: 6px 0 0;
   border-left: 2px solid var(--hairline); padding-left: var(--s-2);
 }
 
 .chips { display: inline-flex; gap: var(--s-1); flex-wrap: wrap; }
-.chip.compartment { color: var(--alert); border-color: var(--alert); }
-.chip.ok { color: var(--sign-positive); border-color: var(--sign-positive); }
-.chip.warn { color: var(--alert); border-color: var(--alert); }
+.chip.compartment { color: var(--alert); background: var(--alert-soft); }
+.chip.ok { color: var(--sign-positive); background: var(--positive-soft); }
+.chip.warn { color: var(--alert); background: var(--alert-soft); }
 
 .row-actions { display: flex; gap: 6px; margin-top: var(--s-2); flex-wrap: wrap; }
 /* A key lookup's decline reason sits on the row beside its button, not at the base input
@@ -1834,7 +1947,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .fragment {
   margin: var(--s-2) 0 0; padding: var(--s-2); max-height: 11em; overflow: auto;
   background: var(--surface-3); border: 1px solid var(--hairline);
-  border-radius: var(--r-sm); font-size: 11px; white-space: pre-wrap;
+  border-radius: var(--r-sm); font-size: 12px; white-space: pre-wrap;
   overflow-wrap: anywhere; color: var(--text-secondary);
 }
 
@@ -1882,15 +1995,15 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .ach-el-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ach-el-claim {
   display: flex; align-items: baseline; gap: 6px; margin-top: 3px;
-  min-width: 0; font-size: 11px; color: var(--text-tertiary);
+  min-width: 0; font-size: 12px; color: var(--text-secondary);
 }
-.ach-el-claim .grading { font-size: 11px; padding: 0 var(--s-1); }
+.ach-el-claim .grading { font-size: 12px; padding: 0 var(--s-1); }
 .ach-el-weight { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ach-el-why {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .ach-hh {
-  color: var(--text-tertiary); font-weight: 600; min-width: 3.5em;
+  color: var(--text-secondary); font-weight: 600; min-width: 3.5em;
   cursor: help;
 }
 /* The key and, under it, the statement it stands for: a tooltip alone never reaches keyboard,
@@ -1901,11 +2014,11 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .ach-hh-text {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   max-width: 12em; margin: 2px auto 0; overflow: hidden;
-  font-size: 11px; font-weight: 400; line-height: 1.3;
+  font-size: 12px; font-weight: 400; line-height: 1.3;
   color: var(--text-secondary);
 }
 .ach-hh-retired .ach-hh-key,
-.ach-hh-retired .ach-hh-text { color: var(--text-tertiary); font-style: italic; }
+.ach-hh-retired .ach-hh-text { color: var(--text-secondary); font-style: italic; }
 /* A cell is a control. The button fills the cell so the whole square is the target, inherits
    the stance colour from the <td>'s class, and shows a real focus ring: the matrix is worked by
    keyboard as often as by mouse. */
@@ -1922,7 +2035,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .ach-cell-btn:disabled { cursor: default; }
 .ach-cell-btn:disabled:hover { background: transparent; }
 /* A cell with a note says so on the grid; the note itself is in the tooltip and the chooser. */
-.ach-cell-btn.has-note::after { content: " ¶"; color: var(--text-tertiary); }
+.ach-cell-btn.has-note::after { content: " ¶"; color: var(--text-secondary); }
 /* A blank a live hypothesis still needs, on an unfinished row or the next test's row: outlined
    in the row's own amber so the gap is on the grid, not the faintest mark on the page. */
 .ach-table td.st-gap { outline: 1px dashed var(--alert); outline-offset: -3px; }
@@ -1941,7 +2054,14 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .stance-clear { margin-right: auto; }
 /* The decision sheet's status words, left-aligned beside their meaning. */
 .stance-option .decide-k { min-width: 7em; text-align: left; }
-.share-sheet { width: min(720px, 100%); max-height: 84vh; overflow: auto; }
+.share-sheet { width: min(720px, 100%); }
+/* A sheet that is read scrolls under its own head, so its title and Close are never out of reach. */
+.account-sheet, .share-sheet, .case-sheet, .tour-sheet, .keys-sheet {
+  max-height: min(84vh, calc(100dvh - 48px)); overflow: auto; padding: 0 22px 20px; }
+.sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--s-3);
+              padding: 14px 0 12px; margin-bottom: var(--s-1); background: var(--surface-2);
+              border-bottom: 1px solid var(--hairline); }
+.sheet-head > :first-child { flex: 1; min-width: 0; }
 .share-roster { display: flex; flex-direction: column; }
 .share-row .row-actions { margin-top: var(--s-1); }
 .share-form { display: flex; flex-direction: column; gap: var(--s-2);
@@ -1962,7 +2082,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .stance-actions { display: flex; justify-content: flex-end; gap: var(--s-2); }
 /* The case record and the status dialog: the palette sheet again, the record's facts as a
    two-column list. */
-.case-sheet { width: min(640px, 100%); max-height: 84vh; overflow: auto; }
+.case-sheet { width: min(640px, 100%); }
 .case-facts {
   display: grid; grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--s-1) var(--s-3); margin: 0; font-size: 12px;
@@ -1979,11 +2099,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 /* -- the walkthrough: first-sign-in tour and Getting started --
    The palette sheet again. Colours are tokens only; nothing here animates but the spotlight's
    ring, which stands still under reduced motion. */
-.tour-sheet { width: min(600px, 100%); max-height: 84vh; overflow: auto; }
-.tour-head {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: var(--s-2);
-}
+.tour-sheet { width: min(600px, 100%); }
 .tour-step { margin: 0; font-variant-numeric: tabular-nums; }
 .tour-body {
   display: flex; flex-direction: column; gap: var(--s-2);
@@ -2025,19 +2141,19 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   .tour-spot { transition: none; }
 }
 .ach-diag {
-  font-variant-numeric: tabular-nums; color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums; color: var(--text-secondary);
 }
 
 /* Inconsistent (against) is the loud end, because it is the end the
    method ranks on. */
-.st-cc { color: var(--danger); font-weight: 600; }
-.st-c  { color: var(--danger); }
-.st-n  { color: var(--text-tertiary); }
+.st-cc { color: var(--danger-ink); font-weight: 600; }
+.st-c  { color: var(--danger-ink); }
+.st-n  { color: var(--text-secondary); }
 .st-s  { color: var(--text-secondary); }
 .st-ss { color: var(--sign-positive); }
 /* Same trap as .chip.conf-LOW: tertiary at 45% composited to 1.83:1.
    Tertiary already reads as "absent"; it does not need the alpha too. */
-.st-none { color: var(--text-tertiary); }
+.st-none { color: var(--text-secondary); }
 
 /* Evidence that says the same thing about every hypothesis. Kept in the
    record and excluded from the ranking. Dimmed rather than hidden,
@@ -2048,17 +2164,17 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 /* The ranking's own scores and keys. A non-zero inconsistency is evidence against, so it takes
    the matrix's "against" red, not the shared `.score.hot` accent of a winning chip. The H key
    ties a card to its matrix column without the column's tooltip. */
-.score.against { color: var(--danger); }
+.score.against { color: var(--danger-ink); }
 /* "against 0.49": the word goes with the number, so the triage score's fixed width would cut it. */
 .score.ach-score { min-width: 0; white-space: nowrap; }
 .ach-hkey {
-  font-size: 11px; font-weight: 600; color: var(--text-tertiary);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 .ach-next { margin: var(--s-2) 0 var(--s-3); }
 .ach-next-go { margin-left: var(--s-1); }
 /* Ruled-out hypotheses follow the ranking under their own heading. */
-.ach-retired-head { margin: var(--s-3) 0 var(--s-2); color: var(--text-tertiary); }
+.ach-retired-head { margin: var(--s-3) 0 var(--s-2); color: var(--text-secondary); }
 .ach-diag .chip { vertical-align: baseline; }
 
 /* A row not yet finished. Not dimmed like the one above: "settles nothing" and "not entered
@@ -2066,11 +2182,6 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    the cheapest work on the screen. Marked as an action instead. */
 .row-incomplete { border-left: 2px solid var(--alert); }
 
-/* The Inbox's own heading, so it does not fall back to the browser's default <h2> size. */
-.pane-title {
-  font-size: 18px; font-weight: 600; margin: 0;
-  color: var(--text-primary);
-}
 
 .row-incomplete .ach-el-name::after {
   content: " ·"; color: var(--alert); font-weight: 700;
@@ -2106,17 +2217,18 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
  */
 
 .danger-tab .rail-glyph { color: var(--sign-negative); }
-.danger-tab[aria-selected="true"] .rail-glyph { color: var(--danger); }
+.danger-tab[aria-selected="true"] .rail-glyph { color: var(--danger-ink); }
 
-.sample-card { border-left: 3px solid var(--artefact-malware); }
-.sample-card:hover { border-left-color: var(--danger); }
-/* The row whose card is open, directly below it. Marked by an edge and a wash, never by hue
+.card.row-card.sample-card { box-shadow: inset 3px 0 var(--artefact-malware); }
+/* The row whose card is open, beside the list. Marked by an edge and a wash, never by hue
    alone; `aria-current` says it to a screen reader. */
-.sample-card.is-open {
-  border-color: var(--accent-edge); border-left-color: var(--danger);
-  background: var(--accent-wash);
-}
-#smp-list > #smp-detail { margin: 0 0 var(--s-3) var(--s-4); }
+.card.row-card.is-open { background: var(--accent-wash); box-shadow: inset 3px 0 var(--accent); }
+.sample-card { position: relative; }
+.sample-card > .row-head { padding-right: 60px; column-gap: 5px; }
+.sample-card .row-title { font-size: 13px; }
+.sample-card .smp-open { position: absolute; top: 10px; right: var(--s-3); }
+/* The open message or capture: the card below has the rest. */
+#pane-deception .row-card.is-open > :not(.row-head):not(.facts):not(.btn) { display: none; }
 
 /* The lab's own work on the card: the assign picker, the record form, and each analysis's
    findings and extracted selectors. */
@@ -2133,11 +2245,11 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--s-3);
   margin: 6px 0 0; font-size: 12px;
 }
-.kv dt { color: var(--text-tertiary); margin: 0; }
+.kv dt { color: var(--text-secondary); margin: 0; }
 .kv dd { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
 .selector-list { margin-top: var(--s-2); display: flex; flex-direction: column; gap: var(--s-1); }
 .selector-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: baseline; }
-.selector-row code { font-size: 11px; overflow-wrap: anywhere; }
+.selector-row code { font-size: 12px; overflow-wrap: anywhere; }
 .check-list { display: flex; flex-wrap: wrap; gap: var(--s-1) 14px; }
 /* The Feeds and Sources forms group their radios and the authority's source checklist in a
    fieldset that must not draw the browser's box inside a row form. */
@@ -2176,7 +2288,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .person { color: var(--text-primary); }
 /* A custody row the product wrote on nobody's request: named as the product, set apart from a
    person's name. */
-.person.is-automated { color: var(--text-tertiary); font-style: italic; }
+.person.is-automated { color: var(--text-secondary); font-style: italic; }
 
 /* Entropy as a bar. The number alone means nothing to anybody who does not
    do this daily; the bar puts ~7.9 (packed) and ~4 (text) in immediate
@@ -2192,25 +2304,25 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 }
 .meter-fill.hot { background: var(--artefact-malware); }
 .meter-val {
-  font-family: var(--mono); font-size: 11px; color: var(--text-secondary);
+  font-family: var(--mono); font-size: 12px; color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 /* State, as a colour an analyst can scan a column for. */
-.chip.state-quarantined { color: var(--alert); border-color: var(--alert); }
-.chip.state-triaged { color: var(--accent); border-color: var(--accent-dim); }
+.chip.state-quarantined { color: var(--alert); background: var(--alert-soft); }
+.chip.state-triaged { color: var(--accent); background: var(--accent-wash); }
 .chip.state-assigned { color: var(--actor-persona);
-                       border-color: var(--actor-persona); }
+                       background: var(--wash-3); }
 .chip.state-analysis { color: var(--actor-person);
-                       border-color: var(--actor-person); }
+                       background: var(--wash-3); }
 .chip.state-reported { color: var(--sign-positive);
-                       border-color: var(--sign-positive); }
-.chip.state-rejected { color: var(--text-tertiary);
+                       background: var(--positive-soft); }
+.chip.state-rejected { color: var(--text-secondary);
                        text-decoration: line-through; }
 .chip.family { color: var(--artefact-malware);
-               border-color: var(--artefact-malware); }
-.chip.conf-HIGH { color: var(--sign-positive); border-color: var(--sign-positive); }
-.chip.conf-MODERATE { color: var(--alert); border-color: var(--alert); }
+               background: var(--malware-soft); }
+.chip.conf-HIGH { color: var(--sign-positive); background: var(--positive-soft); }
+.chip.conf-MODERATE { color: var(--alert); background: var(--alert-soft); }
 /* NOT --text-tertiary. `.conf-LOW` already applies opacity to this same
    element, and a dim colour under a dim alpha composited to 1.83:1. The
    opacity alone carries the encoding. */
@@ -2220,10 +2332,10 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    survives contact with its subject, so the levels are coloured by
    consequence rather than by status. */
 .chip.exposure-NONE { color: var(--sign-positive);
-                      border-color: var(--sign-positive); }
-.chip.exposure-VENDOR { color: var(--alert); border-color: var(--alert); }
+                      background: var(--positive-soft); }
+.chip.exposure-VENDOR { color: var(--alert); background: var(--alert-soft); }
 .chip.exposure-PUBLIC {
-  color: var(--danger); border-color: var(--danger);
+  color: var(--danger-ink); border-color: var(--danger);
   background: var(--danger-soft); font-weight: 600;
 }
 /* The provider registry and a case's lookups wear the same exposure chips. An open exposure
@@ -2237,8 +2349,8 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .banner-legal {
   display: block; border-left: 3px solid var(--alert);
   background: var(--alert-wash); padding: var(--s-3) var(--s-4);
-  border-radius: var(--r-ctl); margin-bottom: var(--s-4); font-size: 12px;
-  line-height: 1.6; color: var(--text-secondary);
+  border-radius: 0; margin-bottom: var(--s-4); font-size: 13px; border-top: 0; border-right: 0; border-bottom: 0;
+  line-height: 1.6; color: var(--text-primary); box-shadow: none;
 }
 .banner-legal strong { color: var(--alert); }
 .banner-legal .facts { margin-top: var(--s-2); }
@@ -2286,8 +2398,8 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    ACCEPTED is quiet, because nothing is waiting. */
 .chip.review-PROPOSED { color: var(--text-primary); border-style: dashed; }
 .chip.review-DISPUTED { color: var(--text-primary);
-                        border-color: var(--text-secondary); }
-.chip.review-ACCEPTED { color: var(--text-tertiary); }
+                        background: var(--wash-3); }
+.chip.review-ACCEPTED { color: var(--text-secondary); }
 .insp-review-form { margin-top: var(--s-2); }
 
 /* Tag chips. Neutral by design: a tag is an analyst's overlay, not a finding, and colouring it
@@ -2295,14 +2407,18 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 /* Correct / Retire, under the selected element's label. Ghost buttons on
    purpose: these are consequential but not the primary action in the
    inspector, and a filled button here would compete with the analysis. */
-.insp-actions { display: flex; gap: 6px; margin: var(--s-2) 0 var(--s-1); }
+.insp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s-3) 0 0; }
+.insp-actions .btn { padding: 4px 8px; white-space: nowrap; }
+.insp-actions #btn-link-from, .insp-actions #btn-link-to { order: -1; border-color: var(--hairline-strong);
+                                                           background: var(--wash-2); color: var(--text-primary); }
+.insp-actions #btn-edit-element { margin-left: auto; }
 
 /* The audit pane's button row. A class, not a `style=` attribute: the UI
    ships `style-src 'self'` with no 'unsafe-inline', so an inline style is
    silently dropped by the browser and the row loses its spacing with
    nothing in the console to say why. */
 .audit-actions { gap: var(--s-2); align-items: center; }
-.danger-text { color: var(--danger); }
+.danger-text { color: var(--danger-ink); }
 .danger-text:hover { border-color: var(--danger); }
 
 /* ── the readiness register's blocking banner ──────────────────────────
@@ -2313,58 +2429,56 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    `.banner`, which is fixed in the corner stack and dismissable: this sits in the flow and
    cannot be dismissed. The 12% fill is on the heading only, so the checks the operator acts on
    are not on the loudest ground on the pane. */
-.rdy-blocking {
-  border: 1px solid var(--danger);
-  border-left: 3px solid var(--danger);
-  background: var(--surface-2);
-  border-radius: var(--r-ctl);
-  margin-bottom: var(--s-4);
-  /* So the heading's fill stops at the rounded corner rather than
-     squaring it off. */
-  overflow: hidden;
-}
-.rdy-blocking-head {
-  margin: 0; padding: var(--s-3) var(--s-4);
-  background: var(--danger-soft);
-  font-size: 12px; line-height: 1.6;
-  color: var(--text-secondary);
-}
-.rdy-blocking-head strong { color: var(--danger); }
-.rdy-blocking-list {
-  list-style: none; margin: 0; padding: 0 var(--s-4) var(--s-3);
-}
+.rdy-law { margin: 0 0 var(--s-3); }
+.rdy-blocking { border-left: 3px solid var(--danger); margin-bottom: var(--s-6); }
+.rdy-blocking-head { margin: 0; padding: 10px var(--s-4); background: var(--danger-soft); line-height: 1.55; }
+.rdy-blocking-head strong { font-weight: 600; margin-right: var(--s-2); }
+.rdy-blocking-list { list-style: none; margin: 0; padding: 0; }
 .rdy-blocking-item {
-  padding: var(--s-2) 0; border-top: 1px solid var(--danger-edge);
+  display: grid; grid-template-columns: minmax(0, 1.6fr) 100px minmax(0, 1.2fr) 190px; align-items: center;
+  gap: var(--s-1) var(--s-4); padding: 9px var(--s-4); border-bottom: 1px solid var(--hairline);
 }
-.rdy-blocking-item:first-child { border-top: 0; padding-top: var(--s-3); }
-.rdy-blocking-name {
-  font-family: var(--mono); font-size: 12px; font-weight: 600;
-  color: var(--text-primary);
-}
-/* The blocking row in the list below, so the banner and the list agree. Its red rule overrides
-   the amber of `.row-incomplete` rather than doubling it. The row's BLOCKING chip is set in
-   app.js, since only the row knows whether the check passed: `chip subtle` while it passes,
-   `chip bad` when it fails, never the amber `chip warn`. */
-.rdy-row-blocking { border-left-color: var(--danger); }
-/* A pass with a caveat, drawn outside the fold of passing rows: the amber rule of a row that
-   wants attention, beside a green PASS chip and an amber CAVEAT. */
-.rdy-row-caveat { border-left: 2px solid var(--alert); }
+.rdy-blocking-item > .why { grid-column: 1 / -1; }
+.rdy-blocking-name, .rdy-blocking-name > summary, .rdy-row-head > .more > summary {
+  font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.rdy-blocking-item > .more { margin: 0; }
+.rdy-blocking-item > .chip, .rdy-blocking-item > .btn { justify-self: start; }
+.rdy-blocking-item:has(.more[open]) { align-items: start; }
+#rdy-summary { flex: 1; max-width: none; }
+.rdy-detail { font-weight: 400; margin: var(--s-2) 0 var(--s-1) 14px; }
+.rdy-detail > .mono-sm { color: var(--text-secondary); }
+.rdy-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s-6) 48px; }
+.rdy-cols > section:only-child { grid-column: 1 / -1; }
+.rdy-cols > section > .h-md { margin-bottom: var(--s-2); }
+.rdy-row { padding: 9px 0; border-bottom: 1px solid var(--hairline); }
+.rdy-row-head { display: flex; align-items: flex-start; gap: var(--s-2); }
+.rdy-row-head > .more { flex: 1; min-width: 0; margin: 0; }
+.rdy-row > .help { margin: var(--s-1) 0 0 14px; }
+/* A pass with a caveat: the words are the warning, beside a green PASS and an amber CAVEAT. */
+.rdy-row-caveat > .help.warn { color: var(--text-secondary); }
 /* The passing checks, folded under one line so the failures are what the operator reads. */
+.rdy-passing { margin-top: var(--s-6); }
 .rdy-passing > summary { cursor: pointer; color: var(--text-secondary);
-                         font-size: 12px; margin: var(--s-1) 0 var(--s-2); }
-.rdy-goto { margin-top: 6px; }
+                         font-size: 13px; margin: var(--s-1) 0 var(--s-2); }
+.rdy-goto { margin: 0; }
+.comms-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--s-4);
+              align-items: start; margin-bottom: var(--s-4); }
+.comms-pair > * { margin: 0; }
+#comms-correlate-form > .h-md { flex: 1 0 100%; margin: 0; }
+#pane-comms form.stack .btn { align-self: flex-start; }
+#pane-comms > * + section, #pane-comms > * + .h-md { margin-top: var(--s-6); }
 
 .tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-chip { display: inline-flex; align-items: center; gap: 5px; }
 .tag-scope {
-  font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em;
+  font-size: 11px;
   color: var(--text-secondary); opacity: 0.8;
 }
 .tag-x {
   border: 0; background: none; cursor: pointer; padding: 0 1px;
   color: var(--text-secondary); font-size: 13px; line-height: 1;
 }
-.tag-x:hover { color: var(--danger); }
+.tag-x:hover { color: var(--danger-ink); }
 .tag-x:disabled { opacity: 0.4; cursor: default; }
 
 
@@ -2376,10 +2490,10 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   flex-wrap: wrap;
 }
 .hash-line code {
-  font-family: var(--mono); font-size: 11px; color: var(--text-secondary);
+  font-family: var(--mono); font-size: 12px; color: var(--text-secondary);
   overflow-wrap: anywhere; user-select: all;
 }
-.btn.tiny { padding: 1px 6px; font-size: 10px; }
+.btn.tiny { padding: 1px 6px; font-size: 11px; }
 /* F11 M and F12 J. Static triage, similar samples and the rule sets.
    Tokens only; nothing here is set from script. */
 .triage-run { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline;
@@ -2389,7 +2503,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .yara-rule { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px;
              align-items: baseline; }
 .yara-rule .kv { flex-basis: 100%; }
-.chip.yara-hit { color: var(--alert); border-color: var(--alert); font-weight: 600; }
+.chip.yara-hit { color: var(--alert); background: var(--alert-soft); font-weight: 600; }
 .yara-earlier > summary, .similar-panel > summary, .rule-source > summary,
 .compile-report > summary, .ruleset-upload > summary,
 .ruleset-form > summary { cursor: pointer; font-size: 12px;
@@ -2398,29 +2512,45 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
                 margin: var(--s-2) 0; }
 .narrow-num { width: 6em; }
 .similar-results, .smp-hash-search + .rows { margin-top: 6px; }
-.smp-hash-search { flex-wrap: wrap; gap: var(--s-2); align-items: flex-end;
-                   margin: 6px 0 10px; }
-.smp-hash-search .input { flex: 1 1 260px; min-width: 0;
+/* The queue has the whole width until a sample is opened; then the sample has its own column and
+   its own scroll, and the queue stays where it was. */
+.smp-split.has-detail { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 20px; align-items: start; }
+.smp-split > * { min-width: 0; }
+.smp-split.has-detail > .detail-card {
+  position: sticky; top: 0; margin: 0; max-height: calc(100vh - var(--appbar-h) - 32px); overflow-y: auto; }
+.smp-detail-head { position: sticky; top: -20px; z-index: 2; justify-content: space-between; margin: -20px 0 var(--s-2);
+                   padding: var(--s-3) 0; background: var(--surface-1); border-bottom: 1px solid var(--hairline); }
+.detail-card .card.sub { background: none; border: 0; border-top: 1px solid var(--hairline); border-radius: 0;
+                         margin: 0; padding: var(--s-4) 0; }
+.detail-card .card.sub:first-child { border-top: 0; padding-top: 0; }
+.detail-card > .pane-head > .h-sm { flex: 1; min-width: 0; font-size: 17px; overflow-wrap: anywhere; }
+.detail-card .h-xs { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.smp-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+             gap: var(--s-2) var(--s-6); margin-bottom: var(--s-3); }
+.smp-tools > * { margin: 0; }
+.smp-hash-search { flex-wrap: nowrap; gap: var(--s-2); align-items: center; }
+.smp-hash-search > .field { flex: none; }
+.smp-hash-search .input { flex: 1 1 220px; width: auto; min-width: 0;
                           font-family: var(--mono); font-size: 12px; }
 .ruleset-version { margin-top: var(--s-2); }
 .rule-text {
   max-height: 24em; overflow: auto; margin: var(--s-2) 0 0; padding: var(--s-2);
   background: var(--surface-1); border: 1px solid var(--hairline);
-  border-radius: var(--r-sm); font-family: var(--mono); font-size: 11px;
+  border-radius: var(--r-sm); font-family: var(--mono); font-size: 12px;
   color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .rule-source .btn { margin: var(--s-1) var(--s-1) 0 0; }
 .btn.tiny.is-ok { color: var(--sign-positive); border-color: var(--sign-positive); }
-.btn.subtle { background: transparent; color: var(--text-tertiary); }
+.btn.subtle { background: transparent; color: var(--text-secondary); }
 .btn.subtle:hover { color: var(--text-primary); background: var(--surface-2); }
-.btn.danger { color: var(--danger); border-color: var(--danger-edge); }
+.btn.danger { color: var(--danger-ink); border-color: var(--danger-edge); }
 .btn.danger:hover:not([disabled]) {
   background: var(--danger-soft); border-color: var(--danger);
 }
 
 .card.sub { background: var(--surface-0); padding: var(--s-3) 14px; margin-top: 10px; }
 .card.sub.danger { border-color: var(--sign-negative); }
-.card.sub.danger > summary { color: var(--danger); cursor: pointer;
+.card.sub.danger > summary { color: var(--danger-ink); cursor: pointer;
                              font-weight: 600; font-size: 12px; }
 /* The rejection's confirmation: names the sample and the disposition before anything is sent. */
 .confirm-box {
@@ -2453,8 +2583,8 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .glass-granted { font-weight: 600; margin: var(--s-2) 0 var(--s-1); }
 .glass-live { border-color: var(--danger-edge); background: var(--danger-soft); }
 .glass-note { width: 100%; margin-top: var(--s-2); font-size: 12px; }
-.h-xs { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
-        color: var(--text-tertiary); margin: 0 0 6px; }
+.h-xs { font-size: 12px;
+        color: var(--text-secondary); margin: 0 0 6px; }
 .row-card.inner { background: var(--surface-1); margin-top: var(--s-2); }
 .rule { border: 0; border-top: 1px solid var(--hairline); margin: var(--s-3) 0 0; }
 .rules { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.65;
@@ -2463,18 +2593,18 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .rules strong { color: var(--text-primary); }
 .why.gaps { border-left-color: var(--alert); color: var(--alert); }
 /* Not screened for prohibited content: the gap with legal consequences, named and pinned first. */
-.why.gaps.unscreened { border-left-color: var(--danger); color: var(--danger); }
+.why.gaps.unscreened { border-left-color: var(--danger); color: var(--danger-ink); }
 .gap-list .gap-unscreened,
-.gap-list .gap-unscreened strong { color: var(--danger); }
+.gap-list .gap-unscreened strong { color: var(--danger-ink); }
 /* Each gap's status in words, and the checks that do not apply listed apart from those not
    done. */
 .gap-status {
-  margin-left: 6px; font-size: 11px; color: var(--text-tertiary);
+  margin-left: 6px; font-size: 12px; color: var(--text-secondary);
 }
-.gap-status.gap-failed { color: var(--danger); }
+.gap-status.gap-failed { color: var(--danger-ink); }
 .gap-status.gap-pending { color: var(--alert); }
 .gap-na-head { display: block; margin-top: var(--s-2); }
-.gap-list.gap-na { color: var(--text-tertiary); }
+.gap-list.gap-na { color: var(--text-secondary); }
 .selectable { user-select: all; }
 .is-highlighted {
   outline: 1px solid var(--alert); outline-offset: 3px; border-radius: var(--r-sm);
@@ -2502,7 +2632,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 .timeline-item.is-notable .timeline-dot { background: var(--alert); }
 /* A failed integrity check is a tamper alarm, not another custody event. */
 .timeline-item.is-alarm .timeline-dot { background: var(--danger); }
-.timeline-item.is-alarm .custody-what { color: var(--danger); font-weight: 600; }
+.timeline-item.is-alarm .custody-what { color: var(--danger-ink); font-weight: 600; }
 
 .detail-card { margin-top: 14px; }
 
@@ -2575,7 +2705,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   to   { opacity: 1; transform: none; }
 }
 .msg.ok { color: var(--sign-positive); border-left-color: var(--sign-positive); }
-.msg.bad { color: var(--danger); border-left-color: var(--danger); }
+.msg.bad { color: var(--danger-ink); border-left-color: var(--danger); }
 .msg.warn { color: var(--alert); border-left-color: var(--alert); }
 
 /* Focus, once, everywhere. Keyboard navigation is not a nicety in a tool
@@ -2635,11 +2765,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 
 
 /* ── the keyboard sheet (`?`) ──────────────────────────────────────────── */
-.keys-sheet {
-  max-width: 640px; padding: 20px 22px; text-align: left;
-  /* Capped so on a short viewport Close stays on screen. */
-  max-height: min(84vh, calc(100dvh - 48px)); overflow-y: auto;
-}
+.keys-sheet { max-width: 640px; text-align: left; }
 .keys-grid { margin: 14px 0; }
 .keys-grid .h-xs { margin-top: 14px; }
 .keys-grid .h-xs:first-child { margin-top: 0; }
@@ -2652,16 +2778,15 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   margin: 0; font-size: 12px; color: var(--text-secondary);
   line-height: 1.5;
 }
-.keys-sheet .btn { margin-top: var(--s-3); }
+
 
 /* --- deception pane: phishing / vishing / BEC (docs/19) ---------------- */
 
-.chip.good { color: var(--sign-positive); border-color: var(--sign-positive); }
-.chip.subtle { color: var(--text-tertiary); }
+.chip.good { color: var(--sign-positive); background: var(--positive-soft); }
+.chip.subtle { color: var(--text-secondary); }
 
 .h-xs {
-  font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--text-tertiary);
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
   margin: 0 0 6px;
 }
 .sub-card {
@@ -2700,9 +2825,9 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 
 /* The Received chain's boundary: a neutral chip stating the finding, not a green one on the
    attacker's own server, and a labelled rule where trust ends. */
-.chip.boundary-chip { color: var(--text-primary); border-color: var(--hairline-strong); }
+.chip.boundary-chip { color: var(--text-primary); background: var(--wash-3); }
 .trust-rule {
-  margin: 2px 0; padding: var(--s-1) 0; font-size: 11px; font-weight: 600;
+  margin: 2px 0; padding: var(--s-1) 0; font-size: 12px; font-weight: 600;
   color: var(--alert); border-top: 2px solid var(--alert-edge);
   border-bottom: 1px solid var(--hairline-soft);
 }
@@ -2790,7 +2915,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 }
 .copy-btn {
   flex: none; border: 0; background: none; cursor: pointer;
-  color: var(--text-tertiary); font-size: 12px; line-height: 1;
+  color: var(--text-secondary); font-size: 12px; line-height: 1;
   padding: 1px 3px; border-radius: var(--r-sm); opacity: 0;
   transition: opacity 90ms ease, color 90ms ease, background-color 90ms ease;
 }
@@ -2810,28 +2935,31 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    cannot be read inside @media, so the scale is written out here, once.
 
      name      query                 what changes
-     wide      min-width 1500px      the inspector gets its wide column back
-     below it  max-width 1500px      the account pill keeps its words only in its name; the palette
+     wide      min-width 1500px      a wider rail
+     below it  max-width 1500px      the account button keeps its role only in its name; the palette
                                      label gives way while a break-glass grant is live
-     laptop    max-width 1320px      narrower inspector; the palette is an icon and a key cap; the
-                                     grant's end time gives way
-     compact   max-width 1180px      narrowest inspector; the case list, search and the similarity
-                                     cards go to one column
-     tablet    max-width  900px      the inspector stacks under the canvas and the shell scrolls
-     phone     max-width  700px      the rail is icons, the panes lose their padding, forms stack
-     short     max-height 820px      a laptop: the rail is icons, the legend packs tighter
+     laptop    max-width 1320px      the palette is an icon and a key cap; the grant's end time gives
+                                     way
+     compact   max-width 1180px      narrowest inspector; a decision sits under its list, not beside
+                                     it; the case list, search and the similarity cards go to one
+                                     column; the app bar may take a second row
+     tablet    max-width  900px      the rail is icons; the inspector stacks under the canvas and the
+                                     shell scrolls
+     phone     max-width  700px      the panes lose their padding, forms stack
+     short     max-height 820px      a laptop: a lower bar, and rows and margins pack tighter
      tiny      max-height 620px      200% zoom and short split screens: everything fixed gives way
      touch     pointer: coarse       44px targets whatever the width, at the cost of height
 
-   Width: the inspector narrows, then stacks under the canvas. Height: the rail's seventeen tabs
-   need about 900px, which no laptop has, so the rail scrolls and on a short viewport drops its
-   captions to icons. Dense information design still has to be operable at 200% zoom, so nothing
+   Width: the inspector narrows, then stacks under the canvas. Height: the rail's rows shrink with
+   the window, so all of them fit from 700px up; below that its list scrolls and the two create
+   buttons stay. Dense information design still has to be operable at 200% zoom, so nothing
    here is allowed to clip silently. `prefers-reduced-motion` is not a size and stays with the
    motion rules. */
 
-/* wide: roomy desktops get the inspector back. */
+/* wide: roomy desktops. */
 @media (min-width: 1500px) {
-  :root { --insp-w: 420px; }
+  :root { --rail-w: 164px; }
+  .triage-card, .notification { padding-top: 22px; padding-bottom: 22px; }
 }
 
 /* Below wide. The end time of a live break-glass grant is half of what its chip is for, so on a
@@ -2851,7 +2979,6 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    case is open, the end time (or "not this case") of a grant gives way too: the case's code must
    stay legible. Both stay in the chip's title. */
 @media (max-width: 1320px) {
-  :root { --insp-w: 330px; }
   .appbar-search-label { display: none; }
   .appbar:has(#btn-case-share:not([hidden])) .hdr-glass-until { display: none; }
   .appbar:has(#btn-case-share:not([hidden])) .hdr-glass-where { display: none; }
@@ -2859,21 +2986,41 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
 
 /* compact. */
 @media (max-width: 1180px) {
-  :root { --insp-w: 300px; }
-  .cases-view { grid-template-columns: minmax(0, 1fr); }
+  :root { --insp-w: 320px; }
+  .appbar { padding: 0 var(--s-3); }
+  .cases-view, .split, .smp-split { grid-template-columns: minmax(0, 1fr); }
+  .split > aside { position: static; }
   .search-cols { grid-template-columns: 1fr; }
   .emb-cards { grid-template-columns: 1fr; }
 }
 
-/* tablet. Below this the inspector stops being a column and becomes a drawer under the canvas.
-   The rail keeps its full width: the tiles are --rail-tile wide, and a rail narrower than its own
-   tiles clips them, which is what the previous 48px value did. */
+/* tablet. Below this the inspector stops being a column and becomes a drawer under the canvas,
+   and the rail is its icons. */
 @media (max-width: 900px) {
+  :root { --rail-w: 56px; }
   .workspace {
     grid-template-columns: var(--rail-w) minmax(0, 1fr);
     grid-template-rows: minmax(220px, 1fr) minmax(0, 44%);
   }
-  .rail { grid-row: 1 / span 2; }
+  /* Nothing selected, nothing under the work: an empty inspector took half a small window. */
+  .workspace.insp-off, .workspace.insp-none { grid-template-rows: minmax(0, 1fr); }
+  .workspace.insp-none > .inspector { display: none; }
+  .rail { grid-row: 1 / span 2; padding: var(--s-2) 5px; }
+  .workspace.insp-off > .rail, .workspace.insp-none > .rail { grid-row: 1; }
+  .rail-btn { justify-content: center; padding: 0; min-height: 40px; }
+  /* Icons only here. The captions are hidden from the eye, not from the accessibility tree. */
+  .rail-cap {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  /* The tile with keyboard focus or the pointer shows its own again, since a `title` never appears
+     on focus. Under its icon, because the rail clips anything drawn beside it. */
+  .rail-btn:focus-visible, .rail-btn:hover { flex-direction: column; gap: 2px; }
+  .rail-btn:focus-visible .rail-cap, .rail-btn:hover .rail-cap {
+    position: static; width: auto; max-width: 100%; height: auto; margin: 0; clip: auto; font-size: 11px;
+  }
+  .rail-badge { position: absolute; top: 2px; right: 1px; min-width: 15px; padding: 0 3px; line-height: 15px; }
+  .ev-item { scroll-margin-top: 136px; }   /* the pinned head takes three lines here */
   .inspector { border-left: 0; border-top: 1px solid var(--hairline); }
   .proj-grp.push { margin-left: 0; }
   /* The pane scrolls, not the controls: a capped, scrolling controls row can shrink to nothing,
@@ -2886,18 +3033,12 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   .main { overflow: auto; }
 }
 
-/* phone and split-screen. The rail becomes icon-only, which is the first point at which dropping
-   the captions costs less than the space they take. The captions are hidden from the eye, not
-   from the accessibility tree: see the short-height query below. */
+/* phone and split-screen. */
 @media (max-width: 700px) {
-  :root { --rail-w: 52px; --rail-tile: 46px; }
-  .rail-cap {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-  }
+  :root { --rail-w: 52px; }
   .rail-btn { min-height: 44px; }
   .cases-view { padding: var(--s-3); }
-  .pane { padding: var(--s-3); }
+  .pane { --pane-top: var(--s-3); padding: var(--s-3); }
   .appbar { gap: var(--s-2); padding: 0 var(--s-2); }
   /* A labelled control and its field share a row only while both fit; otherwise the field takes
      the next line whole. A checkbox label may break, since a nowrap label wider than its box
@@ -2913,25 +3054,19 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   .tour-map dd { margin-bottom: var(--s-1); }
 }
 
-/* Where the captions are hidden, a tile with keyboard focus or the pointer shows its own again,
-   since a `title` never appears on focus. Inside the tile, because the rail clips anything drawn
-   beside it. */
-@media (max-width: 700px), (max-height: 820px) {
-  .rail-btn:focus-visible .rail-cap, .rail-btn:hover .rail-cap {
-    position: static; width: auto; height: auto; margin: 0; clip: auto;
-  }
-}
 
-/* short: a laptop at 100% zoom, or any window under ~820px tall, cannot show seventeen captioned
-   tiles. Icons only, and the rail stops being the thing that decides how tall the app is. */
+/* short: a laptop at 100% zoom. The bar and the margins give way; no text shrinks. */
 @media (max-height: 820px) {
-  /* Visually hidden the .sr-only way, not `display: none`, which would take the captions out of
-     the accessibility tree: the caption names the tab at every height. */
-  .rail-cap {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-  }
-  .rail-btn { min-height: 42px; gap: 0; }
+  :root { --appbar-h: 48px; }
+  .rail { padding: var(--s-2); }
+  .pane { --pane-top: 16px; }
+  .cases-view { padding-top: 16px; }
+  .pane-title { margin-bottom: 10px; }
+  .inspector { padding: var(--s-3) var(--s-4); }
+  .insp-sec, .insp-folds { margin-top: 10px; padding-top: 10px; }
+  .card { padding: 14px 18px; }
+  .triage-card { padding-top: 11px; padding-bottom: 11px; }
+  #pane-entities .table td { padding-top: 4px; padding-bottom: 4px; }
   /* The sociogram's chrome gives way too. The key hints go, since they are in the ? sheet and the
      canvas's accessible name. The legend stays whole, packed tighter: a legend scrolled off the
      edge teaches nothing. */
@@ -2944,7 +3079,7 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
    `overflow: hidden` get a scroll fallback instead. */
 @media (max-height: 620px) {
   :root { --appbar-h: 38px; }
-  .rail-btn { min-height: 36px; }
+  .rail-btn { min-height: 30px; }
   .rail-glyph svg { width: 16px; height: 16px; }
   .scrubber { padding: var(--s-1) var(--s-3) var(--s-2); }
   .tl-density { height: 18px; }
@@ -2952,13 +3087,6 @@ th[aria-sort="descending"] .th-sort::after { content: " \2193"; }
   .pane-graph { grid-template-rows: auto minmax(140px, 1fr) auto auto; }
   /* The graph pane scrolls too, so the scrubber and the legend are never cut off. */
   .pane.pane-graph { overflow-y: auto; }
-}
-
-/* The app bar scrolls sideways when its controls do not fit; where that happens (200% zoom, say)
-   a thin scrollbar shows, or All cases and Log out are off the edge with no cue. */
-@media (max-width: 1180px), (max-height: 620px) {
-  .appbar { scrollbar-width: thin; }
-  .appbar::-webkit-scrollbar { height: 6px; }
 }
 
 /* touch: coarse pointers need 44x44 regardless of how much room there is. This is the one rule

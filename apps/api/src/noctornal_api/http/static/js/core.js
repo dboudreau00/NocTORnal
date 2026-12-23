@@ -610,6 +610,19 @@ export function hueClass(nodeType) {
   return 'hue-' + hue;
 }
 
+/* Letters a code is made of that stay capitals when it is read out. */
+const CODE_CAPITALS = new Set(['ach', 'api', 'db', 'dsn', 'id', 'ioc', 'kek', 'mfa', 'pgp', 'smtp', 'sso',
+  'tls', 'tlp', 'totp', 'ui', 'url', 'wkd', 'yara']);
+
+/** A server's code as a person would say it: CHAT_EXPORT is "Chat export" and smtp_configured is
+ *  "SMTP configured". For titles; the code itself stays in the hover text and in what is sent. */
+export function plainName(code) {
+  const words = String(code || '').toLowerCase().split(/[_\s]+/).filter(Boolean)
+    .map((w) => (CODE_CAPITALS.has(w) ? w.toUpperCase() : w));
+  const line = words.join(' ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
 export function typeName(key) {
   const meta = state.nodeTypeMeta.get(key);
   return meta ? meta.display_name : key;

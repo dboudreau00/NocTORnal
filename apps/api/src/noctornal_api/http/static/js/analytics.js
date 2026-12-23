@@ -74,7 +74,7 @@ export function anQuery() {
  * one test for "this reply is for a case I have left". */
 const AN_EMPTY_TEXT = 'Run the analysis to see brokers, communities and key players.';
 
-const AN_HIST_EMPTY_TEXT = 'Pick an entity in the table above to chart it.';
+const AN_HIST_EMPTY_TEXT = 'Press Trend on a row to chart that entity across past runs.';
 
 export const AN_PROJECTION_CHANGED = 'The projection changed. Run the analysis '
   + 'again to recompute against it.';
@@ -578,6 +578,7 @@ export function registerAnalytics() {
     state.analyticsHistoryGen = (state.analyticsHistoryGen || 0) + 1;
     renderList('an-hist-body', 'an-hist-empty', [], histRow);
     $('an-hist-empty').textContent = AN_HIST_EMPTY_TEXT;
+    $('an-hist-box').classList.remove('on');
     $('an-hist-who').textContent = '';
     drawHistory();
   });

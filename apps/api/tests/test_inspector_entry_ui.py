@@ -84,8 +84,8 @@ def test_assertions_and_evidence_come_before_the_ties_and_the_numbers():
 
 def test_the_metrics_help_is_one_short_line():
     html = _html()
-    sec = html[html.index('<section id="insp-metrics-sec"'):]
-    sec = sec[:sec.index("</section>")]
+    sec = html[html.index('<details id="insp-metrics-sec"'):]
+    sec = sec[:sec.index("</details>")]
     assert '<details class="insp-more">' not in sec
     # One short line, and tucked behind an "i" on the heading it explains.
     assert '<p class="help fold">Local measures for this entity. Run Analysis for brokerage.</p>' in sec
@@ -157,9 +157,9 @@ console.log(JSON.stringify({
     assert got["window"] == "observed 27 Aug 2025 to 2 Jan 2026 (from its claims)", (
         "a retracted claim's date is not part of the window")
     assert got["one"] == "observed 27 Aug 2025 (from its claims)"
-    assert got["loading"] == "n1 · no validity interval recorded"
-    assert got["none"] == ("n1 · no validity interval recorded · "
-                           "no claim dates an observation")
+    assert got["loading"] == "No validity interval recorded"
+    assert got["none"] == ("No claim dates an observation · "
+                           "no validity interval recorded")
     # Before the claims arrive, the server's window in seenPhrase's words: a lone end is one sighting, said
     # once.
     assert got["server"] == "seen 27 Aug 2025"

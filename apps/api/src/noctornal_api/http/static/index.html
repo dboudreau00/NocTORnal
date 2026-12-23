@@ -269,7 +269,10 @@
 <div id="account-scrim" class="palette-scrim" hidden>
   <div id="account-sheet" class="palette account-sheet" role="dialog"
        aria-modal="true" aria-labelledby="account-title">
-    <h2 id="account-title" class="h-sm">Account</h2>
+    <div class="sheet-head">
+      <h2 id="account-title" class="h-md">Account</h2>
+      <button id="account-close" type="button" class="btn">Close</button>
+    </div>
     <dl class="account-facts">
       <dt>Name</dt><dd id="account-name"></dd>
       <dt>Email</dt><dd id="account-email" class="mono"></dd>
@@ -331,9 +334,6 @@
         </form>
       </details>
     </section>
-    <div class="stance-actions">
-      <button id="account-close" type="button" class="btn">Close</button>
-    </div>
   </div>
 </div>
 
@@ -354,8 +354,6 @@
     <!-- A case under a legal hold says so on every screen, to everyone who can open it (docs/17).
          The reason it was placed is for those who place and lift holds, in the hold dialog. -->
     <span id="hdr-hold" class="chip flag" role="status" hidden>LEGAL HOLD</span>
-
-    <span class="spacer"></span>
     <span id="hdr-asof" class="hdr-asof mono" hidden>as-of: now</span>
     <!-- Whether another analyst's changes will arrive without a refresh. Shown rather than
          assumed, because a push UI that silently stops pushing makes people stop refreshing.
@@ -374,28 +372,39 @@
             d="m12.9 12.9 3.9 3.9"/></svg><span
             class="appbar-search-label">Jump to</span><kbd id="palette-key"
             class="kbd">Ctrl K</kbd></button>
-    <!-- Case lifecycle: correct, share and close a case (`case.update`, `case.grant`,
-         `case.close`). -->
-    <!-- Case… opens the case record: lawful basis, authority, retention and review, and the
-         corrections the server allows. Status… opens the legal moves only. -->
-    <button id="btn-case-edit" type="button" class="btn ghost small"
-            hidden title="The case record: lawful basis, authority, retention, review, and corrections to them">Case…</button>
-    <button id="btn-case-share" type="button" class="btn ghost small"
-            hidden title="Who is on this case, and adding a colleague">Share…</button>
-    <button id="btn-case-status" type="button" class="btn ghost small"
-            hidden title="Move this case through its lifecycle">Status…</button>
-    <!-- Hold… places or lifts a legal hold on the whole case. Shown only to
-         a reader who may (the case record's `may_hold`); governance, so it
-         stays on a closed case. -->
-    <button id="btn-case-hold" type="button" class="btn ghost small"
-            hidden aria-haspopup="dialog"
-            title="Place a legal hold on this whole case">Hold…</button>
-    <button id="btn-cases" type="button" class="btn ghost" hidden>All cases</button>
+    <span class="spacer"></span>
+    <!-- The case's own actions, in one menu: they are used a few times in a case's life, and the
+         case, its marking and its time need the room on every screen. Each control keeps its own
+         rule for being offered (`case.update`, `case.grant`, `case.close`, the record's
+         `may_hold`). -->
+    <div id="case-menu-box" class="hdr-menu" hidden>
+      <button id="btn-case-menu" type="button" class="btn ghost panel-btn menu-caret"
+              aria-expanded="false" aria-controls="case-menu">Case</button>
+      <div id="case-menu" class="panel-pop menu-pop" role="group" aria-label="This case" hidden>
+        <!-- The case record: lawful basis, authority, retention and review, and the corrections the
+             server allows. Status… opens the legal moves only. -->
+        <button id="btn-case-edit" type="button" class="btn ghost"
+                hidden title="The case record: lawful basis, authority, retention, review, and corrections to them">Case record…</button>
+        <button id="btn-case-share" type="button" class="btn ghost"
+                hidden title="Who is on this case, and adding a colleague">Share…</button>
+        <button id="btn-case-status" type="button" class="btn ghost"
+                hidden title="Move this case through its lifecycle">Status…</button>
+        <!-- Hold… places or lifts a legal hold on the whole case. Shown only to a reader who may;
+             governance, so it stays on a closed case. -->
+        <button id="btn-case-hold" type="button" class="btn ghost"
+                hidden aria-haspopup="dialog"
+                title="Place a legal hold on this whole case">Hold…</button>
+        <button id="btn-cases" type="button" class="btn ghost" hidden>All cases</button>
+      </div>
+    </div>
+    <!-- The same way back where no case is open and so no Case menu: Administration and the Inbox
+         reached from the case list. -->
+    <button id="btn-cases-direct" type="button" class="btn ghost" hidden>All cases</button>
     <!-- Administration is deployment-wide, so it is reachable from the case list: an account
          holding SYS_ADMIN alone reads no case. Shown only to an account whose global roles
          carry user.manage, or, labelled Oversight, break_glass.review, because
          SECURITY_OFFICER is on no case either. -->
-    <button id="btn-admin" type="button" class="btn ghost small" hidden
+    <button id="btn-admin" type="button" class="btn ghost" hidden
             title="Accounts and the readiness register. They cover the whole deployment, so no case is needed.">Administration</button>
     <!-- Beside the way in, so an administrator on the case list learns that blocking checks are
          failing without opening anything. -->
@@ -403,27 +412,32 @@
     <!-- The Inbox from anywhere, a case open or not: a security officer's alerts may belong to
          no case. The badge is the rail badge's twin, marked urgent while an urgent item is
          unacknowledged. -->
-    <button id="btn-inbox" type="button" class="btn ghost small hdr-inbox"
+    <button id="btn-inbox" type="button" class="btn ghost hdr-inbox"
             title="Your notifications, across every case">Inbox<span
             id="hdr-inbox-badge" class="hdr-badge" hidden></span></button>
     <!-- Help opens Getting started, which also holds the way back into the six-step tour.
          Always shown while signed in: the tour shows itself once per browser, and this is how
          anybody finds it again. -->
-    <button id="btn-help" type="button" class="btn ghost small"
+    <button id="btn-help" type="button" class="btn ghost"
             aria-haspopup="dialog"
             title="Getting started, and the tour of the console">Help</button>
-    <!-- Opens Account, the one place the recovery codes the sign-in form mentions can be issued.
-         The flag shows when there are none, because then a lost phone becomes a call to an
-         administrator. -->
     <!-- The name, then what this person is here: their role on the open case and their
-         clearance. -->
-    <button id="btn-account" type="button" class="hdr-user"
-            title="Account: recovery codes and session">
-      <code id="hdr-user" class="mono">…</code>
-      <span id="hdr-role" class="muted small hdr-role"></span>
-      <span id="hdr-codes-flag" class="chip warn" hidden></span>
-    </button>
-    <button id="btn-logout" type="button" class="btn ghost">Log out</button>
+         clearance. The flag shows when there are no recovery codes left, because then a lost phone
+         becomes a call to an administrator. -->
+    <div class="hdr-menu">
+      <button id="btn-user" type="button" class="hdr-user panel-btn menu-caret"
+              aria-expanded="false" aria-controls="user-menu" title="Your account and Log out">
+        <span id="hdr-user" class="hdr-name">…</span>
+        <span id="hdr-role" class="muted small hdr-role"></span>
+        <span id="hdr-codes-flag" class="chip warn" hidden></span>
+      </button>
+      <div id="user-menu" class="panel-pop menu-pop" role="group" aria-label="Your account" hidden>
+        <!-- Account is the one place the recovery codes the sign-in form mentions can be issued. -->
+        <button id="btn-account" type="button" class="btn ghost"
+                title="Account: recovery codes and session">Account…</button>
+        <button id="btn-logout" type="button" class="btn ghost">Log out</button>
+      </div>
+    </div>
   </header>
 
   <!-- Shown for any case that is not ACTIVE, across every pane. The server refuses content
@@ -440,7 +454,7 @@
     <!-- ─────────────────────── CASE LIST ─────────────────────── -->
     <section id="view-cases" class="cases-view">
       <div class="cases-col">
-        <h1 class="h-md">Cases</h1>
+        <h1 class="h-page">Cases</h1>
         <!-- The list leads with the cases open for work, says so, and shows the review date, the
              reader's own role and when each was opened. -->
         <div class="cases-tools">
@@ -455,16 +469,14 @@
           <span id="cases-sort-note" class="muted small">Sorted by status,
             open for work first, then newest first.</span>
         </div>
-        <div class="card">
+        <div>
           <div class="scroll-x">
             <table class="table" id="cases-table">
               <caption class="sr-only">Cases you are cleared to open</caption>
               <thead>
                 <tr>
-                  <th scope="col">Code</th>
-                  <th scope="col">Title</th>
+                  <th scope="col">Case</th>
                   <th scope="col" aria-sort="ascending">Status</th>
-                  <th scope="col">Classification</th>
                   <th scope="col">Your role</th>
                   <th scope="col">Review due</th>
                   <th scope="col">Created</th>
@@ -483,8 +495,8 @@
       </div>
 
       <div class="cases-col">
-        <h2 class="h-md">New case</h2>
         <form id="case-form" class="card stack" novalidate>
+          <h2 class="h-page">New case</h2>
           <label class="field">
             <span class="label">Code <span class="req">required</span></span>
             <input id="case-code" class="mono" required spellcheck="false"
@@ -560,134 +572,144 @@
 
       <nav class="rail" role="tablist" aria-orientation="vertical"
            aria-label="Case views">
-        <button id="tab-graph" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-graph" aria-selected="true" data-tab="graph"
-                title="Sociogram">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="4.6" r="2.2"/><circle cx="4.6" cy="14.6" r="2.2"/><circle cx="15.4" cy="14.6" r="2.2"/><path d="M8.7 6.5 6 12.5M11.3 6.5 14 12.5M6.8 14.6h6.4"/></svg></span>
-          <span class="rail-cap">Graph</span>
-        </button>
-        <button id="tab-entities" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-entities" aria-selected="false" tabindex="-1"
-                data-tab="entities" title="Entity list">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.2" cy="6.6" r="2.6"/><path d="M2.9 15.8c0-2.4 1.9-4.2 4.3-4.2s4.3 1.8 4.3 4.2"/><path d="M13.4 5.3a2.6 2.6 0 0 1 0 5"/><path d="M14.8 12c1.4.5 2.3 1.9 2.3 3.8"/></svg></span>
-          <span class="rail-cap">Entities</span>
-        </button>
-        <button id="tab-evidence" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-evidence" aria-selected="false" tabindex="-1"
-                data-tab="evidence" title="Evidence and chain of custody">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7.6" width="14" height="9.4" rx="1.5"/><path d="M3.5 7.6 4.7 4.1a1.2 1.2 0 0 1 1.1-.8h8.4a1.2 1.2 0 0 1 1.1.8l1.2 3.5"/><path d="M8.4 11.3h3.2"/></svg></span>
-          <span class="rail-cap">Evidence</span>
-        </button>
-        <button id="tab-triage" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-triage" aria-selected="false" tabindex="-1"
-                data-tab="triage"
-                title="Capture and triage: machine suggestions awaiting review">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.3 4.3h13.4l-5.2 6.1v5.2l-3 1.6v-6.8z"/></svg></span>
-          <span class="rail-cap">Triage</span>
-          <span id="triage-badge" class="rail-badge" hidden></span>
-        </button>
-        <button id="tab-inbox" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-inbox" aria-selected="false" tabindex="-1"
-                data-tab="inbox" title="Notifications">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.1 11.6h3.5l1.1 2h4.6l1.1-2h3.5"/><path d="M4.7 4.7h10.6l1.6 6.9v3.3a1.5 1.5 0 0 1-1.5 1.5H4.6a1.5 1.5 0 0 1-1.5-1.5v-3.3z"/></svg></span>
-          <span class="rail-cap">Inbox</span>
-          <span id="inbox-badge" class="rail-badge" hidden></span>
-        </button>
-        <button id="tab-analytics" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-analytics" aria-selected="false" tabindex="-1"
-                data-tab="analytics"
-                title="Structural analysis: brokerage, communities, key player">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.4 16.6h13.2"/><path d="M5.6 14V9.2"/><path d="M10 14V5.4"/><path d="M14.4 14v-3.2"/></svg></span>
-          <span class="rail-cap">Analysis</span>
-        </button>
-        <button id="tab-search" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-search" aria-selected="false" tabindex="-1"
-                data-tab="search" title="Full-text search">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="5.2"/><path d="m12.9 12.9 3.9 3.9"/></svg></span>
-          <span class="rail-cap">Search</span>
-        </button>
-        <button id="tab-comms" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-comms" aria-selected="false" tabindex="-1"
-                data-tab="comms"
-                title="Channels, contact blocks and durable selectors">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.4 11a1.7 1.7 0 0 1-1.7 1.7H7.1L3.6 15.4V5.3a1.7 1.7 0 0 1 1.7-1.7h9.4A1.7 1.7 0 0 1 16.4 5.3z"/><path d="M6.9 7.2h6.2M6.9 9.6h4"/></svg></span>
-          <span class="rail-cap">Comms</span>
-        </button>
-        <button id="tab-feeds" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-feeds" aria-selected="false" tabindex="-1"
-                data-tab="feeds"
-                title="Ingest queue, dead letters, collection sources">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="1.7"/><path d="M6.4 13.6a5.1 5.1 0 0 1 0-7.2M13.6 6.4a5.1 5.1 0 0 1 0 7.2"/><path d="M3.9 16.1a8.6 8.6 0 0 1 0-12.2M16.1 3.9a8.6 8.6 0 0 1 0 12.2"/></svg></span>
-          <span class="rail-cap">Feeds</span>
-          <span id="feeds-badge" class="rail-badge" hidden></span>
-        </button>
-        <button id="tab-ach" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-ach" aria-selected="false" tabindex="-1"
-                data-tab="ach"
-                title="Analysis of competing hypotheses (ACH)">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="3.2" width="13.6" height="13.6" rx="1.4"/><path d="M3.2 8.3h13.6M3.2 12.9h13.6M8.3 3.2v13.6M12.9 3.2v13.6"/></svg></span>
-          <!-- "ACH" rather than "Hypotheses": the rail is a fixed narrow
-               column and the long form overflowed it. The full name is in
-               the title, and ACH is what an analyst calls it anyway. -->
-          <span class="rail-cap">ACH</span>
-        </button>
-        <button id="tab-report" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-report" aria-selected="false" tabindex="-1"
-                data-tab="report"
-                title="Build a redacted report, then check whether it may leave">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.1 2.9h6.4l3.8 3.8v10.4a1 1 0 0 1-1 1H5.1a1 1 0 0 1-1-1V3.9a1 1 0 0 1 1-1z"/><path d="M11.3 2.9v4h4"/><path d="M6.8 10.6h6.4M6.8 13.4h4.6"/></svg></span>
-          <span class="rail-cap">Report</span>
-        </button>
-        <button id="tab-governance" type="button" class="tab rail-btn"
-                role="tab" aria-controls="pane-governance" aria-selected="false"
-                tabindex="-1" data-tab="governance"
-                title="Retention, legal holds, purge record, break-glass">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.7 10a6.7 6.7 0 1 1-2-4.8"/><path d="M16.9 3.3v3.5h-3.5"/><path d="M10 6.3V10l2.5 1.6"/></svg></span>
-          <!-- "Records", not "Lifecycle": the case's own status is the header's Status control,
-               and this pane holds retention, holds and the purge record. -->
-          <span class="rail-cap">Records</span>
-        </button>
-        <button id="tab-admin" type="button" class="tab rail-btn"
-                role="tab" aria-controls="pane-admin" aria-selected="false"
-                tabindex="-1" data-tab="admin"
-                title="Analyst accounts: create, roles, clearance, unlock">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.6 6.2h12.8M3.6 10h12.8M3.6 13.8h12.8"/><circle cx="8" cy="6.2" r="1.7"/><circle cx="13" cy="10" r="1.7"/><circle cx="7" cy="13.8" r="1.7"/></svg></span>
-          <span class="rail-cap">Admin</span>
-          <!-- Failing blocking checks, for an administrator. -->
-          <span id="admin-badge" class="rail-badge danger" hidden></span>
-        </button>
-        <button id="tab-samples" type="button" class="tab rail-btn danger-tab"
-                role="tab" aria-controls="pane-samples" aria-selected="false"
-                tabindex="-1" data-tab="samples"
-                title="Malware sample queue: metadata in the console, bytes only as an encrypted archive from the sample origin">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.3 2.9v5.2l-4.2 7a1.3 1.3 0 0 0 1.1 2h9.6a1.3 1.3 0 0 0 1.1-2l-4.2-7V2.9"/><path d="M7.2 2.9h5.6"/><path d="M6.3 12.5h7.4"/></svg></span>
-          <span class="rail-cap">Lab</span>
-          <span id="samples-badge" class="rail-badge" hidden></span>
-        </button>
-        <button id="tab-deception" type="button" class="tab rail-btn"
-                role="tab" aria-controls="pane-deception" aria-selected="false"
-                tabindex="-1" data-tab="deception"
-                title="Phishing captures, BEC email and vishing call records">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.2 17.3V3.2"/><path d="M5.2 4.1h8.9l-1.6 2.9 1.6 2.9H5.2"/></svg></span>
-          <span class="rail-cap">Deception</span>
-        </button>
-        <span class="rail-gap"></span>
-        <button id="tab-add-node" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-add-node" aria-selected="false" tabindex="-1"
-                data-tab="add-node" title="Add entity">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.8"/><path d="M10 6.9v6.2M6.9 10h6.2"/></svg></span>
-          <!-- "Add entity" and "Add link", so they do not read as the list tile "Entities". The
-               last two tiles, so a two-line caption shifts nothing below it. -->
-          <span class="rail-cap rail-cap-two">Add entity</span>
-        </button>
-        <button id="tab-add-edge" type="button" class="tab rail-btn" role="tab"
-                aria-controls="pane-add-edge" aria-selected="false" tabindex="-1"
-                data-tab="add-edge"
-                title="Add link: a relationship between two entities">
-          <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 11.5a3.3 3.3 0 0 0 4.7 0l2.3-2.3a3.3 3.3 0 0 0-4.7-4.7l-1.1 1.1"/><path d="M11.5 8.5a3.3 3.3 0 0 0-4.7 0l-2.3 2.3a3.3 3.3 0 0 0 4.7 4.7l1.1-1.1"/></svg></span>
-          <span class="rail-cap rail-cap-two">Add link</span>
-        </button>
+        <!-- In five groups: the case, the work waiting, the thinking, the specialist desks, the record
+             keeping. The palette lists the panes in this order (TAB_NAMES). -->
+        <div class="rail-list" role="presentation">
+          <button id="tab-graph" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-graph" aria-selected="true" data-tab="graph"
+                  title="Sociogram">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="4.6" r="2.2"/><circle cx="4.6" cy="14.6" r="2.2"/><circle cx="15.4" cy="14.6" r="2.2"/><path d="M8.7 6.5 6 12.5M11.3 6.5 14 12.5M6.8 14.6h6.4"/></svg></span>
+            <span class="rail-cap">Graph</span>
+          </button>
+          <button id="tab-entities" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-entities" aria-selected="false" tabindex="-1"
+                  data-tab="entities" title="Entity list">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.2" cy="6.6" r="2.6"/><path d="M2.9 15.8c0-2.4 1.9-4.2 4.3-4.2s4.3 1.8 4.3 4.2"/><path d="M13.4 5.3a2.6 2.6 0 0 1 0 5"/><path d="M14.8 12c1.4.5 2.3 1.9 2.3 3.8"/></svg></span>
+            <span class="rail-cap">Entities</span>
+          </button>
+          <button id="tab-evidence" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-evidence" aria-selected="false" tabindex="-1"
+                  data-tab="evidence" title="Evidence and chain of custody">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7.6" width="14" height="9.4" rx="1.5"/><path d="M3.5 7.6 4.7 4.1a1.2 1.2 0 0 1 1.1-.8h8.4a1.2 1.2 0 0 1 1.1.8l1.2 3.5"/><path d="M8.4 11.3h3.2"/></svg></span>
+            <span class="rail-cap">Evidence</span>
+          </button>
+          <button id="tab-search" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-search" aria-selected="false" tabindex="-1"
+                  data-tab="search" title="Full-text search">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="5.2"/><path d="m12.9 12.9 3.9 3.9"/></svg></span>
+            <span class="rail-cap">Search</span>
+          </button>
+          <span class="rail-sep" aria-hidden="true"></span>
+          <button id="tab-triage" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-triage" aria-selected="false" tabindex="-1"
+                  data-tab="triage"
+                  title="Capture and triage: machine suggestions awaiting review">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.3 4.3h13.4l-5.2 6.1v5.2l-3 1.6v-6.8z"/></svg></span>
+            <span class="rail-cap">Triage</span>
+            <span id="triage-badge" class="rail-badge" hidden></span>
+          </button>
+          <button id="tab-inbox" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-inbox" aria-selected="false" tabindex="-1"
+                  data-tab="inbox" title="Notifications">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.1 11.6h3.5l1.1 2h4.6l1.1-2h3.5"/><path d="M4.7 4.7h10.6l1.6 6.9v3.3a1.5 1.5 0 0 1-1.5 1.5H4.6a1.5 1.5 0 0 1-1.5-1.5v-3.3z"/></svg></span>
+            <span class="rail-cap">Inbox</span>
+            <span id="inbox-badge" class="rail-badge" hidden></span>
+          </button>
+          <button id="tab-feeds" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-feeds" aria-selected="false" tabindex="-1"
+                  data-tab="feeds"
+                  title="Ingest queue, dead letters, collection sources">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="1.7"/><path d="M6.4 13.6a5.1 5.1 0 0 1 0-7.2M13.6 6.4a5.1 5.1 0 0 1 0 7.2"/><path d="M3.9 16.1a8.6 8.6 0 0 1 0-12.2M16.1 3.9a8.6 8.6 0 0 1 0 12.2"/></svg></span>
+            <span class="rail-cap">Feeds</span>
+            <span id="feeds-badge" class="rail-badge" hidden></span>
+          </button>
+          <span class="rail-sep" aria-hidden="true"></span>
+          <button id="tab-analytics" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-analytics" aria-selected="false" tabindex="-1"
+                  data-tab="analytics"
+                  title="Structural analysis: brokerage, communities, key player">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.4 16.6h13.2"/><path d="M5.6 14V9.2"/><path d="M10 14V5.4"/><path d="M14.4 14v-3.2"/></svg></span>
+            <span class="rail-cap">Analysis</span>
+          </button>
+          <button id="tab-ach" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-ach" aria-selected="false" tabindex="-1"
+                  data-tab="ach"
+                  aria-label="ACH: competing hypotheses"
+                  title="Analysis of competing hypotheses (ACH)">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.2" y="3.2" width="13.6" height="13.6" rx="1.4"/><path d="M3.2 8.3h13.6M3.2 12.9h13.6M8.3 3.2v13.6M12.9 3.2v13.6"/></svg></span>
+            <span class="rail-cap">ACH</span>
+          </button>
+          <button id="tab-report" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-report" aria-selected="false" tabindex="-1"
+                  data-tab="report"
+                  title="Build a redacted report, then check whether it may leave">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.1 2.9h6.4l3.8 3.8v10.4a1 1 0 0 1-1 1H5.1a1 1 0 0 1-1-1V3.9a1 1 0 0 1 1-1z"/><path d="M11.3 2.9v4h4"/><path d="M6.8 10.6h6.4M6.8 13.4h4.6"/></svg></span>
+            <span class="rail-cap">Report</span>
+          </button>
+          <span class="rail-sep" aria-hidden="true"></span>
+          <button id="tab-comms" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-comms" aria-selected="false" tabindex="-1"
+                  data-tab="comms"
+                  title="Channels, contact blocks and durable selectors">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.4 11a1.7 1.7 0 0 1-1.7 1.7H7.1L3.6 15.4V5.3a1.7 1.7 0 0 1 1.7-1.7h9.4A1.7 1.7 0 0 1 16.4 5.3z"/><path d="M6.9 7.2h6.2M6.9 9.6h4"/></svg></span>
+            <span class="rail-cap">Comms</span>
+          </button>
+          <button id="tab-samples" type="button" class="tab rail-btn danger-tab"
+                  role="tab" aria-controls="pane-samples" aria-selected="false"
+                  tabindex="-1" data-tab="samples"
+                  title="Malware sample queue: metadata in the console, bytes only as an encrypted archive from the sample origin">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.3 2.9v5.2l-4.2 7a1.3 1.3 0 0 0 1.1 2h9.6a1.3 1.3 0 0 0 1.1-2l-4.2-7V2.9"/><path d="M7.2 2.9h5.6"/><path d="M6.3 12.5h7.4"/></svg></span>
+            <span class="rail-cap">Lab</span>
+            <span id="samples-badge" class="rail-badge" hidden></span>
+          </button>
+          <button id="tab-deception" type="button" class="tab rail-btn"
+                  role="tab" aria-controls="pane-deception" aria-selected="false"
+                  tabindex="-1" data-tab="deception"
+                  title="Phishing captures, BEC email and vishing call records">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.2 17.3V3.2"/><path d="M5.2 4.1h8.9l-1.6 2.9 1.6 2.9H5.2"/></svg></span>
+            <span class="rail-cap">Deception</span>
+          </button>
+          <span class="rail-sep" aria-hidden="true"></span>
+          <button id="tab-governance" type="button" class="tab rail-btn"
+                  role="tab" aria-controls="pane-governance" aria-selected="false"
+                  tabindex="-1" data-tab="governance"
+                  title="Retention, legal holds, purge record, break-glass">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.7 10a6.7 6.7 0 1 1-2-4.8"/><path d="M16.9 3.3v3.5h-3.5"/><path d="M10 6.3V10l2.5 1.6"/></svg></span>
+            <!-- "Records", not "Lifecycle": the case's own status is the header's Status control,
+                 and this pane holds retention, holds and the purge record. -->
+            <span class="rail-cap">Records</span>
+          </button>
+          <button id="tab-admin" type="button" class="tab rail-btn"
+                  role="tab" aria-controls="pane-admin" aria-selected="false"
+                  tabindex="-1" data-tab="admin"
+                  title="Analyst accounts: create, roles, clearance, unlock">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.6 6.2h12.8M3.6 10h12.8M3.6 13.8h12.8"/><circle cx="8" cy="6.2" r="1.7"/><circle cx="13" cy="10" r="1.7"/><circle cx="7" cy="13.8" r="1.7"/></svg></span>
+            <span class="rail-cap">Admin</span>
+            <!-- Failing blocking checks, for an administrator. -->
+            <span id="admin-badge" class="rail-badge danger" hidden></span>
+          </button>
+        </div>
+        <!-- The two things that add to the case stay in reach at every height. -->
+        <div class="rail-dock" role="presentation">
+          <button id="tab-add-node" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-add-node" aria-selected="false" tabindex="-1"
+                  data-tab="add-node" title="Add entity">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.8"/><path d="M10 6.9v6.2M6.9 10h6.2"/></svg></span>
+            <span class="rail-cap">Add entity</span>
+          </button>
+          <button id="tab-add-edge" type="button" class="tab rail-btn" role="tab"
+                  aria-controls="pane-add-edge" aria-selected="false" tabindex="-1"
+                  data-tab="add-edge"
+                  title="Add link: a relationship between two entities">
+            <span class="rail-glyph" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 11.5a3.3 3.3 0 0 0 4.7 0l2.3-2.3a3.3 3.3 0 0 0-4.7-4.7l-1.1 1.1"/><path d="M11.5 8.5a3.3 3.3 0 0 0-4.7 0l-2.3 2.3a3.3 3.3 0 0 0 4.7 4.7l1.1-1.1"/></svg></span>
+            <span class="rail-cap">Add link</span>
+          </button>
+        </div>
       </nav>
+
+      <!-- The way back to a selection the pane on screen does not show. One control, moved into the
+           head of the pane that is open (syncInspector). -->
+      <button id="insp-recall" type="button" class="insp-recall" hidden></button>
 
       <div class="work-main">
 
@@ -952,11 +974,15 @@
         <!-- ENTITIES -->
         <section id="pane-entities" class="pane" role="tabpanel"
                  aria-labelledby="tab-entities" tabindex="-1" hidden>
+          <header id="head-entities" class="pane-title">
+            <h1 class="h-page">Entities</h1>
+            <span id="ent-count" class="muted small" role="status"></span>
+          </header>
           <!-- A label filter and sortable columns: "is it already here?" is the check an analyst
                makes before adding an entity. -->
           <div class="pane-head">
             <label class="field inline">
-              <span class="label">Type filter</span>
+              <span class="label">Type</span>
               <select id="ent-filter" class="select"></select>
             </label>
             <label class="field inline">
@@ -965,7 +991,6 @@
                      spellcheck="false" placeholder="Part of a label"
                      aria-describedby="ent-count">
             </label>
-            <span id="ent-count" class="muted small" role="status"></span>
           </div>
           <div class="scroll-x">
             <table class="table">
@@ -991,35 +1016,33 @@
         <!-- INBOX -->
         <section id="pane-inbox" class="pane" role="tabpanel"
                  aria-labelledby="tab-inbox" tabindex="-1" hidden>
+          <header id="head-inbox" class="pane-title">
+            <h1 class="h-page">Inbox</h1>
+            <!-- The read-time filter, notifications.readable_predicate, checks clearance,
+                 compartments and a live case assignment, so this line names no single one. -->
+            <p class="help fold">Only notices you can still read are shown.</p>
+          </header>
           <!-- What reached you. The delivery ledger (what the platform tried to send to anyone) is
                in Administration, Integrations, because it is a deployment surface; an account that
                may read it gets the pointer below. -->
           <div id="inbox-notifications" class="subpane">
-
-
-            <div class="card">
-              <div class="row space-between">
-                <h2 class="pane-title">Notifications</h2>
-                <button id="inbox-read-all" type="button" class="btn ghost">
-                  Mark all read</button>
-              </div>
-              <!-- The read-time filter, notifications.readable_predicate, checks clearance,
-                   compartments and a live case assignment, so this line names no single one. -->
-              <p class="help fold">Only notices you can still read are shown.</p>
+            <div class="pane-head">
               <!-- "Needs action", not "Unread only": reading an urgent alarm does not stop it
                    escalating, so an unread filter would hide it the moment it was glanced at. -->
-              <label class="field inline">
+              <label class="check">
                 <input id="inbox-needs-action" type="checkbox" title="Unread, or urgent and not yet acknowledged" />
-                <span class="label">Needs action only</span>
+                <span>Needs action only</span>
               </label>
-              <p id="inbox-msg" class="msg" role="status" hidden></p>
-              <p id="inbox-read-all-msg" class="msg" role="status" hidden></p>
+              <button id="inbox-read-all" type="button" class="btn small">
+                Mark all read</button>
               <!-- Shown to an account holding integration.manage. -->
-              <p id="inbox-ledger-pointer" class="help" hidden>Delivery ledger <button id="inbox-ledger-go" type="button" class="btn ghost">Open the ledger</button></p>
+              <span id="inbox-ledger-pointer" class="push" hidden><button id="inbox-ledger-go" type="button" class="btn ghost small">Open the delivery ledger</button></span>
             </div>
+            <p id="inbox-msg" class="msg" role="status" hidden></p>
+            <p id="inbox-read-all-msg" class="msg" role="status" hidden></p>
 
             <p id="inbox-empty" class="empty" hidden>Nothing waiting.</p>
-            <div id="inbox-list" class="stack"></div>
+            <div id="inbox-list"></div>
 
             <details class="card">
               <summary>Delivery preferences</summary>
@@ -1036,7 +1059,14 @@
 
         <section id="pane-triage" class="pane" role="tabpanel"
                  aria-labelledby="tab-triage" tabindex="-1" hidden>
+          <header id="head-triage" class="pane-title">
+            <h1 class="h-page">Triage</h1>
+            <!-- The badge on the rail counts these too. They have the panel beside the queue. -->
+            <button id="triage-sign" type="button" class="btn small" hidden></button>
+          </header>
 
+          <div class="split">
+          <div>
           <details id="capture-box" class="card capture">
             <summary>Capture text</summary>
             <p class="help fold">Paste text to raise suggestions. Nothing enters the graph until you accept it.</p>
@@ -1081,8 +1111,6 @@
               </select>
             </label>
             <span id="triage-counts" class="muted small"></span>
-            <!-- The badge on the rail counts these too, and they are below the queue. -->
-            <button id="triage-sign" type="button" class="btn ghost small" hidden></button>
             <!-- What the keys do, seen only while they act: the focus on the list or on a card. The
                  ? sheet can turn the letters off, and then this goes with them. -->
             <span id="triage-keys" class="triage-keys small"><kbd class="kbd">J</kbd>/<kbd class="kbd">K</kbd> move &middot; <kbd class="kbd">A</kbd> accept &middot; <kbd class="kbd">R</kbd> reject &middot; <kbd class="kbd">D</kbd> defer</span>
@@ -1095,10 +1123,12 @@
                the read is in flight: the loader says "Loading…" here first (listPending in
                app.js), and the words below appear only after an answer. -->
           <p id="triage-empty" class="empty" hidden>Nothing awaiting review.</p>
+          </div>
 
           <!-- DUAL CONTROL: the approvals "Open approvals" leads to. A merge on a dual-control case
                needs an approval_request_id, which is obtained here. -->
-          <h3 id="apr-heading" class="h3" tabindex="-1">Dual control: approvals</h3>
+          <aside class="card apr-panel" aria-labelledby="apr-heading">
+          <h2 id="apr-heading" class="h-md" tabindex="-1">Dual control</h2>
           <p class="help fold">A second signature for operations this case has put behind one. <strong>You cannot decide your own request.</strong></p>
           <!-- The case's merge switch, where the approvals it produces are listed. Turning it on is
                one signature; turning it off takes a second Lead investigator on the case, through a
@@ -1132,6 +1162,8 @@
           </div>
           <div id="apr-list"></div>
           <p id="apr-empty" class="empty" hidden>No approval requests in this case.</p>
+          </aside>
+          </div>
         </section>
 
         <!-- ANALYSIS. Every number here was computed against the projection the sociogram showed
@@ -1141,6 +1173,10 @@
              stale when it moved. -->
         <section id="pane-analytics" class="pane" role="tabpanel"
                  aria-labelledby="tab-analytics" tabindex="-1" hidden>
+          <header id="head-analytics" class="pane-title">
+            <h1 class="h-page">Analysis</h1>
+            <span id="an-status" class="muted small"></span>
+          </header>
           <div class="pane-head">
             <button id="an-run" type="button" class="btn primary">Run analysis</button>
             <label class="field inline">
@@ -1194,21 +1230,18 @@
                 <p class="help">Ties entities that share a forum, channel or wallet. The ties are derived, not observed. Conversations are projected in Comms, not here.</p>
               </div>
             </details>
-            <span id="an-status" class="muted small"></span>
           </div>
 
-          <p id="an-projection" class="muted small"></p>
+          <p id="an-projection" class="an-scope"></p>
           <div id="an-flags"></div>
 
           <p id="an-empty" class="empty">Run the analysis to see brokers, communities and key players.</p>
 
           <div id="an-results" hidden>
-            <!-- The teaching panel: docs/03 asks the UI to explain the
-                 low-degree/high-betweenness pattern, not just print it. -->
-            <div id="an-leads"></div>
-
-            <h3 class="h3">Entities by brokerage</h3>
-            <div class="pane-head">
+            <div class="split an-split">
+            <div>
+            <div class="pane-head an-table-head">
+              <h2 class="h-md">Entities by brokerage</h2>
               <label class="field inline">
                 <span class="label">Cluster</span>
                 <select id="an-community" class="select"></select>
@@ -1225,20 +1258,30 @@
                   <tr>
                     <th scope="col" data-sort="label" aria-sort="none"><button type="button" class="th-sort">Entity</button></th>
                     <th scope="col" data-sort="degree" aria-sort="none"><button type="button" class="th-sort">Deg</button></th>
-                    <th scope="col" data-sort="vouches" aria-sort="none"><button type="button" class="th-sort">Vouches in/out</button></th>
+                    <th scope="col" data-sort="vouches" aria-sort="none"><button type="button" class="th-sort">Vouches</button></th>
                     <th scope="col" data-sort="betweenness" aria-sort="descending"><button type="button" class="th-sort">Betweenness</button></th>
-                    <th scope="col" data-sort="constraint" aria-sort="none"><button type="button" class="th-sort">Constraint (low = broker)</button></th>
+                    <th scope="col" data-sort="constraint" aria-sort="none"><button type="button" class="th-sort" title="Low means a broker: the entity's contacts are not tied to each other">Constraint<span class="th-note">low = broker</span></button></th>
                     <th scope="col" data-sort="effective_size" aria-sort="none"><button type="button" class="th-sort">Eff. size</button></th>
                     <th scope="col" data-sort="community" aria-sort="none"><button type="button" class="th-sort">Cluster</button></th>
-                    <th scope="col">Trend</th>
+                    <th scope="col"><span class="sr-only">Trend</span></th>
                   </tr>
                 </thead>
                 <tbody id="an-body"></tbody>
               </table>
             </div>
+            <p class="help an-legend">Vouches received / given. Accusations received / made follow in grey.</p>
+            </div>
 
-            <h3 id="an-hist-head" class="h3" tabindex="-1">Trend: one entity across past runs</h3>
+            <aside class="card an-side" aria-label="What the numbers point at">
+            <!-- The teaching panel: docs/03 asks the UI to explain the
+                 low-degree/high-betweenness pattern, not just print it. -->
+            <div id="an-leads"></div>
+
+            <h2 id="an-hist-head" class="h-md" tabindex="-1">Trend</h2>
             <p class="help fold">A run with no value for this entity does not appear here at all, so a straight line can span a gap.</p>
+            <!-- Nothing is reserved for a chart nobody has asked for: until an entity is picked this
+                 section is its heading and one line. -->
+            <div id="an-hist-box" class="an-hist-box">
             <div class="pane-head">
               <label class="field inline">
                 <span class="label">Metric</span>
@@ -1256,14 +1299,12 @@
                 <input id="an-hist-all" type="checkbox">
                 <span>Include other projections</span>
               </label>
-              <span id="an-hist-who" class="muted small"></span>
             </div>
+            <p id="an-hist-who" class="small"></p>
             <!-- aria-hidden like #tl-density: the canvas is a picture of the
                  table below it, and a screen reader should read the table. -->
             <canvas id="an-hist-chart" class="hist-chart" aria-hidden="true">
             </canvas>
-            <p id="an-hist-empty" class="empty">
-              Pick an entity in the table above to chart it.</p>
             <div class="scroll-x">
               <table class="table">
                 <caption class="sr-only">
@@ -1283,12 +1324,18 @@
                 <tbody id="an-hist-body"></tbody>
               </table>
             </div>
+            <button id="an-hist-back" type="button" class="btn ghost small">Return to the row</button>
+            </div>
+            <p id="an-hist-empty" class="empty">
+              Press Trend on a row to chart that entity across past runs.</p>
 
-            <h3 class="h3">Key player: who holds this network together</h3>
+            <h2 class="h-md">Key player: who holds this network together</h2>
             <div id="an-kpp"></div>
 
-            <h3 class="h3">Cohesion</h3>
+            <h2 class="h-md">Cohesion</h2>
             <div id="an-cohesion"></div>
+            </aside>
+            </div>
 
             <!-- CONCOR positions, their own run stored for each number of splits, read after the
                  table is drawn. -->
@@ -1338,11 +1385,14 @@
         <!-- EVIDENCE -->
         <section id="pane-evidence" class="pane" role="tabpanel"
                  aria-labelledby="tab-evidence" tabindex="-1" hidden>
-          <!-- The way back to the claim a citation was followed from. Named by focusEvidence, gone
-               once another pane is chosen. -->
-          <div id="ev-return" class="ev-return" hidden>
-            <button id="ev-return-go" type="button" class="btn small">← Back</button>
-          </div>
+          <header id="head-evidence" class="pane-title">
+            <h1 class="h-page">Evidence</h1>
+            <!-- The way back to the claim a citation was followed from. Named by focusEvidence, gone
+                 once another pane is chosen. -->
+            <span id="ev-return" hidden><button id="ev-return-go" type="button" class="btn small">← Back</button></span>
+            <span id="ev-count" class="muted small" role="status" hidden></span>
+          </header>
+          <div class="ev-tools">
           <details id="ev-box" class="card capture">
             <summary>Upload an exhibit</summary>
           <form id="ev-form" class="row-form" novalidate>
@@ -1395,6 +1445,7 @@
           </form>
           <p id="ev-cap" class="help fold" data-tip-for="ev-file-label" hidden></p>
           </details>
+          </div>
           <!-- The register's own controls: a count that says how many there are, a filter, and
                the exhibits nothing rests on. -->
           <form id="ev-find" class="row ev-find" role="search" novalidate>
@@ -1409,7 +1460,6 @@
             </label>
             <button type="submit" class="btn small">Find</button>
           </form>
-          <p id="ev-count" class="help" role="status" hidden></p>
           <!-- Exhibits whose locks were set before locks followed the case's retention date, and
                the one control that lengthens them. Drawn by renderEvidence from the register. -->
           <div id="ev-locks" class="row ev-locks" hidden>
@@ -1431,6 +1481,9 @@
         <!-- SEARCH -->
         <section id="pane-search" class="pane" role="tabpanel"
                  aria-labelledby="tab-search" tabindex="-1" hidden>
+          <header id="head-search" class="pane-title">
+            <h1 class="h-page">Search</h1>
+          </header>
           <form id="search-form" class="card row-form" novalidate>
             <label class="field grow">
               <span class="label">Query</span>
@@ -1489,16 +1542,21 @@
         <!-- COMMS -->
         <section id="pane-comms" class="pane" role="tabpanel"
                  aria-labelledby="tab-comms" tabindex="-1" hidden>
+          <header id="head-comms" class="pane-title">
+            <h1 class="h-page">Comms</h1>
+          </header>
+          <nav id="comms-nav" class="section-nav" aria-label="Comms sections"></nav>
 
           <!-- Bind a channel. The normalise preview is the point of this form (docs/10): an analyst
                who cannot see that a 76-hex Tox ID is indexed on its first 64 characters cannot
                tell why two observations did or did not correlate. -->
-          <form id="comms-bind-form" class="card stack narrow" novalidate>
-            <h2 class="h-sm">Record a channel</h2>
+          <div class="comms-pair">
+          <form id="comms-bind-form" class="card stack" novalidate>
+            <h2 class="h-md">Record a channel</h2>
             <p class="hint fold">Record an identifier as a claim. Confirm it under Verification.</p>
             <label class="field">
               <span class="label">Platform</span>
-              <select id="comms-platform" required></select>
+              <select id="comms-platform" class="select" required></select>
             </label>
             <p id="comms-platform-note" class="hint mono-sm fold" hidden></p>
             <p id="comms-platform-coverage" class="hint warn" hidden></p>
@@ -1516,7 +1574,7 @@
             </div>
             <label class="field">
               <span class="label">Verification</span>
-              <select id="comms-verification">
+              <select id="comms-verification" class="select">
                 <option value="CLAIMED">CLAIMED: advertised in a profile or signature</option>
                 <option value="OBSERVED">OBSERVED: seen in actual use</option>
               </select>
@@ -1531,10 +1589,12 @@
           </form>
 
           <!-- Correlate -->
+          <section class="stack">
           <form id="comms-correlate-form" class="card row-form" novalidate>
+            <h2 class="h-md">Correlate an identifier</h2>
             <label class="field">
               <span class="label">Platform</span>
-              <select id="comms-corr-platform" required></select>
+              <select id="comms-corr-platform" class="select" required></select>
             </label>
             <label class="field grow">
               <span class="label">Identifier</span>
@@ -1544,10 +1604,12 @@
             <button type="submit" class="btn">Correlate</button>
           </form>
           <div id="comms-correlate-out" class="hit-list"></div>
+          </section>
+          </div>
 
           <!-- Contact block parser -->
           <form id="comms-block-form" class="card stack" novalidate>
-            <h2 class="h-sm">Parse a contact block</h2>
+            <h2 class="h-md">Parse a contact block</h2>
             <p class="hint fold">Third-party identifiers are flagged, not attributed to the publisher.</p>
             <label class="field">
               <span class="label">Where it was published</span>
@@ -1572,7 +1634,7 @@
                fingerprint against a published one before any check stands on it. Ids are prefixed
                comms-pgpkey- because the Feeds pane already uses key-*. -->
           <section id="comms-pgpkey" class="stack">
-            <h2 class="h-sm">Vendor keys</h2>
+            <h2 class="h-md">Vendor keys</h2>
             <p class="help fold">Record where the key came from. Nothing is confirmed when it is added.</p>
             <form id="comms-pgpkey-form" class="card stack" novalidate>
               <fieldset class="pgp-choice">
@@ -1650,7 +1712,7 @@
                identity resolution, docs/10). NO_VERIFIER looks different from BAD_SIGNATURE, so
                an unchecked claim never reads as a checked-and-rejected one. -->
           <form id="comms-pgp-form" class="card stack" novalidate>
-            <h2 class="h-sm">Verify a signature</h2>
+            <h2 class="h-md">Verify a signature</h2>
             <p class="help fold">A valid signature from a key named in a contact block is evidence of control.</p>
             <!-- The claim a check confirms, when one was chosen from the queue below. -->
             <p id="comms-pgp-binding" class="hint pgp-binding" hidden>
@@ -1727,7 +1789,7 @@
           </form>
           <div id="comms-pgp-out"></div>
 
-          <h2 class="h-sm">Recorded checks</h2>
+          <h2 class="h-md">Recorded checks</h2>
           <div class="pane-head">
             <button id="comms-pgp-ledger-load" type="button" class="btn">
               Show recorded checks</button>
@@ -1737,7 +1799,7 @@
           <p id="comms-pgp-ledger-empty" class="empty">
             Recorded checks load when you ask for them.</p>
 
-          <h2 class="h-sm">Awaiting verification</h2>
+          <h2 class="h-md">Awaiting verification</h2>
           <p class="help fold">Bindings still at CLAIMED.</p>
           <div class="pane-head">
             <button id="comms-unverified-refresh" type="button" class="btn">
@@ -1772,6 +1834,9 @@
              record's score on the row rather than behind a click (docs/12). -->
         <section id="pane-feeds" class="pane" role="tabpanel"
                  aria-labelledby="tab-feeds" tabindex="-1" hidden>
+          <header id="head-feeds" class="pane-title">
+            <h1 class="h-page">Feeds</h1>
+          </header>
 
           <div class="subtabs" role="tablist" aria-label="Feeds sections">
             <button type="button" class="subtab" role="tab"
@@ -2427,6 +2492,9 @@
              the bias ACH exists to defeat. Evidence is an assertion, never typed-in text. -->
         <section id="pane-ach" class="pane" role="tabpanel"
                  aria-labelledby="tab-ach" tabindex="-1" hidden>
+          <header id="head-ach" class="pane-title">
+            <h1 class="h-page">Competing hypotheses</h1>
+          </header>
           <!-- Two structured-analytic techniques, side by side. ACH asks which hypothesis the
                evidence least contradicts; the register asks what the whole analysis takes for
                granted, the one that loses a case in cross-examination. -->
@@ -2552,6 +2620,9 @@
              gate has just cleared. -->
         <section id="pane-report" class="pane" role="tabpanel"
                  aria-labelledby="tab-report" tabindex="-1" hidden>
+          <header id="head-report" class="pane-title">
+            <h1 class="h-page">Report</h1>
+          </header>
 
           <div class="pane-head">
             <label class="field inline">
@@ -2576,12 +2647,17 @@
 
           <p id="rep-msg" class="msg" hidden></p>
           <p id="rep-empty" class="empty">Nothing prepared yet. Choose a level and press Prepare.</p>
+          <!-- The document's sections and the release, by name (renderReportBody). -->
+          <nav id="rep-nav" class="section-nav" aria-label="Sections of the report" hidden></nav>
+          <div class="split">
+          <div>
           <div id="rep-redaction"></div>
           <div id="rep-body"></div>
+          </div>
 
-          <details id="rep-release-box" class="card" hidden>
-            <summary>Ask whether it may leave, then save it</summary>
-            <p class="help warn">This checks whether the document may leave. It does not send it.</p>
+          <aside id="rep-release-box" class="card stack" aria-labelledby="rep-release-title" hidden>
+            <h2 id="rep-release-title" class="h-md">Release</h2>
+            <p class="help">This checks whether the document may leave. It does not send it.</p>
             <!-- Verbatim `routers/reports.RELEASE_DESTINATIONS`, the `egress.Destination` values a
                  released document can go to (the release refuses in_app). Each is a different
                  audience with a different access model, so the ceiling is per destination.
@@ -2595,7 +2671,7 @@
                 <option value="webhook">webhook</option>
               </select>
             </label>
-            <p class="help">These leave the platform. Their access controls are outside NocTORnal.</p>
+            <p class="note-warn">These leave the platform. Their access controls are outside NocTORnal.</p>
             <label class="field">
               <span class="label">Destination ceiling (optional)</span>
               <select id="rep-ceiling" class="select">
@@ -2613,7 +2689,7 @@
                      placeholder="the recipient and the reason: this is what a later review reads">
             </label>
             <p id="rep-release-msg" class="msg" hidden></p>
-            <button id="rep-release" type="button" class="btn">
+            <button id="rep-release" type="button" class="btn primary">
               Check egress</button>
             <div id="rep-release-out"></div>
             <!-- Shown only after an allowed check for a destination outside the platform, and only
@@ -2621,7 +2697,8 @@
                  classification: a saved file loses everything that was only on the page. -->
             <button id="rep-download" type="button" class="btn primary" hidden>
               Save the cleared document</button>
-          </details>
+          </aside>
+          </div>
         </section>
 
         <!-- RECORDS. When material expires, what is held, what was destroyed, and who took
@@ -2629,6 +2706,9 @@
              review queue is on the same screen as the grants. -->
         <section id="pane-governance" class="pane" role="tabpanel"
                  aria-labelledby="tab-governance" tabindex="-1" hidden>
+          <header id="head-governance" class="pane-title">
+            <h1 class="h-page">Records</h1>
+          </header>
 
           <div class="subtabs" role="tablist" aria-label="Records sections">
             <button type="button" class="subtab" role="tab"
@@ -2716,15 +2796,34 @@
 
           <!-- RETENTION -->
           <div id="gov-retention" class="subpane">
-            <h2 class="h-sm">Rules <span class="chip">deployment-wide</span></h2>
+            <div class="split">
+            <div>
+            <h2 class="h-md">Retention rules <span class="chip">deployment-wide</span></h2>
             <p class="help fold">Periods for material about people who are not under investigation, in every case. Unconfirmed rules use the shipped default.</p>
-            <div id="ret-rules"></div>
-            <p id="ret-rules-notice" class="help warn" hidden></p>
+            <p id="ret-rules-notice" class="note-warn" hidden></p>
+            <div class="scroll-x">
+              <table class="table ret-table">
+                <caption class="sr-only">Retention rules. A row's button puts its category in the form beside the table.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Retention</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Live on your cases</th>
+                    <th scope="col">First due</th>
+                  </tr>
+                </thead>
+                <tbody id="ret-rules"></tbody>
+              </table>
+            </div>
+            </div>
+            <aside class="card" aria-labelledby="ret-confirm-title">
+            <h2 id="ret-confirm-title" class="h-md">Confirm a rule</h2>
 
             <!-- A placeholder rule is a number somebody typed; confirming one is how it acquires a
                  name and a reason. The effect line says what a confirmation does not do: ingest
                  stamps each record's deadline when it arrives, so records on file keep theirs. -->
-            <form id="ret-confirm" class="card row-form" novalidate>
+            <form id="ret-confirm" class="stack" novalidate>
               <label class="field">
                 <span class="label">Category</span>
                 <select id="ret-cat" class="select"></select>
@@ -2733,19 +2832,21 @@
                 <span class="label">Retain (days)</span>
                 <input id="ret-days" type="number" min="1" step="1" required>
               </label>
-              <label class="field grow">
+              <p id="ret-cat-state" class="help"></p>
+              <label class="field">
                 <span class="label">Rationale</span>
-                <input id="ret-rationale" type="text" required
-                       placeholder="which rule or statute sets this period, and where">
+                <textarea id="ret-rationale" rows="2" required
+                       placeholder="which rule or statute sets this period, and where"></textarea>
               </label>
               <button id="ret-confirm-btn" type="submit" class="btn primary">
                 Confirm rule</button>
             </form>
-            <p id="ret-cat-state" class="help"></p>
-            <p class="help fold" data-fold="inline">A confirmed period applies to material ingested from now on.</p>
+            <p class="help">A confirmed period applies to material ingested from now on.</p>
             <p id="ret-confirm-msg" class="msg" hidden></p>
+            </aside>
+            </div>
 
-            <h2 class="h-sm">Due for destruction</h2>
+            <h2 class="h3">Due for destruction</h2>
             <p class="help fold">This case's material nearing the end of retention, soonest first. A legal hold keeps anything it covers.</p>
             <!-- Forward, and by name: the case's own clocks are stated first, the window looks
                  ahead so an item appears before it becomes destroyable, and each row names its
@@ -2875,6 +2976,9 @@
              Administration button carry the count. -->
         <section id="pane-admin" class="pane" role="tabpanel"
                  aria-labelledby="tab-admin" tabindex="-1" hidden>
+          <header id="head-admin" class="pane-title">
+            <h1 class="h-page">Administration</h1>
+          </header>
           <div class="subtabs" role="tablist" aria-label="Administration sections">
             <button type="button" class="subtab" role="tab"
                     aria-selected="true" data-subtab="readiness"
@@ -2920,17 +3024,18 @@
                check. A probe against a service that is down is a FAILED check with the error as
                its evidence, never a 500. -->
           <div id="adm-readiness" class="subpane">
-            <p class="help">Passing these checks does not make a deployment lawful: the legal sign-offs (L1 to L5) are decisions people make, and some checks only record that a declaration was made.</p>
-            <div class="row audit-actions">
-              <button id="btn-readiness" type="button" class="btn">Check readiness</button>
-              <span id="rdy-summary" class="help"></span>
+            <div class="pane-head">
+              <h2 class="h-md">Readiness</h2>
+              <span id="rdy-summary" class="help grow"></span>
+              <button id="btn-readiness" type="button" class="btn primary">Check readiness</button>
             </div>
+            <p class="rdy-law">Passing these checks does not make a deployment lawful: the legal sign-offs (L1 to L5) are decisions people make, and some checks only record that a declaration was made.</p>
             <!-- The failing blocking checks: `POST /collection/sources/{id}/run` refuses while any
                  of them fails (readiness.BLOCKING_CHECKS), and each refuses more besides, which the
                  headline says. `role="alert"` and no dismiss control: this notice must not be
                  scrolled past. Populated by `renderBlockingBanner`; hidden while all pass. -->
             <div id="rdy-blocking" class="rdy-blocking" role="alert" hidden></div>
-            <div id="rdy-list" class="stack"></div>
+            <div id="rdy-list"></div>
           </div>
 
           <div id="adm-accounts" class="subpane" hidden>
@@ -3043,13 +3148,14 @@
               <p id="dual-say" class="sr-only" role="status" aria-live="polite"></p>
               <p id="dual-refused" class="empty refused" hidden></p>
               <button id="dual-signin" type="button" class="btn" hidden>Sign in again</button>
-              <h2 class="h-sm">Changes waiting</h2>
+              <nav id="dual-nav" class="section-nav" aria-label="Two-person control sections"></nav>
+              <h2 class="h-md">Changes waiting</h2>
               <p id="dual-msg" class="msg" role="status" hidden></p>
               <div id="dual-changes"></div>
               <p id="dual-changes-empty" class="empty" hidden>No change is waiting.</p>
-              <h2 class="h-sm">Operations</h2>
+              <h2 class="h-md">Operations</h2>
               <div id="dual-ops"></div>
-              <h2 class="h-sm">Two people by role</h2>
+              <h2 class="h-md">Two people by role</h2>
               <p id="dual-violations" class="msg bad" role="alert" hidden></p>
               <div id="dual-pairs"></div>
               <details id="dual-pair-add" class="card adm-create" hidden>
@@ -3081,7 +3187,7 @@
                 </form>
               </details>
               <div id="dual-other-box" hidden>
-                <h2 class="h-sm">Other acts that take two people</h2>
+                <h2 class="h-md">Other acts that take two people</h2>
                 <div id="dual-other"></div>
               </div>
               <h2 class="h-sm">History</h2>
@@ -3304,9 +3410,10 @@
           <div id="adm-integrations" class="subpane adm-section" hidden>
             <p class="help fold">Every channel that can carry a notification out. A channel without an allowed route is held.</p>
             <p id="int-msg" class="msg" role="status" hidden></p>
+            <nav id="int-nav" class="section-nav" aria-label="Integration sections"></nav>
             <div id="int-channels" class="int-channels"></div>
             <section id="int-outbox" class="card int-outbox" aria-labelledby="int-outbox-title">
-              <h2 id="int-outbox-title" class="h-sm">Outbox</h2>
+              <h2 id="int-outbox-title" class="h-md">Outbox</h2>
               <div id="int-outbox-facts" class="facts"></div>
               <div class="row-form">
                 <button id="int-drain" type="button" class="btn">Drain now</button>
@@ -3314,7 +3421,7 @@
               <p id="int-drain-msg" class="msg" role="status" hidden></p>
             </section>
             <section id="int-retry" class="card" aria-labelledby="int-retry-title">
-              <h2 id="int-retry-title" class="h-sm">Retry failed deliveries</h2>
+              <h2 id="int-retry-title" class="h-md">Retry failed deliveries</h2>
               <p class="help fold">Retry the failed deliveries of one channel (up to 30 days and 1,000 rows).</p>
               <div class="row-form">
                 <label class="field">
@@ -3335,7 +3442,7 @@
               <p id="int-retry-msg" class="msg" role="status" hidden></p>
             </section>
             <section id="int-jira" class="card int-jira" aria-labelledby="int-jira-title">
-              <h2 id="int-jira-title" class="h-sm">Jira</h2>
+              <h2 id="int-jira-title" class="h-md">Jira</h2>
               <div id="jira-head" class="row-head"></div>
               <div id="jira-facts" class="facts"></div>
               <p id="jira-route" class="help"></p>
@@ -3448,7 +3555,7 @@
               </details>
             </section>
             <section class="card" aria-labelledby="dlv-title">
-              <h2 id="dlv-title" class="h-sm">Delivery ledger</h2>
+              <h2 id="dlv-title" class="h-md">Delivery ledger</h2>
               <p class="help fold">Every attempt to send a notification out, newest first. Webhook paths are withheld.</p>
               <div class="row-form">
                 <label class="field">
@@ -3568,6 +3675,9 @@
 
         <section id="pane-samples" class="pane" role="tabpanel"
                  aria-labelledby="tab-samples" tabindex="-1" hidden>
+          <header id="head-samples" class="pane-title">
+            <h1 class="h-page">Lab</h1>
+          </header>
 
           <div id="smp-policy" class="banner banner-legal" hidden></div>
 
@@ -3596,6 +3706,7 @@
 
           <!-- QUEUE -->
           <div id="smp-queue-pane" class="subpane">
+            <div class="smp-tools">
             <div class="pane-head">
               <label class="field inline">
                 <span class="label">State</span>
@@ -3634,19 +3745,23 @@
                      placeholder="the hash, as another tool printed it">
               <button type="submit" class="btn">Search</button>
             </form>
+            </div>
             <div id="smp-hash-results" class="rows" hidden></div>
+            <!-- The queue, and beside it the sample that is open: it takes focus on its heading, and
+                 Close gives it back to the row. -->
+            <div id="smp-split" class="smp-split">
+            <div>
             <div id="smp-list" class="rows"></div>
             <p id="smp-empty" class="empty" hidden></p>
-
-            <!-- Opens under the row it was opened from (app.js moves it there and parks it back
-                 here before the list is redrawn), and takes focus on its heading. -->
+            </div>
             <div id="smp-detail" class="card detail-card" hidden>
-              <div class="pane-head">
-                <h2 class="h-sm" id="smp-detail-title" tabindex="-1">Sample</h2>
+              <div class="pane-head smp-detail-head">
+                <h2 class="h-md" id="smp-detail-title" tabindex="-1">Sample</h2>
                 <button id="smp-close" type="button" class="btn subtle">
                   Close</button>
               </div>
               <div id="smp-detail-body"></div>
+            </div>
             </div>
           </div>
 
@@ -3739,6 +3854,9 @@
         <!-- DECEPTION: phishing / vishing / BEC (docs/19) -->
         <section id="pane-deception" class="pane" role="tabpanel"
                  aria-labelledby="tab-deception" tabindex="-1" hidden>
+          <header id="head-deception" class="pane-title">
+            <h1 class="h-page">Deception</h1>
+          </header>
 
           <div class="subtabs" role="tablist" aria-label="Deception evidence">
             <button type="button" class="subtab" role="tab"
@@ -4094,8 +4212,13 @@
 
         <section id="pane-add-node" class="pane" role="tabpanel"
                  aria-labelledby="tab-add-node" tabindex="-1" hidden>
-          <form id="node-form" class="card stack narrow" novalidate>
-            <h2 class="h-sm">Add entity</h2>
+          <header id="head-add-node" class="pane-title">
+            <h1 class="h-page">Add entity</h1>
+          </header>
+          <form id="node-form" class="create-form" novalidate>
+            <div class="create-cols">
+            <div class="stack create-what">
+            <h2 class="h-md">Entity</h2>
             <p class="help assertion-note fold">Record a claim with its source and grade.</p>
             <label class="field">
               <span class="label">Entity type</span>
@@ -4121,31 +4244,50 @@
               <span class="label">Classification</span>
               <select id="node-class" class="select"></select>
             </label>
-
+            <!-- U3: the interval this was true in WORLD time. "Was in
+                 LockBit until March" is the normal case, and without it the
+                 timeline scrubber and trust decay have nothing to replay. -->
+            <fieldset class="plain-set">
+              <legend class="h-md">Valid interval, in world time</legend>
+              <div class="row">
+                <label class="field">
+                  <span class="label">From (UTC day)</span>
+                  <input id="node-valid-from" type="date">
+                </label>
+                <label class="field">
+                  <span class="label">Until (UTC day)</span>
+                  <input id="node-valid-to" type="date">
+                </label>
+              </div>
+              <!-- The days are stored and shown as UTC calendar days, the same zone as every other
+                   time in the console. -->
+              <span class="help">UTC days. Leave blank if there is no known start or end.</span>
+            </fieldset>
+            </div>
             <!-- The four grading selects open on "Choose ..." and are required; app.js refuses the
                  form until each is chosen. -->
-            <fieldset class="assertion">
-              <legend>Assertion</legend>
+            <fieldset class="assertion card">
+              <legend class="h-md">Assertion</legend>
               <p class="help">Grade the claim yourself. Nothing is preselected.</p>
               <button type="button" id="node-same-grading"
                       class="btn small same-grading" hidden></button>
               <div class="row">
                 <label class="field">
-                  <span class="label">Basis</span>
+                  <span class="label">Basis <span class="req">required</span></span>
                   <select id="node-basis" class="select" required></select>
                 </label>
                 <label class="field">
-                  <span class="label">Confidence (ICD 203)</span>
+                  <span class="label">Confidence (ICD 203) <span class="req">required</span></span>
                   <select id="node-conf" class="select" required></select>
                 </label>
               </div>
               <div class="row">
                 <label class="field">
-                  <span class="label">Source reliability</span>
+                  <span class="label">Source reliability <span class="req">required</span></span>
                   <select id="node-rel" class="select" required></select>
                 </label>
                 <label class="field">
-                  <span class="label">Info credibility</span>
+                  <span class="label">Info credibility <span class="req">required</span></span>
                   <select id="node-cred" class="select" required></select>
                 </label>
               </div>
@@ -4183,30 +4325,15 @@
                 <span>Keep this exhibit, observed time and reference for the next entry</span>
               </label>
             </fieldset>
-
-            <!-- U3: the interval this was true in WORLD time. "Was in
-                 LockBit until March" is the normal case, and without it the
-                 timeline scrubber and trust decay have nothing to replay. -->
-            <fieldset class="assertion">
-              <legend>Valid interval (world time)</legend>
-              <div class="row">
-                <label class="field">
-                  <span class="label">From (UTC day)</span>
-                  <input id="node-valid-from" type="date">
-                </label>
-                <label class="field">
-                  <span class="label">Until (UTC day)</span>
-                  <input id="node-valid-to" type="date">
-                </label>
-              </div>
-              <!-- The days are stored and shown as UTC calendar days, the same zone as every other
-                   time in the console. -->
-              <span class="help">UTC days. Leave blank if there is no known start or end.</span>
-            </fieldset>
+            </div>
 
             <p id="node-error" class="form-error" role="alert" hidden></p>
             <p id="node-ok" class="form-ok" role="status" hidden></p>
-            <button type="submit" class="btn primary">Create entity</button>
+            <div class="create-foot">
+              <span id="node-sum" class="create-sum" aria-live="polite"></span>
+              <span id="node-left" class="muted small"></span>
+              <button type="submit" class="btn primary">Create entity</button>
+            </div>
           </form>
         </section>
 
@@ -4214,8 +4341,13 @@
              rail tile has room for, so the first line says what a link is. -->
         <section id="pane-add-edge" class="pane" role="tabpanel"
                  aria-labelledby="tab-add-edge" tabindex="-1" hidden>
-          <form id="edge-form" class="card stack narrow" novalidate>
-            <h2 class="h-sm">Add link</h2>
+          <header id="head-add-edge" class="pane-title">
+            <h1 class="h-page">Add link</h1>
+          </header>
+          <form id="edge-form" class="create-form" novalidate>
+            <div class="create-cols">
+            <div class="stack create-what">
+            <h2 class="h-md">Relationship</h2>
             <p class="help fold">Record one relationship between two entities.</p>
             <!-- Each endpoint has a filter box over a select grouped by type, and both open
                  unchosen rather than on the same entity. -->
@@ -4262,29 +4394,46 @@
               <span class="label">Classification</span>
               <select id="edge-class" class="select"></select>
             </label>
-
-            <fieldset class="assertion">
-              <legend>Assertion</legend>
+            <!-- U3: the interval this was true in WORLD time. "Was in
+                 LockBit until March" is the normal case, and without it the
+                 timeline scrubber and trust decay have nothing to replay. -->
+            <fieldset class="plain-set">
+              <legend class="h-md">Valid interval, in world time</legend>
+              <div class="row">
+                <label class="field">
+                  <span class="label">From (UTC day)</span>
+                  <input id="edge-valid-from" type="date">
+                </label>
+                <label class="field">
+                  <span class="label">Until (UTC day)</span>
+                  <input id="edge-valid-to" type="date">
+                </label>
+              </div>
+              <span class="help">UTC days. Leave blank if there is no known start or end.</span>
+            </fieldset>
+            </div>
+            <fieldset class="assertion card">
+              <legend class="h-md">Assertion</legend>
               <p class="help">Grade the claim yourself. Nothing is preselected.</p>
               <button type="button" id="edge-same-grading"
                       class="btn small same-grading" hidden></button>
               <div class="row">
                 <label class="field">
-                  <span class="label">Basis</span>
+                  <span class="label">Basis <span class="req">required</span></span>
                   <select id="edge-basis" class="select" required></select>
                 </label>
                 <label class="field">
-                  <span class="label">Confidence (ICD 203)</span>
+                  <span class="label">Confidence (ICD 203) <span class="req">required</span></span>
                   <select id="edge-conf" class="select" required></select>
                 </label>
               </div>
               <div class="row">
                 <label class="field">
-                  <span class="label">Source reliability</span>
+                  <span class="label">Source reliability <span class="req">required</span></span>
                   <select id="edge-rel" class="select" required></select>
                 </label>
                 <label class="field">
-                  <span class="label">Info credibility</span>
+                  <span class="label">Info credibility <span class="req">required</span></span>
                   <select id="edge-cred" class="select" required></select>
                 </label>
               </div>
@@ -4320,35 +4469,25 @@
                 <span>Keep this exhibit, observed time and reference for the next entry</span>
               </label>
             </fieldset>
-
-            <!-- U3: the interval this was true in WORLD time. "Was in
-                 LockBit until March" is the normal case, and without it the
-                 timeline scrubber and trust decay have nothing to replay. -->
-            <fieldset class="assertion">
-              <legend>Valid interval (world time)</legend>
-              <div class="row">
-                <label class="field">
-                  <span class="label">From (UTC day)</span>
-                  <input id="edge-valid-from" type="date">
-                </label>
-                <label class="field">
-                  <span class="label">Until (UTC day)</span>
-                  <input id="edge-valid-to" type="date">
-                </label>
-              </div>
-              <span class="help">UTC days. Leave blank if there is no known start or end.</span>
-            </fieldset>
+            </div>
 
             <p id="edge-error" class="form-error" role="alert" hidden></p>
             <p id="edge-ok" class="form-ok" role="status" hidden></p>
-            <button type="submit" class="btn primary">Create link</button>
+            <div class="create-foot">
+              <span id="edge-sum" class="create-sum" aria-live="polite"></span>
+              <span id="edge-left" class="muted small"></span>
+              <button type="submit" class="btn primary">Create link</button>
+            </div>
           </form>
         </section>
       </div>
 
       <!-- INSPECTOR -->
       <aside id="inspector" class="inspector" aria-labelledby="insp-heading">
-        <h2 id="insp-heading" class="insp-heading">Inspector</h2>
+        <h2 id="insp-heading" class="sr-only">Inspector</h2>
+        <!-- On the panes where it is a visitor (syncInspector). -->
+        <button id="insp-close" type="button" class="banner-close insp-close" hidden
+                aria-label="Close the inspector" title="Close the inspector">×</button>
         <div id="insp-empty" class="insp-empty">
           Select an entity or a relationship to see why it is believed.
         </div>
@@ -4361,7 +4500,7 @@
                opened from the Relationships list, so a keyboard or
                screen-reader user hears what they just selected. -->
           <p id="insp-label" class="insp-label" tabindex="-1"></p>
-          <p id="insp-sub" class="mono small muted"></p>
+          <p id="insp-sub" class="insp-sub"></p>
 
           <!-- What the last create made, shown on the element it made. Here, not in the corner
                banner stack, which is fixed over the top of this rail and would cover the element's
@@ -4381,9 +4520,9 @@
             <button id="btn-retire-element" type="button" class="btn ghost small danger-text">Retire…</button>
             <!-- An entity only: open the Link form with this entity already at one end. -->
             <button id="btn-link-from" type="button" class="btn ghost small" hidden
-                    title="Open the Link form with this entity as the source">Link from this…</button>
+                    title="Open the Link form with this entity as the source">Link from…</button>
             <button id="btn-link-to" type="button" class="btn ghost small" hidden
-                    title="Open the Link form with this entity as the target">Link to this…</button>
+                    title="Open the Link form with this entity as the target">Link to…</button>
           </div>
 
           <!-- Correct the selected element as a graded claim. The API grades nothing for its
@@ -4558,20 +4697,19 @@
                other tie between the same pair, so a tie drawn under another can still be opened,
                and from the keyboard. Each row is a button into the tie inspector; T on the
                sociogram jumps here. -->
-          <section id="insp-rel-sec" class="insp-sec" hidden>
-            <div class="insp-sec-head">
-              <h3 class="h-sm" id="insp-rel-heading">Relationships</h3>
-              <span id="insp-rel-count" class="chip stale"></span>
-            </div>
+          <!-- The rest of the record, folded to its names. Each stays open or shut from one
+               selection to the next, because the element stays and only its contents are redrawn. -->
+          <div class="insp-folds">
+          <details id="insp-rel-sec" class="insp-sec" hidden>
+            <summary><h3 class="h-sm" id="insp-rel-heading">Relationships</h3>
+              <span id="insp-rel-count" class="chip stale"></span></summary>
             <div id="insp-rel" class="insp-list tie-list" role="group" tabindex="-1"
                  aria-labelledby="insp-rel-heading"></div>
-          </section>
+          </details>
 
-          <section id="insp-metrics-sec" class="insp-sec">
-            <div class="insp-sec-head">
-              <h3 class="h-sm">Metrics</h3>
-              <span id="insp-metrics-scope" class="chip stale"></span>
-            </div>
+          <details id="insp-metrics-sec" class="insp-sec">
+            <summary><h3 class="h-sm">Metrics</h3>
+              <span id="insp-metrics-scope" class="chip stale"></span></summary>
             <div id="insp-metrics" class="metric-grid"></div>
             <p id="insp-metrics-dyad" class="metric-note" hidden></p>
             <p id="insp-metrics-proj" class="assert-meta"></p>
@@ -4579,28 +4717,28 @@
             <!-- This entity's brokerage from the run on the Analysis pane, and the way there.
                  Filled by renderInspectorAnalysis. -->
             <p id="insp-an-brief" class="help"></p>
-          </section>
+          </details>
 
           <!-- Tags: an analyst's organisational overlay, not a claim about the entity. A tag
                carries no assertion and no evidential weight, so it renders as plain chips and never
                next to a confidence or an Admiralty grade, where it would borrow the authority of
                the case file. -->
-          <section id="insp-tags-sec" class="insp-sec">
-            <h3 class="h-sm">Tags</h3>
+          <details id="insp-tags-sec" class="insp-sec">
+            <summary><h3 class="h-sm">Tags</h3></summary>
             <div id="insp-tags" class="insp-list"></div>
-          </section>
+          </details>
 
-          <section id="insp-sel-sec" class="insp-sec">
-            <h3 class="h-sm">Selectors</h3>
+          <details id="insp-sel-sec" class="insp-sec">
+            <summary><h3 class="h-sm">Selectors</h3></summary>
             <div id="insp-selectors" class="insp-list"></div>
-          </section>
+          </details>
 
           <!-- Entity resolution. docs/01: "merging is the operation most
                likely to quietly corrupt a case", so the control states what
                it will do before it does it, and every merge is reversible
                from the history below. -->
-          <section id="insp-merge-sec" class="insp-sec" hidden>
-            <h3 class="h-sm">Entity resolution</h3>
+          <details id="insp-merge-sec" class="insp-sec" hidden>
+            <summary><h3 class="h-sm">Entity resolution</h3></summary>
             <label class="field">
               <span class="label">Merge this entity into</span>
               <select id="merge-target" class="select"></select>
@@ -4609,7 +4747,13 @@
             <button id="merge-run" type="button" class="btn small">Merge</button>
             <p id="merge-error" class="form-error" role="alert" hidden></p>
             <div id="merge-history" class="insp-list"></div>
-          </section>
+          </details>
+          <!-- The id a support request or an API call needs, out of the line everybody reads. -->
+          <details id="insp-ident-sec" class="insp-sec">
+            <summary><h3 class="h-sm">Identifier</h3></summary>
+            <div id="insp-ident" class="insp-list"></div>
+          </details>
+          </div>
         </div>
       </aside>
     </section>
@@ -4683,7 +4827,10 @@
 <div id="share-scrim" class="palette-scrim" hidden>
   <div class="palette share-sheet" role="dialog" aria-modal="true"
        aria-labelledby="share-title">
-    <h2 id="share-title" class="h-sm">Who is on this case</h2>
+    <div class="sheet-head">
+      <h2 id="share-title" class="h-md">Who is on this case</h2>
+      <button id="share-close" type="button" class="btn">Close</button>
+    </div>
     <p class="help fold">People assigned to this case, and whether their access works.</p>
     <div id="share-roster" class="share-roster"></div>
     <p id="share-roster-msg" class="msg" hidden></p>
@@ -4711,7 +4858,6 @@
       <p id="share-readonly" class="help" hidden>You can see who is on this case but cannot change it.</p>
       <p id="share-msg" class="msg" hidden></p>
       <div class="share-actions">
-        <button id="share-close" type="button" class="btn">Close</button>
         <button id="share-add" type="submit" class="btn primary" hidden>Add to case</button>
       </div>
     </form>
@@ -4724,7 +4870,10 @@
 <div id="case-scrim" class="palette-scrim" hidden>
   <div id="case-sheet" class="palette case-sheet" role="dialog"
        aria-modal="true" aria-labelledby="case-sheet-title">
-    <h2 id="case-sheet-title" class="h-sm" tabindex="-1">Case record</h2>
+    <div class="sheet-head">
+      <h2 id="case-sheet-title" class="h-md" tabindex="-1">Case record</h2>
+      <button id="case-close" type="button" class="btn">Close</button>
+    </div>
     <dl id="case-facts" class="case-facts"></dl>
     <form id="case-edit-form" class="case-edit stack" novalidate hidden>
       <h3 class="h-xs">Correct the record</h3>
@@ -4788,7 +4937,6 @@
     <div class="stance-actions">
       <button id="case-copy-link" type="button" class="btn ghost">
         Copy link to this view</button>
-      <button id="case-close" type="button" class="btn">Close</button>
     </div>
   </div>
 </div>
@@ -4851,11 +4999,11 @@
 <div id="tour-scrim" class="palette-scrim tour-scrim" hidden>
   <div id="tour-sheet" class="palette tour-sheet" role="dialog"
        aria-modal="true" aria-labelledby="tour-title">
-    <div class="tour-head">
+    <div class="sheet-head">
+      <h2 id="tour-title" class="h-md" tabindex="-1"></h2>
       <p id="tour-step" class="tour-step muted small"></p>
-      <button id="tour-close" type="button" class="btn ghost small">Close</button>
+      <button id="tour-close" type="button" class="btn">Close</button>
     </div>
-    <h2 id="tour-title" class="h-sm" tabindex="-1"></h2>
     <div id="tour-body" class="tour-body"></div>
     <p id="tour-live" class="sr-only" role="status" aria-live="polite"></p>
     <div class="tour-actions">
@@ -4870,7 +5018,10 @@
 <div id="keys-scrim" class="palette-scrim" hidden>
   <div class="palette keys-sheet" role="dialog" aria-modal="true"
        aria-labelledby="keys-heading">
-    <h2 id="keys-heading" class="h-sm">Keyboard</h2>
+    <div class="sheet-head">
+      <h2 id="keys-heading" class="h-md">Keyboard</h2>
+      <button id="keys-close" type="button" class="btn">Close</button>
+    </div>
     <div class="keys-grid">
       <h3 class="h-xs">Anywhere</h3>
       <dl class="keys">
@@ -4941,7 +5092,6 @@
         the triage list has the focus.</span>
     </label>
     <p class="help fold">The triage keys act only when the list has focus. Accept asks for confirmation; reject and defer ask for a reason.</p>
-    <button id="keys-close" type="button" class="btn">Close</button>
   </div>
 </div>
 

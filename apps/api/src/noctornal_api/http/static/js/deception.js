@@ -75,6 +75,7 @@ function dcpDetailOpen(kind, id, opener) {
   clear(body);
   heading.textContent = d.blank;
   show(box, true);
+  dcpMarkOpen(kind);
   body.appendChild(el('p', 'muted', 'Loading…'));
   /* Focus without letting it scroll, then scroll on purpose: the card opens below the list,
      usually under the fold, and a focus-driven scroll puts the heading wherever the browser
@@ -83,6 +84,17 @@ function dcpDetailOpen(kind, id, opener) {
   heading.focus({ preventScroll: true });
   box.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   return { token: caseToken(), seq: dcpOpenSeq };
+}
+
+/** The open record's row keeps its first line and its facts; the card below says the rest, once. */
+function dcpMarkOpen(kind) {
+  const cur = dcpOpen[kind];
+  for (const row of $(DCP_LISTS[kind].list).querySelectorAll('[data-record-id]')) {
+    const on = !!cur && row.dataset.recordId === cur.id;
+    row.classList.toggle('is-open', on);
+    if (on) row.setAttribute('aria-current', 'true');
+    else row.removeAttribute('aria-current');
+  }
 }
 
 /** The card's content has arrived: bring its top to the top of the pane,
@@ -102,6 +114,7 @@ export function dcpDetailClose(kind, restoreFocus) {
   const d = DCP_DETAIL[kind];
   const was = dcpOpen[kind];
   dcpOpen[kind] = null;
+  dcpMarkOpen(kind);
   show($(d.box), false);
   /* Emptied, not only hidden: a hidden card still holding case A's
      infrastructure is one `show()` away from presenting it as case B's. */
@@ -155,6 +168,7 @@ function dcpListRender(kind, rows, build) {
     + d.noun[rows.length === 1 ? 0 : 1];
   $(d.empty).textContent = d.blank;
   renderList(d.list, d.empty, rows, build);
+  if (DCP_DETAIL[kind]) dcpMarkOpen(kind);
 }
 
 /* Free text as the server's defanged runs (`defang_text`), each URL run
@@ -433,6 +447,7 @@ function lastHop(c) {
 function captureRow(c) {
   const card = el('div', 'card row-card');
   card.dataset.captureId = c.id;
+  card.dataset.recordId = c.id;
   const head = el('div', 'row-head');
   head.appendChild(el('span', 'row-glyph', '⚑'));
   head.appendChild(dcpUrl(c.requested_url_defanged));
@@ -863,6 +878,7 @@ function emailProved(m) {
 
 function emailRow(m) {
   const card = el('div', 'card row-card');
+  card.dataset.recordId = m.id;
   const head = el('div', 'row-head');
   head.appendChild(el('span', 'row-glyph', '✉'));
   /* `subject_defanged`, never `subject`: the sender wrote it, and a lure

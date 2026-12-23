@@ -1,11 +1,11 @@
 /* The Admin sections an account may open, the readiness register, the last analysis and the assumptions register. */
 
 import {
-  $, ApiError, agree, caseChanged, caseToken, clear, countOf, el, fmtTime, infoTip, moreDetails,
+  $, ApiError, agree, caseChanged, caseToken, clear, countOf, el, fmtTime, moreDetails, plainName,
   safeLabelsDeep, setMsg, show, state,
 } from './core.js';
 import { api, cpath, fail } from './api.js';
-import { closeClause, listRefused, refusalText, showLoadFailure } from './failures.js';
+import { listRefused, refusalText, showLoadFailure } from './failures.js';
 import { selectTab } from './cases.js';
 import {
   AN_PROJECTION_CHANGED, anQuery, blankAnalytics, loadConcor, loadKeyPlayer, loadRege,
@@ -122,13 +122,22 @@ export async function loadReadiness() {
         + ' a caveat.' : ''))
     + (body.checked_at ? ' Checked ' + fmtTime(body.checked_at, true) + '.' : '');
   renderBlockingBanner(body);
-  /* Failed rows first, in register order, and the passing ones folded under one line. A pass
-     with a caveat stays out of the fold, after the failures: a lone officer who can invoke
-     break-glass passes on purpose yet has no emergency access, and a fold is never opened. */
-  for (const c of body.checks) {
-    if (!c.ok) list.appendChild(readinessRow(c));
+  /* What wants attention in one column and the passes with a caveat in the other, each in
+     register order, then the clean passes folded under one line. A failing blocker is not
+     repeated here: the red block above has its row. A pass with a caveat stays out of the
+     fold: a lone officer who can invoke break-glass passes on purpose yet has no emergency
+     access, and a fold is never opened. */
+  const cols = el('div', 'rdy-cols');
+  for (const [title, rows] of [
+    ['Needs attention', body.checks.filter((c) => !c.ok && !c.blocking)],
+    ['Passed with caveats', caveated]]) {
+    if (!rows.length) continue;
+    const col = el('section');
+    col.appendChild(el('h2', 'h-md', title + ' · ' + rows.length));
+    for (const c of rows) col.appendChild(readinessRow(c));
+    cols.appendChild(col);
   }
-  for (const c of caveated) list.appendChild(readinessRow(c));
+  if (cols.firstChild) list.appendChild(cols);
   const passing = body.checks.filter((c) => c.ok && !c.caveat);
   if (passing.length) {
     const more = el('details', 'rdy-passing');
@@ -144,9 +153,9 @@ export async function loadReadiness() {
  *
  *  Built from the check rows, which carry the evidence and the action, and then from
  *  `blocking_failures`: any name there that no row explained is listed too, bare, so a
- *  blocking failure can never appear in neither. The headline also comes from the failing
- *  rows: what is refused (each check's `consequence`), and which failures are settled in the
- *  console and which need the API's configuration changed and a restart.
+ *  blocking failure can never appear in neither. The headline says what is refused (each
+ *  check's `consequence`); each row says whether it is settled in the console or needs the
+ *  API's configuration changed and a restart.
  *
  *  `null` clears it. There is deliberately no close button: this notice's job is to still be
  *  there.
@@ -175,42 +184,29 @@ function renderBlockingBanner(body) {
   const refused = ['Collection polling is refused until '
     + agree(total, 'it is', 'every one is') + ' settled.'];
   for (const c of failing) if (c.consequence) refused.push(c.consequence);
-  const inConsole = failing.filter((c) => c.ui_target).length;
-  const byConfig = total - inConsole;
-  let how;
-  if (total === 1) {
-    how = inConsole ? 'It is settled here in the console.'
-      : 'It needs a change to the API\'s configuration, then a restart.';
-  } else {
-    const parts = [];
-    if (inConsole) {
-      parts.push(inConsole + ' ' + agree(inConsole, 'is', 'are')
-        + ' settled here in the console');
-    }
-    if (byConfig) {
-      parts.push(byConfig + ' ' + agree(byConfig, 'needs', 'need')
-        + ' a change to the API\'s configuration, then a restart');
-    }
-    how = closeClause(parts.join('; '));
-  }
   const head = el('p', 'rdy-blocking-head');
   head.appendChild(el('strong', null,
-    countOf(total, 'BLOCKING check', 'BLOCKING checks') + ' failing.'));
-  head.appendChild(document.createTextNode(' ' + refused.join(' ') + ' ' + how));
+    countOf(total, 'blocking check', 'blocking checks') + ' failing.'));
+  head.appendChild(document.createTextNode(' ' + refused.join(' ')));
   box.appendChild(head);
 
   const items = el('ul', 'rdy-blocking-list');
   for (const c of failing) {
     const li = el('li', 'rdy-blocking-item');
-    li.appendChild(el('span', 'rdy-blocking-name', c.check));
-    li.appendChild(moreDetails('Details', readinessDetail(c)));
+    const more = moreDetails(plainName(c.check), readinessDetail(c));
+    more.classList.add('rdy-blocking-name');
+    li.appendChild(more);
+    li.appendChild(el('span', 'chip bad', 'BLOCKING'));
+    li.appendChild(el('span', 'rdy-fix', c.ui_target ? 'Settled here in the console'
+      : 'Change the API\'s configuration, then restart'));
     const go = readinessGoTo(c.ui_target);
     if (go) li.appendChild(go);
     items.appendChild(li);
   }
   for (const name of orphans) {
     const li = el('li', 'rdy-blocking-item');
-    li.appendChild(el('span', 'rdy-blocking-name', name));
+    li.appendChild(el('span', 'rdy-blocking-name', plainName(name)));
+    li.appendChild(el('span', 'chip bad', 'BLOCKING'));
     li.appendChild(el('p', 'why',
       'The server lists this as a blocking failure but sent no check row for it.'));
     items.appendChild(li);
@@ -245,9 +241,11 @@ function readinessGoTo(target) {
   return go;
 }
 
-/** What a check found and what to do about it. Read on request: the row's name and verdict are the signal. */
+/** What a check found and what to do about it, under the name the docs, the log and a refusal
+ *  use for it. Read on request: the row's name and verdict are the signal. */
 function readinessDetail(c) {
-  const box = el('div');
+  const box = el('div', 'rdy-detail');
+  box.appendChild(el('code', 'mono-sm', c.check));
   box.appendChild(el('p', 'why', c.evidence));
   if (c.action) box.appendChild(el('p', 'help warn', c.action));
   return box;
@@ -255,40 +253,23 @@ function readinessDetail(c) {
 
 function readinessRow(c) {
   const caveat = c.ok && c.caveat ? c.caveat : '';
-  const card = el('div', 'card row-card compact'
-    + (c.ok ? '' : ' row-incomplete')
-    + (c.blocking && !c.ok ? ' rdy-row-blocking' : '')
-    + (caveat ? ' rdy-row-caveat' : ''));
-  const head = el('div', 'row-head');
-  head.appendChild(el('span', 'row-title', c.check));
-  /* ATTENTION is amber for an ordinary failure and red only on a failing blocker: app.css
-     reserves red for what stops collection. */
-  head.appendChild(el('span', 'chip ' + (c.ok ? 'good' : (c.blocking ? 'bad' : 'warn')),
+  const card = el('div', 'rdy-row' + (caveat ? ' rdy-row-caveat' : ''));
+  const box = moreDetails(plainName(c.check), readinessDetail(c));
+  const head = el('div', 'rdy-row-head');
+  head.appendChild(box);
+  /* ATTENTION is amber: a failing blocker is never drawn here, and red on this pane is what
+     stops collection. */
+  head.appendChild(el('span', 'chip ' + (c.ok ? 'good' : 'warn'),
     c.ok ? 'PASS' : 'ATTENTION'));
   /* A pass with a caveat keeps its green verdict and gains an amber one beside it: the
      verdict is right, and what the operator must read is next to it. Amber, never red:
      nothing is refused on this row's account. */
   if (caveat) head.appendChild(el('span', 'chip warn', 'CAVEAT'));
-  /* Marked on the passing blockers too, quietly: which four are the gate is a standing fact,
-     and a chip seen only on red rows would make "blocking" read as "failed". `subtle` while it
-     passes and `bad` (the banner's red) once it fails, never amber, which would call the
-     thing that makes the poll route answer 409 untidy. app.css keeps the same rule above
-     `.rdy-blocking` and `.rdy-row-blocking`. */
-  if (c.blocking) {
-    head.appendChild(el('span', 'chip ' + (c.ok ? 'subtle' : 'bad'),
-      'BLOCKING'));
-  }
+  /* Marked on the passing blockers, quietly: which four are the gate is a standing fact, and a
+     chip seen only in the red block would make "blocking" read as "failed". */
+  if (c.blocking) head.appendChild(el('span', 'chip subtle', 'BLOCKING'));
   card.appendChild(head);
-  /* A failing blocker's evidence and action are in the banner above, in full; printing them again
-     here was the same four paragraphs twice, and a sentence pointing at them three times over is
-     no better, so the row carries a small "i" instead. */
-  if (c.blocking && !c.ok) {
-    head.appendChild(infoTip('What it refuses and how to settle it are in the red box above.',
-      'Where the detail is'));
-    return card;
-  }
   if (caveat) card.appendChild(el('p', 'help warn', caveat));
-  card.appendChild(moreDetails('Details', readinessDetail(c)));
   const go = c.ok && !caveat ? null : readinessGoTo(c.ui_target);
   if (go) card.appendChild(go);
   return card;

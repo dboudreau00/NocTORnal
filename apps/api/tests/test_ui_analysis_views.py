@@ -107,8 +107,8 @@ def test_the_scope_is_said_on_the_projection_line_the_flags_and_the_history():
         "renderAnalytics")
     flags = _fn("renderAnalyticsFlags")
     assert "flags.push(['note', reviewScopeText(a.review_scope)]);" in flags
-    # The coverage flag's own literal is kept.
-    assert "rc.proposed || rc.disputed || rc.rejected ? 'warn' : 'note'" in flags
+    # The coverage is flagged only while something is outstanding: the run's line has both counts.
+    assert "if (rc.proposed || rc.disputed || rc.rejected) flags.push(['warn', reviewCoverageText(rc)]);" in flags
     assert "bits.push('accepted ties only')" in _fn("histRow")
     assert "review_scope: p.review_scope, one_mode: p.one_mode" in _fn("shownTrendKey")
 

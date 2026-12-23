@@ -2,7 +2,7 @@
 
 import {
   $, ApiError, NO_VALUE, agree, caseChanged, caseToken, clear, copyable, countOf, el, fmtBytes,
-  fmtDate, fmtTime, num, onCaseSwitch, setMsg, show, state, visibleText,
+  fmtDate, fmtTime, num, onCaseSwitch, plainName, setMsg, show, state, visibleText,
 } from './core.js';
 import { api, fail } from './api.js';
 import {
@@ -69,7 +69,7 @@ function paintCategoryOptions(facets) {
   sel.appendChild(selectOption('', facets
     ? 'All (' + facets.total + ')' : 'All'));
   for (const c of cats.sort()) {
-    sel.appendChild(selectOption(c, c + ' (' + (counts[c] || 0) + ')'));
+    sel.appendChild(selectOption(c, plainName(c) + ' (' + (counts[c] || 0) + ')'));
   }
   sel.value = keep;
 }
@@ -357,7 +357,9 @@ function ingestRow(r) {
     + 'purpose: a hit should surface in seconds and a generic combo list '
     + 'should sink.';
   head.appendChild(score);
-  head.appendChild(el('span', 'row-title', r.category));
+  const title = el('span', 'row-title', plainName(r.category));
+  title.title = r.category;
+  head.appendChild(title);
   head.appendChild(labelChips(r));
   if (r.triage_state && r.triage_state !== 'NEW') {
     head.appendChild(el('span', 'chip' + (r.triage_state === 'DISCARDED'

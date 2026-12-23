@@ -747,15 +747,15 @@ export function clearSessionBanners() {
  */
 function renderAccountChip(remaining) {
   const flag = $('hdr-codes-flag');
-  const btn = $('btn-account');
+  const btn = $('btn-user');
   const low = Number.isFinite(remaining) && remaining <= 2;
   const text = remaining === 0 ? 'no recovery codes'
     : remaining + ' recovery code' + (remaining === 1 ? '' : 's') + ' left';
   flag.textContent = low ? text : '';
   show(flag, low);
   btn.classList.toggle('codes-low', low);
-  btn.title = low ? 'Account: ' + text + '. Open it to generate a set.'
-    : 'Account: recovery codes and session';
+  btn.title = low ? 'Account: ' + text + '. Open Account to generate a set.'
+    : 'Your account and Log out';
 }
 
 export function renderRecoveryCodes(box, codes, note) {
@@ -1049,7 +1049,7 @@ export function initSession() {
   $('account-close').addEventListener('click', () => {
     clear($('account-codes-out'));   // codes leave the page with the sheet
     setAccountOpen(false);
-    $('btn-account').focus();
+    $('btn-user').focus();
   });
   $('account-codes-new').addEventListener('click', () => {
     if (!SESSION.codesLeft) { issueRecoveryCodes(false); return; }

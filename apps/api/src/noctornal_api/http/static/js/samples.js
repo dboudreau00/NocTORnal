@@ -44,28 +44,20 @@ export function setSmpAllCases(on) {
   smpAllCases = on;
 }
 
-/* ── the open sample: under its row, focused, and marked ─────────────────
+/* ── the open sample: beside its row, focused, and marked ────────────────
  *
  * The card opens directly under the clicked row, takes focus on its heading, and the row
  * says it is the open one. Close puts focus back on that row's Open button.
  *
- * The card is ONE element that moves: into the list after its row, and
- * back to its place after the list (`smpParkDetail`) before anything
- * redraws the list, because emptying the list would otherwise take the
- * card out of the document with it. */
+ * The card is ONE element, in a column of its own beside the list, so the queue keeps its place
+ * while a sample is read and a redrawn list never touches the card. */
 let smpOpen = null;               // { id, seq, opener } of the open card
 
 let smpOpenSeq = 0;
 
-function smpParkDetail() {
-  const box = $('smp-detail');
-  const home = $('smp-empty');
-  if (box && home && box.previousElementSibling !== home) home.after(box);
-}
-
-/** Mark the open row and move the card under it. A row that is not in
- *  the list (filtered out, or rejected by the action just taken) leaves
- *  the card in its place after the list, still on screen. */
+/** Mark the open row, and give the card its column beside the list while one is open. A row that
+ *  has left the list (filtered out, or rejected by the action just taken) leaves the card where it
+ *  is, still on screen. */
 function smpPlaceDetail() {
   const id = smpOpen ? smpOpen.id : null;
   let row = null;
@@ -77,8 +69,7 @@ function smpPlaceDetail() {
     const btn = card.querySelector('.smp-open');
     if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
   }
-  if (row) row.after($('smp-detail'));
-  else smpParkDetail();
+  $('smp-split').classList.toggle('has-detail', !!smpOpen);
   /* The list is redrawn after every action on the card (assign, record, reject), and the
      Open button the card remembered goes with the old rows, so the redrawn row's own button
      takes its place as where Close puts focus. */
@@ -91,7 +82,6 @@ export function smpCloseDetail(restoreFocus) {
   const was = smpOpen;
   smpOpen = null;
   smpOpenSeq += 1;
-  smpParkDetail();
   const box = $('smp-detail');
   box.classList.remove('is-in');
   show(box, false);
@@ -211,7 +201,6 @@ export async function loadSamples() {
     body = await api('/samples' + (qs ? '?' + qs : ''));
   } catch (err) {
     if (caseChanged(token)) return;
-    smpParkDetail();
     renderList('smp-list', 'smp-empty', [], sampleRow);
     /* A refusal in the line, anything else beside it with a Retry: a 503 printed there would
        read as the queue's answer. */
@@ -227,9 +216,8 @@ export async function loadSamples() {
   }
   if (caseChanged(token)) return;
   const rows = body.samples || [];
-  /* The open card rides along: parked out of the list before it is
-     redrawn, then put back under its row if the row is still listed. */
-  smpParkDetail();
+  /* The open card stays beside the list while its rows are redrawn, and the new row for it is
+     marked. */
   renderList('smp-list', 'smp-empty', rows, sampleRow);
   smpPlaceDetail();
   empty.textContent = sampleEmptyText(wanted);
@@ -542,15 +530,13 @@ function sampleRow(s) {
     card.appendChild(el('p', 'why bad', 'Rejected: ' + s.reject_reason));
   }
 
-  const actions = el('div', 'row-actions');
   const open = el('button', 'btn small smp-open', 'Open');
   open.type = 'button';
   open.setAttribute('aria-label', 'Open sample ' + s.sha256.slice(0, 16));
   open.setAttribute('aria-controls', 'smp-detail');
   open.setAttribute('aria-expanded', 'false');
   open.addEventListener('click', () => openSample(s.id, open));
-  actions.appendChild(open);
-  card.appendChild(actions);
+  head.appendChild(open);
   return card;
 }
 
@@ -615,7 +601,7 @@ function sampleProvenance(s) {
   return box;
 }
 
-/** Open one sample's card under its row. `opener` is the button that
+/** Open one sample's card beside its row. `opener` is the button that
  *  asked, which Close gives focus back to; a re-open after an action on
  *  the card keeps the one it had. */
 export async function openSample(id, opener) {
@@ -636,7 +622,8 @@ export async function openSample(id, opener) {
   body.appendChild(el('p', 'muted', 'Loading…'));
   heading.textContent = 'Sample';
   heading.focus({ preventScroll: true });
-  box.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+  box.scrollTop = 0;
+  heading.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   let data;
   try {
     data = await api('/samples/' + encodeURIComponent(id));
@@ -764,13 +751,6 @@ export async function openSample(id, opener) {
   body.appendChild(custodyPanel(data.custody));
 
   body.appendChild(sampleActions(s));
-  /* Brought to the top once its content is in, not while it holds only
-     "Loading" and is too short to scroll there: its ROW at the top, with
-     the card under it, so what is on screen says which sample this is.
-     Focus stays on the heading, where the open put it. */
-  const row = box.previousElementSibling;
-  (row && row.classList.contains('is-open') ? row : box).scrollIntoView({
-    block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 
 export async function loadSamplePolicy() {

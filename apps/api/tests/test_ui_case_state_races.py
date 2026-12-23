@@ -162,6 +162,7 @@ def _analysis_harness() -> str:
     return _PRELUDE + r"""
 let drawn = [];
 let historyDrawn = [];
+function resizeHistory() {}
 let kppLoads = [];
 function renderAnalytics() { drawn.push(state.analytics.tag); show($('an-results'), true);
   show($('an-empty'), false); $('an-projection').textContent = 'Projection: '

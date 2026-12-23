@@ -481,7 +481,7 @@ def test_the_headings_are_buttons_and_the_constraint_heading_says_its_direction(
     head = head[:head.index("</thead>")]
     assert head.count('class="th-sort"') == 7
     assert 'aria-sort="descending"' in head
-    assert "Constraint (low = broker)" in head
+    assert 'Constraint<span class="th-note">low = broker</span>' in head
     assert 'id="an-community"' in html and 'id="an-community-show"' in html
 
 
@@ -555,7 +555,7 @@ console.log(JSON.stringify(out));
     assert "markChartedRow(n.id)" in handler and "revealTrend()" in handler
     assert "tr.addEventListener" not in table
     html = _html()
-    assert 'id="an-hist-head" class="h3" tabindex="-1"' in html
+    assert 'id="an-hist-head" class="h-md" tabindex="-1"' in html
 
 
 def test_the_css_no_longer_makes_the_row_look_clickable_and_fits_the_controls():
@@ -563,7 +563,7 @@ def test_the_css_no_longer_makes_the_row_look_clickable_and_fits_the_controls():
     assert "#an-body tr { cursor: pointer; }" not in css
     assert re.search(r"#an-kpp-n \{ min-width: [0-9.]+em; \}", css)
     assert "#an-run { white-space: nowrap; }" in css
-    assert "#an-body tr.charted td" in css
+    assert re.search(r"#an-body tr\.charted \{[^}]*box-shadow: inset", css), "the charted row is marked by hue alone"
     # The stored-run status is a sentence; it wraps under the controls instead of squeezing the decay
     # select to "(". Every pane head wraps (the base rule), so Analysis no longer repeats it.
     assert re.search(r"(?m)^\.pane-head \{[^}]*flex-wrap: wrap;", css)

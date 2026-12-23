@@ -317,8 +317,23 @@ function renderInbox() {
     const card = el('article', 'card notification'
       + (n.read_at ? '' : ' unread') + (escalating ? ' escalating' : ''));
 
-    const head = el('div', 'row space-between');
-    head.appendChild(el('strong', null, visibleText(n.subject)));
+    /* When and how it stands, what it says, and what can be done with it: three columns, so a
+       list of notices is read down one edge. */
+    const when = el('div', 'notification-when');
+    const text = el('div', 'notification-text');
+    const verbs = el('div', 'notification-verbs');
+    card.appendChild(when);
+    card.appendChild(text);
+    card.appendChild(verbs);
+    when.appendChild(el('span', null, fmtTime(n.created_at)));
+    when.appendChild(el('span', 'muted', n.read_at ? 'Read' : 'Unread'));
+
+    const head = el('div', 'notification-head');
+    /* The server's subject opens with the case code; here it has a line of its own. */
+    const lead = n.case_code ? n.case_code + ': ' : '';
+    const subject = lead && String(n.subject).startsWith(lead)
+      ? String(n.subject).slice(lead.length) : String(n.subject);
+    head.appendChild(el('h2', 'h-sm', visibleText(subject.charAt(0).toUpperCase() + subject.slice(1))));
     const tags = el('span', 'tags');
     /* The TLP marking travels with the text, always (docs/07). An analyst
        reading a notification has to know what they are allowed to do with
@@ -327,23 +342,32 @@ function renderInbox() {
     if (n.priority === 1) tags.appendChild(el('span', 'chip bad', 'urgent'));
     else tags.appendChild(el('span', 'chip stale', PRIORITY_LABEL[n.priority]));
     head.appendChild(tags);
-    card.appendChild(head);
+    text.appendChild(head);
+    if (n.case_code) text.appendChild(el('p', 'muted small mono', visibleText(n.case_code)));
 
-    if (escalating) card.appendChild(el('p', 'escalation-line', escalationLine(n)));
+    if (escalating) text.appendChild(el('p', 'note-warn escalation-line', escalationLine(n)));
 
     const body = el('p', 'notification-body');
     /* textContent, never innerHTML: a notification body carries a case
        label, and a case label is analyst-supplied text. */
     body.textContent = n.body;
-    card.appendChild(body);
+    text.appendChild(body);
 
-    const foot = el('div', 'row space-between');
-    foot.appendChild(el('span', 'muted small', fmtTime(n.created_at)
-      + (n.case_code ? ' · ' + visibleText(n.case_code) : '')));
-
-    const actions = el('span', 'row');
+    const actions = verbs;
     const msg = el('p', 'msg');
     msg.hidden = true;
+    /* Going there first and on its own: opening a request is not acknowledging it. */
+    const route = notificationRoute(n);
+    if (route) {
+      const go = el('button', 'btn small',
+        notificationRouteLabel(n, route, state.caseId));
+      go.type = 'button';
+      go.addEventListener('click', () => {
+        openNotificationTarget(n).catch(fail);
+      });
+      actions.appendChild(go);
+    }
+    const acks = el('div', 'notification-acks');
     if (!n.read_at) {
       const read = el('button', 'btn ghost small', 'Mark read');
       read.type = 'button';
@@ -352,7 +376,7 @@ function renderInbox() {
       }
       read.addEventListener('click', () => inboxAction(read,
         '/notifications/' + n.id + '/read', 'Marked read.', msg));
-      actions.appendChild(read);
+      acks.appendChild(read);
     }
     if (!n.acknowledged_at) {
       const ack = el('button', 'btn small' + (escalating ? ' primary' : ' ghost'),
@@ -367,21 +391,10 @@ function renderInbox() {
         '/notifications/' + n.id + '/acknowledge',
         'Acknowledged: ' + visibleText(n.subject) + '.'
         + (escalating ? ' It will not escalate.' : ''), msg));
-      actions.appendChild(ack);
+      acks.insertBefore(ack, acks.firstChild);
     }
-    const route = notificationRoute(n);
-    if (route) {
-      const go = el('button', 'btn ghost small',
-        notificationRouteLabel(n, route, state.caseId));
-      go.type = 'button';
-      go.addEventListener('click', () => {
-        openNotificationTarget(n).catch(fail);
-      });
-      actions.appendChild(go);
-    }
-    foot.appendChild(actions);
-    card.appendChild(foot);
-    card.appendChild(msg);
+    actions.appendChild(acks);
+    text.appendChild(msg);
     box.appendChild(card);
   });
 }
@@ -516,7 +529,7 @@ export async function loadInboxPreferences() {
     const jira = p.channel === 'JIRA';
     if (avail && !avail.available && !p.enabled) enabled.disabled = true;
 
-    const priority = el('select');
+    const priority = el('select', 'select');
     opts(priority, [['1', 'urgent only'], ['2', 'normal and up'],
                     ['3', 'everything']], String(p.min_priority));
     row.appendChild(prefField('Minimum priority', priority));
@@ -536,7 +549,7 @@ export async function loadInboxPreferences() {
     to.value = p.quiet_to || '';
     row.appendChild(prefField('to', to));
 
-    const zone = el('select');
+    const zone = el('select', 'select');
     opts(zone, prefZoneOptions(p.timezone, zoneHere), p.timezone || 'UTC');
     row.appendChild(prefField('Zone', zone));
 
@@ -628,7 +641,7 @@ function openInbox() {
   show($('view-admin'), false);
   show($('view-inbox'), true);
   show($('btn-admin'), false);
-  show($('btn-cases'), true);
+  show($('btn-cases-direct'), true);
   $('hdr-case').textContent = 'Inbox';
   loadInbox();
   loadInboxPreferences();

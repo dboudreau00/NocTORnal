@@ -116,7 +116,7 @@ def test_the_way_back_goes_with_the_pane_and_with_the_case():
     assert "dropEvidenceReturn();" in reset[:200], "a way back into the case just left"
     assert "$('ev-return-go').addEventListener('click', returnFromEvidence);" in _fn("wireEvidencePane")
     css = (STATIC / "app.css").read_text(encoding="utf-8")
-    assert re.search(r"\.ev-return \{ position: sticky;", css), (
+    assert re.search(r"#head-evidence \{ position: sticky;", css), (
         "the jump centres the exhibit, so a way back at the top of the pane is out of view")
 
 

@@ -109,6 +109,10 @@
   --alert-soft: rgba(224, 164, 88, 0.12);
   --alert-edge: rgba(224, 164, 88, 0.30);
   --danger: #E0574F;
+  /* Letters in the danger hue. --danger itself is 4.01:1 on --surface-2 and 3.67:1 on nested
+     washes, so it draws edges and fills; this is 4.57:1 or better on every surface and wash text
+     sits on (test_theme_contract). */
+  --danger-ink: #EC7D75;
   --danger-soft: rgba(224, 87, 79, 0.12);
   --danger-edge: rgba(224, 87, 79, 0.32);
   --positive-soft: rgba(79, 180, 119, 0.14);
@@ -163,15 +167,14 @@
   /* Structural constants. These were hardcoded in three places each,
      which is the other half of why "swap theme.css" did not reskin the
      console: the shell's proportions were not themeable at all. */
-  --rail-w: 64px;
-  --rail-tile: 56px;
-  --insp-w: 380px;
-  --appbar-h: 44px;
+  --rail-w: 144px;
+  --insp-w: clamp(352px, 26.5vw, 420px);
+  --appbar-h: 56px;
 
-  --r-sm: 4px;
-  --r-ctl: 8px;
-  --r-card: 12px;
-  --r-panel: 14px;
+  --r-sm: 5px;
+  --r-ctl: 6px;
+  --r-card: 10px;
+  --r-panel: 12px;
   --r-pill: 999px;
 
   /* ── spacing ───────────────────────────────────────────────────────
@@ -187,9 +190,7 @@
      The inset highlight is the top edge catching the key light; the drop
      is a wide, very soft, very dark shadow. Both are needed: the drop
      alone reads as a sticker, the highlight alone reads as flat. */
-  --shadow-glass:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
-    0 12px 32px -18px rgba(0, 0, 0, 0.9);
+
   --shadow-lift: 0 18px 44px -24px rgba(0, 0, 0, 0.95);
   --shadow-pop:
     0 24px 60px -20px rgba(0, 0, 0, 0.85),

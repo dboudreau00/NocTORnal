@@ -263,7 +263,7 @@ function markFocusedExhibit(evidenceId) {
   const item = $('ev-' + evidenceId);
   if (!item) return false;
   item.classList.add('focused');
-  item.scrollIntoView({ block: 'center' });
+  item.scrollIntoView({ block: 'start' });   // under the pane's pinned head (scroll-margin)
   return true;
 }
 
@@ -500,6 +500,14 @@ function exhibitCard(ev, page) {
   }
   item.appendChild(top);
 
+  /* What it is and where it came from on the left, the two strings somebody will compare on the
+     right. */
+  const about = el('div', 'ev-about');
+  const ids = el('div', 'ev-ids');
+  const body = el('div', 'ev-body');
+  body.appendChild(about);
+  body.appendChild(ids);
+  item.appendChild(body);
   const facts = el('div', 'facts ev-facts');
   facts.appendChild(fact('type', ev.media_type));
   facts.appendChild(fact('size', fmtBytes(ev.byte_size)));
@@ -515,23 +523,27 @@ function exhibitCard(ev, page) {
   if ((ev.authority_segments || []).length) {
     facts.appendChild(runsFact('authority', ev.authority_segments));
   }
-  item.appendChild(facts);
   if ((ev.description_segments || []).length) {
     const desc = el('p', 'ev-desc');
     dcpRuns(desc, ev.description_segments);
-    item.appendChild(desc);
+    about.appendChild(desc);
   }
+  about.appendChild(facts);
   /* Why it is held, for the people who place and lift holds: the server sends the text to
      nobody else. */
   if (ev.legal_hold && ev.legal_hold_reason) {
-    item.appendChild(el('p', 'help', 'Held: ' + visibleText(ev.legal_hold_reason)));
+    about.appendChild(el('p', 'help', 'Held: ' + visibleText(ev.legal_hold_reason)));
   }
-  item.appendChild(exhibitIdLine('SHA-256', ev.sha256, 'the SHA-256 digest'));
-  item.appendChild(exhibitIdLine('Exhibit id', ev.id, 'the exhibit id'));
-  item.appendChild(backsLine(ev));
+  ids.appendChild(exhibitIdLine('SHA-256', ev.sha256, 'the SHA-256 digest'));
+  ids.appendChild(exhibitIdLine('Exhibit id', ev.id, 'the exhibit id'));
+  const foot = el('div', 'ev-foot');
+  const standing = el('div', 'ev-standing');
+  standing.appendChild(backsLine(ev));
   const lastCls = lastCheckText(ev.last_check);
   const last = el('p', lastCls[0], lastCls[1]);
-  item.appendChild(last);
+  standing.appendChild(last);
+  foot.appendChild(standing);
+  item.appendChild(foot);
 
   /* No in-page render control here, and no download of attacker markup from this origin: those
      bytes are only served from the separate sample origin (invariant 10, docs/19), where
@@ -630,7 +642,7 @@ function exhibitCard(ev, page) {
     actions.appendChild(exhibitHoldButton(ev, item));
   }
   actions.appendChild(verdict);
-  item.appendChild(actions);
+  foot.appendChild(actions);
   item.appendChild(custodyBox);
   return item;
 }

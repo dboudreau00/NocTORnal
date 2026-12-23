@@ -6,6 +6,7 @@ import {
 } from './core.js';
 import { api, cpath, fail } from './api.js';
 import { banner, failureReason } from './failures.js';
+import { sectionNav } from './shared.js';
 import { loadTriage } from './triage.js';
 import {
   caseCodeNow, clearPgpBinding, fillPgpKeyBlocks, fillPgpKeySelect, importPgpKey, loadPgpLedger,
@@ -25,6 +26,7 @@ let commsPlatforms = [];
 
 export async function loadCommsPlatforms() {
   if (commsPlatforms.length) return commsPlatforms;
+  sectionNav($('comms-nav'), [...$('pane-comms').querySelectorAll('h2')]);
   const body = await api('/comms/platforms');
   commsPlatforms = body.platforms || [];
   for (const id of ['comms-platform', 'comms-corr-platform']) {

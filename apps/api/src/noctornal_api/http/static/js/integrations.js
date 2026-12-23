@@ -3,7 +3,7 @@
 import { $, clear, copyable, countOf, el, fmtTime, setMsg, show } from './core.js';
 import { api } from './api.js';
 import { listRefused, refusalText } from './failures.js';
-import { renderList } from './shared.js';
+import { renderList, sectionNav } from './shared.js';
 import { withStepUp } from './keys.js';
 import { loadDeliveries } from './deliveries.js';
 
@@ -45,6 +45,7 @@ export async function loadIntegrations() {
     renderChannels(view, summary);
     renderOutbox(summary);
     renderJira(view.jira);
+    sectionNav($('int-nav'), [...$('adm-integrations').querySelectorAll('h2')]);
     loadDeliveries();
   } catch (err) {
     $('int-msg').className = 'msg bad';

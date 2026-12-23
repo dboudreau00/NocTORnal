@@ -48,10 +48,15 @@ def _deceptive() -> str:
 
 HARNESS = """
 const REPORT_SIGN = { '1': 'positive', '-1': 'negative', '0': 'neutral' };
-function el(tag, cls, text) {
-  return { tag, cls, text: text === undefined || text === null ? '' : String(text),
-    childNodes: [], appendChild(c) { this.childNodes.push(c); return c; } };
+class Node {
+  constructor(tag, cls, text) { this.tag = tag; this.cls = cls; this.childNodes = [];
+    this.text = text === undefined || text === null ? '' : String(text); }
+  set textContent(t) { this.text = String(t); }
+  appendChild(c) { this.childNodes.push(c); return c; }
 }
+function el(tag, cls, text) { return new Node(tag, cls, text); }
+function labelClass() { return ''; }
+function edgeTypeName(k) { return k; }
 const BOX = el('div');
 function $(_id) { return BOX; }
 function clear(node) { node.childNodes = []; }
@@ -70,7 +75,8 @@ def _render(body: dict) -> list[str]:
         pytest.skip("Node is not installed here")
     script = HARNESS + "\n".join([
         _deceptive(), _fn("visibleText"), _fn("shortId"), _fn("countOf"),
-        _fn("fact"), _fn("reportList"), _fn("reportRow"), _fn("renderReportBody"),
+        _fn("fact"), _fn("reportList"), _fn("reportRow"), _fn("backedCell"), _fn("reportTable"),
+        _fn("renderReportBody"),
         f"renderReportBody({json.dumps(body)});",
         "console.log(JSON.stringify(texts(BOX, [])));"])
     run = subprocess.run([NODE, "-"], input=script, capture_output=True, text=True,

@@ -183,7 +183,8 @@ def test_the_rail_says_add_and_records():
     assert rail["add-node"] == "Add entity" and rail["add-edge"] == "Add link"
     assert rail["governance"] == "Records", (
         "an analyst told to close a case picked Lifecycle and got retention")
-    assert re.search(r"^\.rail-cap\.rail-cap-two \{", _css(), flags=re.M)
+    assert re.search(r"^  --rail-w:\s*144px;", (STATIC / "theme.css").read_text(encoding="utf-8"), flags=re.M), (
+        "a two-word name no longer fits beside its glyph")
     assert 'aria-label="Records sections"' in _html()
 
 
@@ -233,7 +234,7 @@ def test_the_pane_a_rail_tile_opens_is_headed_in_the_tiles_words():
     html = _visible(_html())
     pane = html[html.index('id="pane-add-edge"'):]
     pane = pane[:pane.index("</section>")]
-    assert '<h2 class="h-sm">Add link</h2>' in pane
+    assert '<h1 class="h-page">Add link</h1>' in pane
     assert ">Create link</button>" in pane
     assert "Add relationship" not in html and "Create relationship" not in html
     assert "Record one relationship between two entities." in pane

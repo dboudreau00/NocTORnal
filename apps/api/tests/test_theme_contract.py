@@ -152,7 +152,7 @@ def test_the_radius_scale_is_the_only_source_of_roundness():
         if not m:
             continue
         value = m.group(1).strip()
-        if "var(" in value or value == "50%":
+        if "var(" in value or value in ("50%", "0"):   # a full round, or square: neither is a step
             continue
         raw.append(f"app.css:{i}: border-radius: {value}")
     assert not raw, (
