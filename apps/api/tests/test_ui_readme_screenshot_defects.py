@@ -252,7 +252,10 @@ def test_no_design_document_is_cited_to_the_analyst():
     # button, a field or a chord.
     assert "list.contains(target)" in _fn("onTriageKey")
     assert "triageKeyTarget(target)" in _fn("onTriageKey")
-    assert "The keys work when the list has focus." in " ".join(visible.split())
+    # And the pane's key line is on screen only then.
+    css = " ".join((STATIC / "app.css").read_text(encoding="utf-8").split())
+    assert ".triage-keys { color: var(--text-secondary); visibility: hidden; }" in css
+    assert "#pane-triage:has(#triage-list:focus, .triage-card:focus) .triage-keys { visibility: visible; }" in css
 
 
 # ACH: the "refute first" marker renders, and the ranking does not draw its losers in the winner's
@@ -731,8 +734,7 @@ def test_no_dash_reaches_the_reader_from_the_rewritten_functions():
 
 def test_no_dash_in_the_rewritten_help_lines():
     text = " ".join(_visible(_html()).split())
-    for anchor in ("Run Analysis for brokerage", "The keys work when",
-                   "Fragments are redacted",
+    for anchor in ("Run Analysis for brokerage", "Fragments are redacted",
                    "Only notices you can still read"):
         start = text.index(anchor)
         sentence = text[start:text.index("</p>", start)]

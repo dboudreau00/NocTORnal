@@ -105,6 +105,11 @@ export function initOpsPanes() {
     loadSamples();
   });
   $('smp-submit').addEventListener('click', submitSample);
+  $('smp-see-rules').addEventListener('click', () => {
+    const rules = $('pane-samples').querySelector('.subtab[data-subtab="handling"]');
+    rules.click();
+    rules.focus();
+  });
   // The queue's search by hash, and the Rules subtab's refresh.
   wireHashSearch();
   $('rul-refresh').addEventListener('click', loadRules);

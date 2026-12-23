@@ -172,8 +172,10 @@ def test_the_keyboard_sheet_says_what_a_does_and_lists_d():
     for key in ("J", "K", "A", "R", "D"):
         assert f'<span class="kbd">{key}</span>' in sheet, key
     assert "offers an Undo" in " ".join(sheet.split())
-    assert "The keys work when the list has focus." in flat, (
-        "the pane's own hint does not say it")
+    line = text[text.index('id="triage-keys"'):]
+    line = " ".join(line[:line.index("</div>")].split())
+    for key, does in (("K", "move"), ("A", "accept"), ("R", "reject"), ("D", "defer")):
+        assert f'<kbd class="kbd">{key}</kbd> {does}' in line, "the pane's own key line does not say it"
     docs = (SRC.parents[3] / "docs" / "06-interface.md").read_text(encoding="utf-8")
     assert "`D` discard" not in docs and "`D`\n  defer" in docs
 
@@ -363,6 +365,8 @@ function show(x, on) { x.hidden = !on; }
 function showEmptyState(id, on) { show($(id), on); }   // ux17-failure
 function setMsg() {}
 function renderTriageBadge() {}
+let enteringQueue = false;             // test_jumps_signs_and_queue_entry_ui runs the entry
+function enterQueue() {}
 function triageCountsLine() { return ''; }
 const TRIAGE_EMPTY = { PROPOSED: 'Nothing awaiting review.' };
 function triageTitle(p) { return p.id; }

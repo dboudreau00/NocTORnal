@@ -258,7 +258,7 @@ readable.
 | Edge width | Weight, log-scaled over the projection's own lightest-to-heaviest range (0.9 to 2.8px); all ties of equal weight draw at the middle |
 | **Edge style** | **Solid = asserted. Dashed = inferred. Never negotiable.** |
 | Edge bead | Evidence (E2): a hollow bead at a tie's midpoint = rests on no exhibit. A shape, never a fade (opacity is confidence) and never a dash (dashed is inferred) |
-| Sign mark | `+` / `-` at a tie's midpoint from 120% zoom, so sign is never hue alone |
+| Sign mark | `+` / `-` near a tie's midpoint at every zoom, so sign is never hue alone. Marks that would meet move apart along their ties; one with no clear place is held back and counted beside the zoom, the ties at the selection first |
 
 Labels: the selected entity and the one under the pointer are always
 named. Every other name is placed largest node first, below, above, right

@@ -195,7 +195,7 @@ def test_close_still_finds_the_row_after_an_action_redrew_the_list():
 def test_submit_is_closed_with_the_reason_while_ingest_is_refused():
     gate = _fn("paintSubmitGate")
     assert "!p.policy_declared" in gate
-    assert "$('smp-submit').disabled = refused" in gate
+    assert "'smp-submit'" in gate and "$(id).disabled = refused;" in gate
     assert "$('smp-refusal')" in gate and "smpContact(p)" in gate
     assert 'id="smp-refusal"' in _html()
     assert "paintSubmitGate()" in _fn("loadSamplePolicy")

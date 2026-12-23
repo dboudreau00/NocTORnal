@@ -33,8 +33,7 @@ const DUAL_POLICY_OPERATION = 'dual_control.policy';
 
 const DUAL_MODE_WORDS = { PER_CASE: 'Where the case asks for it', ALWAYS: 'Every time' };
 
-const DUAL_STEP_UP_WHY = 'Two-person controls need a sign-in from the last '
-  + '15 minutes. Nothing on screen changes.';
+const DUAL_STEP_UP_WHY = 'Two-person controls need a sign-in from the last 15 minutes.';
 
 /** What a change's state means to someone reading the card. */
 const DUAL_STATE_WORDS = {

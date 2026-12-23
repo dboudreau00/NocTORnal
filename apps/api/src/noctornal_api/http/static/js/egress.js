@@ -26,8 +26,7 @@ import { admStepUpAgain, admStepUpRefused, canEgressManage, selectAdminSub } fro
  * what it costs: every collection authority recorded before it stops
  * working until a second person confirms a new one.
  */
-const EGR_STEP_UP_WHY = 'Egress changes need a sign-in from the last 15 minutes. '
-  + 'Nothing on screen changes.';
+const EGR_STEP_UP_WHY = 'Egress changes need a sign-in from the last 15 minutes.';
 
 const EGR = {
   gen: 0,            // the read on screen, so a slower earlier one is dropped

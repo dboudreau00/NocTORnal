@@ -186,8 +186,7 @@ async function loadAdminUsers() {
  * holds user.manage (`canAdmin`): anyone else is refused on the permission, which no sign-in
  * changes.
  */
-const ADM_STEP_UP_WHY = 'Administration needs a sign-in from the last 15 '
-  + 'minutes. Nothing on screen changes.';
+const ADM_STEP_UP_WHY = 'Administration needs a sign-in from the last 15 minutes.';
 
 export function admStepUp(call) {
   return canAdmin ? withStepUp(ADM_STEP_UP_WHY, call) : call();

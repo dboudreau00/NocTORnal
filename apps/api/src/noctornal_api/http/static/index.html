@@ -486,12 +486,12 @@
         <h2 class="h-md">New case</h2>
         <form id="case-form" class="card stack" novalidate>
           <label class="field">
-            <span class="label">Code</span>
+            <span class="label">Code <span class="req">required</span></span>
             <input id="case-code" class="mono" required spellcheck="false"
                    placeholder="OP-KESTREL-24">
           </label>
           <label class="field">
-            <span class="label">Title</span>
+            <span class="label">Title <span class="req">required</span></span>
             <input id="case-title" required>
           </label>
           <div class="field">
@@ -506,13 +506,15 @@
                    placeholder="warrant / RIPA / ticket ref">
           </label>
           <div class="row">
+            <!-- In the order they fall due, as the case record has them. -->
             <label class="field">
-              <span class="label">Retention until</span>
-              <input id="case-retention" type="date" required>
+              <span class="label">Review due <span class="req">required</span></span>
+              <input id="case-review" type="date" required
+                     aria-describedby="case-review-help">
             </label>
             <label class="field">
-              <span class="label">Review due</span>
-              <input id="case-review" type="date" required
+              <span class="label">Retention until <span class="req">required</span></span>
+              <input id="case-retention" type="date" required
                      aria-describedby="case-review-help">
             </label>
           </div>
@@ -802,9 +804,8 @@
               <button id="btn-zoom-out" type="button" class="btn small zoom-btn"
                       aria-label="Zoom out" title="Zoom out (minus key)">&minus;</button>
               <span id="zoom-level" class="zoom-level mono"
-                    title="Zoom. More names fit as you zoom in; the + and &minus; sign
-                    marks on ties show from 120%, relationship types from
-                    190%.">100%</span>
+                    title="Zoom. More names and + and &minus; signs fit as you zoom in;
+                    relationship types show from 190%.">100%</span>
               <button id="btn-zoom-in" type="button" class="btn small zoom-btn"
                       aria-label="Zoom in" title="Zoom in (plus key)">+</button>
               <button id="btn-fit" type="button" class="btn small"
@@ -872,11 +873,11 @@
                   <span class="lg"><i class="line neg"></i>dispute / negative</span>
                   <span class="lg"><i class="line neu"></i>neutral</span>
                   <span class="lg"><i class="line inf"></i><strong>dashed = inferred</strong></span>
-                  <span class="lg" title="Sign is never carried by hue alone: from 120%
-                        zoom a positive tie is marked + at its midpoint and a negative
-                        tie &minus;. The dash pattern cannot carry sign, because solid
-                        versus dashed already means asserted versus inferred.">
-                    <code class="mono">+ / &minus;</code>&nbsp;sign mark (from 120%)</span>
+                  <span class="lg" title="Sign is never carried by hue alone: a
+                        positive tie is marked + and a negative tie &minus;, near its
+                        middle, wherever there is room. The dash pattern cannot carry sign,
+                        because solid versus dashed already means asserted versus inferred.">
+                    <code class="mono">+ / &minus;</code>&nbsp;sign mark</span>
                 </div>
                 <!-- The evidence encoding (docs/06), spelled out rather than left to the checkbox's
                      hover title. -->
@@ -981,6 +982,8 @@
             </table>
           </div>
           <p id="ent-empty" class="empty" hidden>No entities match.</p>
+          <button id="ent-clear" type="button" class="btn small" hidden>Clear filters</button>
+          <button id="ent-add" type="button" class="btn small" hidden>Add entity</button>
         </section>
 
         <!-- TRIAGE (pane-triage, after the Inbox): nothing reaches the graph from there without a
@@ -1078,11 +1081,12 @@
               </select>
             </label>
             <span id="triage-counts" class="muted small"></span>
+            <!-- The badge on the rail counts these too, and they are below the queue. -->
+            <button id="triage-sign" type="button" class="btn ghost small" hidden></button>
+            <!-- What the keys do, seen only while they act: the focus on the list or on a card. The
+                 ? sheet can turn the letters off, and then this goes with them. -->
+            <span id="triage-keys" class="triage-keys small"><kbd class="kbd">J</kbd>/<kbd class="kbd">K</kbd> move &middot; <kbd class="kbd">A</kbd> accept &middot; <kbd class="kbd">R</kbd> reject &middot; <kbd class="kbd">D</kbd> defer</span>
           </div>
-
-          <!-- Says what the keys do and where they act: only inside the list, A asks first, and
-               the ? sheet can turn them off. -->
-          <p class="help fold"><kbd class="kbd">J</kbd>/<kbd class="kbd">K</kbd> move &middot; <kbd class="kbd">A</kbd> accept &middot; <kbd class="kbd">R</kbd> reject &middot; <kbd class="kbd">D</kbd> defer. The keys work when the list has focus.</p>
 
           <p id="triage-last" class="msg" role="status" hidden></p>
           <div id="triage-list" class="triage-list" role="group" tabindex="0"
@@ -1094,7 +1098,7 @@
 
           <!-- DUAL CONTROL: the approvals "Open approvals" leads to. A merge on a dual-control case
                needs an approval_request_id, which is obtained here. -->
-          <h3 class="h3">Dual control: approvals</h3>
+          <h3 id="apr-heading" class="h3" tabindex="-1">Dual control: approvals</h3>
           <p class="help fold">A second signature for operations this case has put behind one. <strong>You cannot decide your own request.</strong></p>
           <!-- The case's merge switch, where the approvals it produces are listed. Turning it on is
                one signature; turning it off takes a second Lead investigator on the case, through a
@@ -1334,6 +1338,11 @@
         <!-- EVIDENCE -->
         <section id="pane-evidence" class="pane" role="tabpanel"
                  aria-labelledby="tab-evidence" tabindex="-1" hidden>
+          <!-- The way back to the claim a citation was followed from. Named by focusEvidence, gone
+               once another pane is chosen. -->
+          <div id="ev-return" class="ev-return" hidden>
+            <button id="ev-return-go" type="button" class="btn small">← Back</button>
+          </div>
           <details id="ev-box" class="card capture">
             <summary>Upload an exhibit</summary>
           <form id="ev-form" class="row-form" novalidate>
@@ -3648,6 +3657,10 @@
               <p class="help warn">Samples are quarantined and encrypted. Nothing runs them.</p>
               <!-- The refusal, in the form, before anybody chooses a file and uploads it for a
                    certain refusal. -->
+              <div id="smp-blocked" class="smp-blocked" hidden>
+                <p class="h-md">Submission blocked</p>
+                <button id="smp-see-rules" type="button" class="btn small">View handling rules</button>
+              </div>
               <p id="smp-refusal" class="msg warn" role="status" hidden></p>
               <label class="field">
                 <span class="label">File</span>

@@ -12,7 +12,7 @@ import {
 } from './projection.js';
 import { renderGraphEmpty, resizeGraph, stopGraph, stopWorkerLayout } from './sociogram.js';
 import { loadLayout } from './sociogram_input.js';
-import { loadEvidence } from './evidence.js';
+import { dropEvidenceReturn, loadEvidence } from './evidence.js';
 import { renderInspector } from './inspector.js';
 import {
   caseTitle, hideCaseChrome, renderHeaderRole, showCaseChrome, writeLocation,
@@ -358,7 +358,7 @@ export async function createCase(event) {
   /* Every required field is checked here, by the name on its label, rather than reaching the
      server and coming back as a validation path. */
   const missing = [['case-code', 'Code'], ['case-title', 'Title'],
-    ['case-retention', 'Retention until'], ['case-review', 'Review due']]
+    ['case-review', 'Review due'], ['case-retention', 'Retention until']]
     .filter(([id]) => !$(id).value.trim()).map(([, label]) => label);
   if (missing.length) {
     setMsg(errBox, 'Fill in ' + listWords(missing) + '. '
@@ -584,6 +584,7 @@ export function selectTab(name) {
      server's answer at read time, and a link, claim or retraction may have come from another
      tab (see reloadRegisterIfShown). */
   if (name === 'evidence' && state.caseId) loadEvidence({ pageOnly: true });
+  if (name !== 'evidence') dropEvidenceReturn();
   if (name === 'admin') enterAdminPane();
   /* One-time credentials leave with the pane, so a live password does not wait on the Admin pane. */
   else clearAdminCreds();

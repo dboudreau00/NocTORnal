@@ -740,6 +740,8 @@ function cpath(p) { return p; }
 function caseToken() { return 0; }
 function caseChanged() { return false; }
 function clearLoadFailure() {}
+function rememberReturn() {}          // test_jumps_signs_and_queue_entry_ui runs the real ones
+function focusExhibitTitle() {}
 function renderEvidencePolicy() {}
 function refreshEvidencePickers() {}
 // Every render draws fresh cards, as renderEvidence does: a class set on
