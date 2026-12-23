@@ -1,5 +1,64 @@
 # Changelog
 
+## Beta 1.8: 2026-12-23
+
+The console redesigned after a review of every screen, on version 0.9.8. Only the console
+changed: there is no migration, so the Alembic head stays 0203, no new dependency, and no
+API route behaves differently. It has not been audited, and it is still not lawful to
+operate against real material until docs/16 L1 to L5 are settled outside this codebase.
+
+### The frame
+
+- **The sidebar names every pane.** Each has its icon and its name, in five groups in the
+  order the work goes: the case, what is waiting, what it means, material, governance.
+  **Add entity** and **Add link** are docked at the foot, always in reach. The order
+  changed, so <kbd>Alt</kbd> <kbd>1</kbd> to <kbd>9</kbd> open Graph, Entities, Evidence,
+  Search, Triage, Inbox, Feeds, Analysis and ACH.
+- **A case's actions are in one menu.** **Case** in the top bar holds the case record,
+  Share, Status, Hold and All cases, and your name opens Account and Log out. The
+  marking, the state, a legal hold and a break-glass grant stay on the bar. The bar wraps
+  in a narrow window and never scrolls sideways.
+- **A pane has the whole width.** The inspector stands open on Graph and Entities.
+  Elsewhere the pane names what is selected, and pressing the name opens the inspector
+  there. The selection is kept through every pane.
+- **One title a pane, and quieter lists.** Headings are in sentence case, lists are ruled
+  rows, the primary action is one solid button, and a control that is off has a dashed
+  edge and readable words. Red text is a lighter red that holds its contrast on every
+  ground.
+
+### The panes
+
+- **A citation can be followed and come back from.** **Show in evidence** opens the
+  exhibit with the keyboard on it, and **Back to** returns to the entity, the tie or the
+  search it was followed from, with its scroll position, its filter and its focus.
+- **A tie's sign shows at every zoom.** The `+` or `-` moves along the tie to where it can
+  be read, and the count of signs held back for room is under the canvas.
+- **Triage takes the keyboard when you open it.** The tab puts the focus on the card the
+  letter keys act on, the keys are named only while they act, and the requests waiting for
+  a second signature stand beside the queue.
+- **Readiness says each thing once.** The checks that block are rows in the red block, each
+  with how it is settled. The rest are two columns, what needs attention and what passed
+  with a caveat. Each check has a readable name, with the name the documents use under it.
+- **The Inbox, Analysis, Report, Records, Evidence and Lab** each put the list and what you
+  do about it side by side: actions beside a notice, the trend beside the ranking, the
+  release check beside the document, the rule to confirm beside the retention table, an
+  open sample beside the queue.
+- **The creation forms say what they will write.** What is recorded is on the left, the
+  claim that justifies it is on the right, and the line under both names the entity or the
+  tie and counts the grades still to choose.
+- **Long panes have section links**: Report, Comms, Two-person controls and Integrations.
+- **Dialogs keep their title and Close in view** while their content scrolls.
+
+### Fixed
+
+- A lab submission the deployment refuses closes the whole form and links to the rules it
+  waits on, instead of refusing after the form was filled in.
+- The new case form asks for the review date before the retention date it must fall on or
+  before.
+- An entity label is monospace where it is an identifier and in the interface face where
+  it is a name.
+- The entity list says so when a filter hides everything, with a button that clears it.
+
 ## Beta 1.7: 2026-12-12
 
 A reorganisation for consistency and speed, on version 0.9.7. What the product does is
